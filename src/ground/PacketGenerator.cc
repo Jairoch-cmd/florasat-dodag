@@ -118,12 +118,20 @@ void PacketGenerator::encapsulate(Packet *packet, int dstGs, int firstSat, int l
 
     packet->insertAtFront(header);
 
+    // add send on tag
+    auto sendOnTag = packet->addTagIfAbsent<routing::SendOnTag>();
+    sendOnTag->setDir(isldirection::ISLDirection::GROUNDLINK);
+
     numSent++;
     sentBytes += header->getTotalLength();
     emit(packetSentSignal, packet);
 }
 
 void PacketGenerator::decapsulate(Packet *packet) {
+    // remove ISL tags
+    packet->removeTagIfPresent<routing::SendOnTag>();
+    packet->removeTagIfPresent<routing::ReceivedOnTag>();
+
     auto header = packet->popAtFront<RoutingHeader>();
     if (header->getDstGs() != groundStationId) {
         error("Packet was routed to wrong destination.");

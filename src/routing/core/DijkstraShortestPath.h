@@ -14,6 +14,7 @@
 #include <deque>
 #include <unordered_map>
 
+#include "UnroutableException.h"
 #include "core/utils/VectorUtils.h"
 #include "satellite/SatelliteRoutingBase.h"
 
@@ -41,7 +42,10 @@ struct DijkstraResultFull {
     std::vector<DijkstraNode> nodes;
 };
 
-/** @brief Runs Dijkstra shortest path from src id with given cost matrix to all other. */
+/** 
+ * @brief Runs Dijkstra shortest path from src id with given cost matrix to all other.
+ * @throws UnroutableException if no path was found.
+ */
 DijkstraResultFull runDijkstraFull(const std::vector<std::vector<int>>& cost, int src);
 
 //////////////////////////////////////////////
@@ -57,7 +61,10 @@ struct DijkstraResultEarlyAbort {
     std::vector<DijkstraNode> nodes;
 };
 
-/** @brief Runs Dijkstra shortest path from src id with given cost matrix to all other but early abort if dst is reached. */
+/** 
+ * @brief Runs Dijkstra shortest path from src id with given cost matrix to all other but early abort if dst is reached.
+ * @throws UnroutableException if no path was found.
+ */
 DijkstraResultEarlyAbort runDijkstraEarlyAbort(const std::vector<std::vector<double>>& cost, int src, int dst);
 
 //////////////////////////////////////////////
@@ -67,8 +74,9 @@ DijkstraResultEarlyAbort runDijkstraEarlyAbort(const std::vector<std::vector<dou
 //
 
 /**
- * Extracts the nearest id from the result of a dijkstra run.
+ * @brief Extracts the nearest id from the result of a dijkstra run.
  * The considered ids come from the set of potential ids.
+ * @throws UnroutableException: If none of the potential ids is reachable.
  */
 int getNearestId(const DijkstraResultFull& dijkstraResult, const std::set<int>& potentialIds);
 
@@ -97,7 +105,7 @@ std::vector<int> reconstructPath(DijkstraResultEarlyAbort& dijkstraResultEarlyAb
 
 /**
  * Creates a cost matrix given a ref to the satellite routing topology.
- * Unconnected routes are represented by 999999999.
+ * Unconnected routes are represented by INT_MAX.
  */
 std::vector<std::vector<int>> buildShortestPathCostMatrix(int constellationSize, const std::unordered_map<int, SatelliteRoutingBase*>& constellation);
 

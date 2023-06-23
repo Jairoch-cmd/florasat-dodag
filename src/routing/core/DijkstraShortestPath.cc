@@ -38,10 +38,6 @@ DijkstraResultEarlyAbort runDijkstraEarlyAbort(const std::vector<std::vector<int
 // GET NEAREST ID
 //
 
-/**
- * Extracts the nearest id from the result of a dijkstra run.
- * The considered ids come from the set of potential ids.
- */
 int getNearestId(const DijkstraResultFull& dijkstraResult, const std::set<int>& potentialIds) {
     // get lastSatellite with shortest distance + groundlink distance
     int nearestId = -1;
@@ -55,7 +51,9 @@ int getNearestId(const DijkstraResultFull& dijkstraResult, const std::set<int>& 
             nearestId = pId;
         }
     }
-    VALIDATE(nearestId != -1);
+    if (nearestId == -1) {
+        throw new UnroutableException(dijkstraResult.src, -1);
+    }
     return nearestId;
 }
 
@@ -110,8 +108,8 @@ namespace detail {
 
 std::vector<DijkstraNode> runDijkstra(const std::vector<std::vector<int>>& cost, int src, int dst) {
     int size = cost.size();
-    ASSERT(src >= 0 && src < size);
-    ASSERT(dst == -1 || dst >= 0 && dst < size);
+    VALIDATE(src >= 0 && src < size);
+    VALIDATE(dst == -1 || dst >= 0 && dst < size);
 
     std::vector<DijkstraNode> nodes(size);
 
@@ -132,7 +130,9 @@ std::vector<DijkstraNode> runDijkstra(const std::vector<std::vector<int>>& cost,
             }
         }
 
-        VALIDATE(nearest != -1);
+        if (nearest == -1) {
+            throw new UnroutableException(src, dst);
+        }
 
         nodes[nearest].visited = true;
 

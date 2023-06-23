@@ -41,6 +41,20 @@ void PacketHandlerRouting::handleMessage(cMessage *msg) {
             scheduleCollectionTimer();
         }
     } else {
+        // set received on tag
+        Packet *pkt = check_and_cast<Packet *>(msg);
+        auto receivedOnTag = pkt->addTagIfAbsent<routing::ReceivedOnTag>();
+        if (pkt->arrivedOn("groundLinkIn")) {
+            receivedOnTag->setDir(isldirection::ISLDirection::GROUNDLINK);
+        } else if (pkt->arrivedOn("leftIn")) {
+            receivedOnTag->setDir(isldirection::ISLDirection::LEFT);
+        } else if (pkt->arrivedOn("upIn")) {
+            receivedOnTag->setDir(isldirection::ISLDirection::UP);
+        } else if (pkt->arrivedOn("rightIn")) {
+            receivedOnTag->setDir(isldirection::ISLDirection::RIGHT);
+        } else if (pkt->arrivedOn("downIn")) {
+            receivedOnTag->setDir(isldirection::ISLDirection::DOWN);
+        }
         // queue packets
         inet::Packet *res = routing->handleQueueSize(parentModule, queue->getNumPackets(), maxQueueSize);
         if (res != nullptr) {
@@ -71,7 +85,12 @@ void PacketHandlerRouting::collectPacket() {
     switch (frame->getType()) {
         case Type::G2G: {
             auto frame = pkt->peekAtFront<RoutingHeader>();
-            auto dir = routing->routePacket(frame, parentModule);
+            isldirection::ISLDirection dir;
+            try {
+                dir = routing->routePacket(frame, parentModule);
+            } catch (const routing::core::NoSuchRouteException &nsre) {
+                dropPacket(pkt, PacketDropReason::NO_ROUTE_FOUND, false);
+            }
             // if packet has not reached dst and ttl is 0 -> drop packet
             if (dir != isldirection::ISLDirection::GROUNDLINK && frame->getTTL() == 0) {
                 dropPacket(pkt, PacketDropReason::HOP_LIMIT_REACHED, false);
@@ -127,34 +146,43 @@ cGate *PacketHandlerRouting::getGate(isldirection::ISLDirection dir, int gsId) {
 }
 
 void PacketHandlerRouting::sendMessage(isldirection::ISLDirection dir, Packet *pkt, bool silent, int dstGs) {
+    auto sendOnTag = pkt->addTagIfAbsent<routing::SendOnTag>();
     bool drop = false;
     switch (dir) {
         case isldirection::ISLDirection::LEFT: {
             if (!parentModule->gate("leftOut")->isConnectedOutside()) {
                 EV << "DROP PACKET -> left not connected" << endl;
+                sendOnTag->setDir(isldirection::ISLDirection::LEFT);
                 drop = true;
             }
         } break;
         case isldirection::ISLDirection::UP: {
             if (!parentModule->gate("upOut")->isConnectedOutside()) {
                 EV << "DROP PACKET -> up not connected" << endl;
+                sendOnTag->setDir(isldirection::ISLDirection::UP);
                 drop = true;
             }
         } break;
         case isldirection::ISLDirection::RIGHT: {
             if (!parentModule->gate("rightOut")->isConnectedOutside()) {
                 EV << "DROP PACKET -> right not connected" << endl;
+                sendOnTag->setDir(isldirection::ISLDirection::RIGHT);
                 drop = true;
             }
         } break;
         case isldirection::ISLDirection::DOWN: {
             if (!parentModule->gate("downOut")->isConnectedOutside()) {
-                EV << "DROP PACKET -> dopwn not connected" << endl;
+                EV << "DROP PACKET -> down not connected" << endl;
+                sendOnTag->setDir(isldirection::ISLDirection::DOWN);
                 drop = true;
             }
         } break;
         case isldirection::ISLDirection::GROUNDLINK: {
             // intentionally blank, as groundlink has no state currently
+            pkt->removeTagIfPresent<routing::SendOnTag>();
+        } break;
+        default: {
+            error("Unexpected direction");
         } break;
     }
     if (drop) {

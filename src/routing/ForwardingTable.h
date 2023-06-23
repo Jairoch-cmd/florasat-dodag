@@ -16,6 +16,7 @@
 #include "inet/common/INETDefs.h"
 #include "inet/common/INETUtils.h"
 #include "inet/common/ModuleAccess.h"
+#include "routing/core/NoSuchRouteException.h"
 
 using namespace omnetpp;
 using namespace inet;
@@ -38,6 +39,11 @@ class ForwardingTable : public cSimpleModule {
     void removeRoute(int gsId);
     void clearRoutes();
 
+    /**
+     * @brief Gets the next hop for the given gsId.
+     *
+     * @throws NoSuchRouteException: if there is no route to the given gsId.
+     */
     isldirection::ISLDirection getNextHop(int gsId);
 
    protected:

@@ -19,7 +19,6 @@
 #include "routing/RoutingHeader_m.h"
 #include "routing/core/DijkstraShortestPath.h"
 
-
 namespace flora {
 namespace routing {
 

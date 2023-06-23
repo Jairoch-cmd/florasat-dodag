@@ -19,14 +19,21 @@
 #include "routing/ForwardingTable.h"
 #include "routing/RoutingBase.h"
 #include "routing/RoutingHeader_m.h"
+#include "routing/SendOnTag_m.h"
 #include "routing/core/DijkstraShortestPath.h"
+#include "routing/ddra/DDRAProtocolTag_m.h"
 
 namespace flora {
 namespace routing {
+namespace ddra {
 
 struct SatelliteState {
     bool congestedMsgSent = false;
     std::set<int> congestedSats = std::set<int>();
+    int leftDrops = 0;
+    int upDrops = 0;
+    int rightDrops = 0;
+    int downDrops = 0;
 };
 
 class DDRARouting : public ClockUserModuleMixin<RoutingBase> {
@@ -50,9 +57,10 @@ class DDRARouting : public ClockUserModuleMixin<RoutingBase> {
 
    protected:
     void calculateRoutingTable(std::vector<std::vector<int>> &costMatrix, int satId);
-    inet::Packet *createTransportPacket(int srcId);
+    inet::Packet *createTransportPacket(int srcId, const char *name);
 };
 
+}  // namespace ddra
 }  // namespace routing
 }  // namespace flora
 

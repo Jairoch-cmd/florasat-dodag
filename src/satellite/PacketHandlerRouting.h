@@ -17,8 +17,11 @@
 #include "inet/queueing/queue/PacketQueue.h"
 #include "mobility/INorad.h"
 #include "mobility/NoradA.h"
+#include "routing/ReceivedOnTag_m.h"
 #include "routing/RoutingBase.h"
 #include "routing/RoutingHeader_m.h"
+#include "routing/SendOnTag_m.h"
+#include "routing/core/NoSuchRouteException.h"
 #include "satellite/SatelliteRouting.h"
 #include "topologycontrol/TopologyControlBase.h"
 
@@ -32,7 +35,7 @@ namespace satellite {
 class PacketHandlerRouting : public ClockUserModuleMixin<ActivePacketSinkBase> {
    protected:
     SatelliteRouting *parentModule = nullptr;        // cached pointer
-    inet::queueing::PacketQueue *queue = nullptr;        // cached pointer
+    inet::queueing::PacketQueue *queue = nullptr;    // cached pointer
     flora::routing::RoutingBase *routing = nullptr;  // cached pointer
     TopologyControlBase *tc = nullptr;               // cached pointer
 

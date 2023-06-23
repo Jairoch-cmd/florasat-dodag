@@ -39,6 +39,7 @@ std::pair<int, int> RoutingBase::calculateFirstAndLastSatellite(int srcGs, int d
     std::vector<std::vector<int>> costMatrix = core::dspa::buildShortestPathCostMatrix(topologyControl->getNumberOfSatellites(), topologyControl->getSatellites());
 
     for (int pFirstSat : srcGsInfo->getSatellites()) {
+        // get routing table
         core::dspa::DijkstraResultFull result = core::dspa::runDijkstraFull(costMatrix, pFirstSat);
 
         for (int pLastSat : dstGsInfo->getSatellites()) {

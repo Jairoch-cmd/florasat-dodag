@@ -16,6 +16,7 @@
 #include "core/utils/VectorUtils.h"
 #include "inet/common/packet/Packet.h"
 #include "routing/core/DijkstraShortestPath.h"
+#include "routing/core/UnroutableException.h"
 #include "satellite/SatelliteRouting.h"
 #include "topologycontrol/TopologyControlBase.h"
 
@@ -60,11 +61,11 @@ class RoutingBase : public cSimpleModule {
 
     /**
      * Handler for omnetpp self messages.
-     * 
+     *
      * -> Base implementation is intentionally blank, as not all algorithms require self messages.
-    */
+     */
     virtual void handleMessage(cMessage *msg) override {
-        if(!msg->isSelfMessage()) {
+        if (!msg->isSelfMessage()) {
             error("Only accepts self messages!");
         }
     };

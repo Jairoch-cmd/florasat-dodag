@@ -40,7 +40,7 @@ void DiscoRouting::handleTopologyChange() {
 
             SatelliteRoutingBase* nearestSat = nullptr;
             core::MinHopsRes minHops;
-            int smallestHopCount = 999999999;
+            int smallestHopCount = INT_MAX;
 
             for (auto pLastSat : gs->getSatellites()) {
                 auto dstSat = topologyControl->getSatellite(pLastSat);

@@ -28,11 +28,17 @@ void DsprRouting::handleTopologyChange() {
         forwardingTable->clearRoutes();
         // run dijkstra to get shortest path to all satellites
         core::dspa::DijkstraResultFull dijkstraResultFull = core::dspa::runDijkstraFull(costMatrix, sId);
+        
         for (size_t gsId = 0; gsId < topologyControl->getNumberOfGroundstations(); gsId++) {
             auto gs = topologyControl->getGroundstationInfo(gsId);
 
             // get lastSatellite with shortest distance
-            int nearestSat = core::dspa::getNearestId(dijkstraResultFull, gs->getSatellites());
+            int nearestSat;
+            try {
+                nearestSat = core::dspa::getNearestId(dijkstraResultFull, gs->getSatellites());
+            } catch (const core::UnroutableException &ure) {
+                continue;
+            }
 
             // update forwarding table accordingly
             if (nearestSat == sId) {

@@ -11,6 +11,7 @@
 #include <omnetpp.h>
 
 #include "core/Constants.h"
+#include "core/ISLDirection_m.h"
 
 using namespace omnetpp;
 
@@ -18,17 +19,9 @@ namespace flora {
 namespace core {
 namespace isldirection {
 
-enum ISLDirection {
-    LEFT,
-    UP,
-    RIGHT,
-    DOWN,
-    GROUNDLINK
-};
-
 ISLDirection getCounterDirection(ISLDirection dir);
 
-ISLDirection from_str(const char* text);
+ISLDirection from_str(const char *text);
 
 std::ostream &operator<<(std::ostream &ss, const ISLDirection &direction);
 

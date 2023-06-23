@@ -26,6 +26,8 @@
 #include "routing/RoutingHeader_m.h"
 #include "routing/core/DijkstraShortestPath.h"
 #include "topologycontrol/TopologyControlBase.h"
+#include "routing/ReceivedOnTag_m.h"
+#include "routing/SendOnTag_m.h"
 
 using namespace omnetpp;
 using namespace inet;

@@ -52,7 +52,11 @@ void ForwardingTable::clearRoutes() {
 
 isldirection::ISLDirection ForwardingTable::getNextHop(int gsId) {
     Enter_Method("getNextHop", gsId);
-    return routes.at(gsId);
+    try {
+        return routes.at(gsId);
+    } catch (const std::out_of_range& oore) {
+        throw new routing::core::NoSuchRouteException(gsId);
+    }
 }
 
 }  // namespace flora
