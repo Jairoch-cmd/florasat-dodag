@@ -85,35 +85,35 @@ network FLoRaSatNetworkWired
         gwRouter.ethg++ <--> DatarateChannel2 <--> groundStation[0].ethg;
 
         // GroundStation[0] - Satellite[15] link
-        groundStation[0].satelliteLink <--> DatarateChannel2 <--> loRaGW[15].groundLink;
+        groundStation[0].satelliteLink <--> DatarateChannel2 <--> loRaGW[0].groundLink;
         
         // Inter-Satellite Links (grid shape)
-        loRaGW[0].up    <--> DatarateChannel1 <--> loRaGW[1].down;
-        loRaGW[0].right <--> DatarateChannel1 <--> loRaGW[4].left;
-        loRaGW[1].up    <--> DatarateChannel1 <--> loRaGW[2].down;
-        loRaGW[1].right <--> DatarateChannel1 <--> loRaGW[5].left;
-        loRaGW[2].up    <--> DatarateChannel1 <--> loRaGW[3].down;
-        loRaGW[2].right <--> DatarateChannel1 <--> loRaGW[6].left;
-        loRaGW[3].right <--> DatarateChannel1 <--> loRaGW[7].left;
-
-        loRaGW[4].up    <--> DatarateChannel1 <--> loRaGW[5].down;
-        loRaGW[4].right <--> DatarateChannel1 <--> loRaGW[8].left;
-        loRaGW[5].up    <--> DatarateChannel1 <--> loRaGW[6].down;
-        loRaGW[5].right <--> DatarateChannel1 <--> loRaGW[9].left;
-        loRaGW[6].up    <--> DatarateChannel1 <--> loRaGW[7].down;
-        loRaGW[6].right <--> DatarateChannel1 <--> loRaGW[10].left;
-        loRaGW[7].right <--> DatarateChannel1 <--> loRaGW[11].left;
-
-        loRaGW[8].up     <--> DatarateChannel1 <--> loRaGW[9].down;
-        loRaGW[8].right  <--> DatarateChannel1 <--> loRaGW[12].left;
-        loRaGW[9].up     <--> DatarateChannel1 <--> loRaGW[10].down;
-        loRaGW[9].right  <--> DatarateChannel1 <--> loRaGW[13].left;
-        loRaGW[10].up    <--> DatarateChannel1 <--> loRaGW[11].down;
-        loRaGW[10].right <--> DatarateChannel1 <--> loRaGW[14].left;
-        loRaGW[11].right <--> DatarateChannel1 <--> loRaGW[15].left;
-
-        loRaGW[12].up <--> DatarateChannel1 <--> loRaGW[13].down;
-        loRaGW[13].up <--> DatarateChannel1 <--> loRaGW[14].down;
-        loRaGW[14].up <--> DatarateChannel1 <--> loRaGW[15].down;
+//        loRaGW[0].up    <--> DatarateChannel1 <--> loRaGW[1].down;
+//        loRaGW[0].right <--> DatarateChannel1 <--> loRaGW[4].left;
+//        loRaGW[1].up    <--> DatarateChannel1 <--> loRaGW[2].down;
+//        loRaGW[1].right <--> DatarateChannel1 <--> loRaGW[5].left;
+//        loRaGW[2].up    <--> DatarateChannel1 <--> loRaGW[3].down;
+//        loRaGW[2].right <--> DatarateChannel1 <--> loRaGW[6].left;
+//        loRaGW[3].right <--> DatarateChannel1 <--> loRaGW[7].left;
+//
+//        loRaGW[4].up    <--> DatarateChannel1 <--> loRaGW[5].down;
+//        loRaGW[4].right <--> DatarateChannel1 <--> loRaGW[8].left;
+//        loRaGW[5].up    <--> DatarateChannel1 <--> loRaGW[6].down;
+//        loRaGW[5].right <--> DatarateChannel1 <--> loRaGW[9].left;
+//        loRaGW[6].up    <--> DatarateChannel1 <--> loRaGW[7].down;
+//        loRaGW[6].right <--> DatarateChannel1 <--> loRaGW[10].left;
+//        loRaGW[7].right <--> DatarateChannel1 <--> loRaGW[11].left;
+//
+//        loRaGW[8].up     <--> DatarateChannel1 <--> loRaGW[9].down;
+//        loRaGW[8].right  <--> DatarateChannel1 <--> loRaGW[12].left;
+//        loRaGW[9].up     <--> DatarateChannel1 <--> loRaGW[10].down;
+//        loRaGW[9].right  <--> DatarateChannel1 <--> loRaGW[13].left;
+//        loRaGW[10].up    <--> DatarateChannel1 <--> loRaGW[11].down;
+//        loRaGW[10].right <--> DatarateChannel1 <--> loRaGW[14].left;
+//        loRaGW[11].right <--> DatarateChannel1 <--> loRaGW[15].left;
+//
+//        loRaGW[12].up <--> DatarateChannel1 <--> loRaGW[13].down;
+//        loRaGW[13].up <--> DatarateChannel1 <--> loRaGW[14].down;
+//        loRaGW[14].up <--> DatarateChannel1 <--> loRaGW[15].down;
 }
 
