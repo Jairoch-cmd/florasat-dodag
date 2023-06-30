@@ -37,321 +37,286 @@ using namespace std;
 
 namespace flora {
 
-Define_Module(RESSIoTSatelliteMac);
+    Define_Module(RESSIoTSatelliteMac);
 
-void RESSIoTSatelliteMac::initialize(int stage)
-{
-    MacProtocolBase::initialize(stage);
-    if (stage == INITSTAGE_LOCAL)
-    {
-        outGate = findGate("upperMgmtOut");
+    void RESSIoTSatelliteMac::initialize(int stage) {
+        MacProtocolBase::initialize(stage);
+        if (stage == INITSTAGE_LOCAL) {
+            outGate = findGate("upperMgmtOut");
 
-        // subscribe for the information of the carrier sense
-        cModule *radioModule = getModuleFromPar<cModule>(par("radioModule"), this);
-        radioModule->subscribe(IRadio::transmissionStateChangedSignal, this);
+            // subscribe for the information of the carrier sense
+            cModule *radioModule = getModuleFromPar<cModule>(par("radioModule"), this);
+            radioModule->subscribe(IRadio::transmissionStateChangedSignal, this);
 
-        // subscribe at LoRaGWNIC module level, which contains this module and radio
-        // module, the latter is where the signal origins within receiver submodule
-        getParentModule()->subscribe("belowSensitivityReception", this);
+            // subscribe at LoRaGWNIC module level, which contains this module and radio
+            // module, the latter is where the signal origins within receiver submodule
+            getParentModule()->subscribe("belowSensitivityReception", this);
 
 
-        // subscribe at system module level, all signal received, i.e. all gateways
-        // (precisely, all LoRaGWRadio modules, source of the signal)
-        getSimulation()->getSystemModule()->subscribe("LoRaGWRadioReceptionStarted", this);
-        getSimulation()->getSystemModule()->subscribe("LoRaGWRadioReceptionFinishedCorrect", this);
+            // subscribe at system module level, all signal received, i.e. all gateways
+            // (precisely, all LoRaGWRadio modules, source of the signal)
+            getSimulation()->getSystemModule()->subscribe("LoRaGWRadioReceptionStarted", this);
+            getSimulation()->getSystemModule()->subscribe("LoRaGWRadioReceptionFinishedCorrect", this);
 
 
-        radio = check_and_cast<IRadio *>(radioModule);
+            radio = check_and_cast<IRadio *>(radioModule);
 
-        waitingForDC = false;
-        dutyCycleTimer = new cMessage("Duty Cycle Timer");
-        beaconPeriod = new cMessage("Beacon Timer");
-        endTXslot = new cMessage("UplinkSlot_End");
-        beaconGuardStart = new cMessage("Beacon_Guard_Start");
-        beaconReservedEnd = new cMessage("Beacon_Reserved_End");
+            waitingForDC = false;
+            dutyCycleTimer = new cMessage("Duty Cycle Timer");
+            beaconPeriod = new cMessage("Beacon Timer");
+            endTXslot = new cMessage("UplinkSlot_End");
+            beaconGuardStart = new cMessage("Beacon_Guard_Start");
+            beaconReservedEnd = new cMessage("Beacon_Reserved_End");
 
-        // beacon parameters
-        beaconStart = par("beaconStart");
-        beaconPeriodTime = par("beaconPeriodTime");
-        beaconReservedTime = par("beaconReservedTime");
-        beaconGuardTime = par("beaconGuardTime");
+            // beacon parameters
+            beaconStart = par("beaconStart");
+            beaconPeriodTime = par("beaconPeriodTime");
+            beaconReservedTime = par("beaconReservedTime");
+            beaconGuardTime = par("beaconGuardTime");
 
-        pingNumber = par("pingNumber");
-        satIndex = par("satIndex");
+            pingNumber = par("pingNumber");
+            satIndex = par("satIndex");
 
-        // class S parameters
-        maxToA = par("maxToA");
-        clockThreshold = par("clockThreshold");
-        classSslotTime = 2*clockThreshold + maxToA;
-        //maxClassSslots = floor((beaconPeriodTime - beaconGuardTime - beaconReservedTime) / classSslotTime);
+            // class S parameters
+            maxToA = par("maxToA");
+            clockThreshold = par("clockThreshold");
+            classSslotTime = 2*clockThreshold + maxToA;
+            //maxClassSslots = floor((beaconPeriodTime - beaconGuardTime - beaconReservedTime) / classSslotTime);
 
-        // lora parameters for beacon
-        beaconSF = par("beaconSF");
-        beaconTP = par("beaconTP");
-        beaconCF = par("beaconCF");
-        beaconBW = par("beaconBW");
-        beaconCR = par("beaconCR");
+            // lora parameters for beacon
+            beaconSF = par("beaconSF");
+            beaconTP = par("beaconTP");
+            beaconCF = par("beaconCF");
+            beaconBW = par("beaconBW");
+            beaconCR = par("beaconCR");
 
-        classSslotStatus.setName("ClassS_Slot_Status");
-        classSslotBeacon.setName("ClassS_Slot_Beacon_Number");
-        classSslotReceptionAttempts.setName("ClassS_Reception_Attempts_Per_Slot");
-        classSslotReceptionSuccess.setName("ClassS_Successful_Receptions_Per_Slot");
-        classSslotReceptionBelowSensitivity.setName("ClassS_BelowSensitivity_Receptions_Per_Slot");
+            classSslotStatus.setName("ClassS_Slot_Status");
+            classSslotBeacon.setName("ClassS_Slot_Beacon_Number");
+            classSslotReceptionAttempts.setName("ClassS_Reception_Attempts_Per_Slot");
+            classSslotReceptionSuccess.setName("ClassS_Successful_Receptions_Per_Slot");
+            classSslotReceptionBelowSensitivity.setName("ClassS_BelowSensitivity_Receptions_Per_Slot");
 
-        // schedule beacon when using class B or S
-        const char *usedClass = par("classUsed");
-        if (strcmp(usedClass,"A"))
-        {
-            scheduleAt(simTime() + beaconStart, beaconPeriod);
-            isClassA = false;
+            // schedule beacon when using class B or S
+    //        const char *usedClass = par("classUsed");
+    //        if (strcmp(usedClass,"A"))
+    //        {
+    //            scheduleAt(simTime() + beaconStart, beaconPeriod);
+    //            isClassA = false;
+    //
+    //            if (!strcmp(usedClass,"B"))
+    //                isClassB = true;
+    //
+    //            if (!strcmp(usedClass,"S"))
+    //                isClassS = true;
+    //        }
 
-            if (!strcmp(usedClass,"B"))
-                isClassB = true;
+            const char *addressString = par("address");
+            GW_forwardedDown = 0;
+            GW_droppedDC = 0;
+            if (!strcmp(addressString, "auto"))
+            {
+                // assign automatic address
+                address = MacAddress::generateAutoAddress();
+                // change module parameter from "auto" to concrete address
+                par("address").setStringValue(address.str().c_str());
+            }
+            else
+                address.setAddress(addressString);
 
-            if (!strcmp(usedClass,"S"))
-                isClassS = true;
+            this->state = BROADCASTING_BEACON;
+            scheduleAt(simTime(), new cMessage());
         }
-
-        const char *addressString = par("address");
-        GW_forwardedDown = 0;
-        GW_droppedDC = 0;
-        if (!strcmp(addressString, "auto"))
-        {
-            // assign automatic address
-            address = MacAddress::generateAutoAddress();
-            // change module parameter from "auto" to concrete address
-            par("address").setStringValue(address.str().c_str());
+        else if (stage == INITSTAGE_LINK_LAYER) {
+            radio->setRadioMode(IRadio::RADIO_MODE_TRANSCEIVER);
         }
-        else
-            address.setAddress(addressString);
-    }
-    else if (stage == INITSTAGE_LINK_LAYER) {
-        radio->setRadioMode(IRadio::RADIO_MODE_TRANSCEIVER);
-    }
-}
-
-void RESSIoTSatelliteMac::finish()
-{
-    recordScalar("GW_forwardedDown", GW_forwardedDown);
-    recordScalar("GW_droppedDC", GW_droppedDC);
-    cancelAndDelete(dutyCycleTimer);
-    cancelAndDelete(beaconPeriod);
-    cancelAndDelete(endTXslot);
-    cancelAndDelete(beaconGuardStart);
-    cancelAndDelete(beaconReservedEnd);
-}
-
-
-void RESSIoTSatelliteMac::configureNetworkInterface()
-{
-
-    MacAddress address = parseMacAddressParameter(par("address"));
-
-    // generate a link-layer address to be used as interface token for IPv6
-    networkInterface->setMacAddress(address);
-
-    // capabilities
-    networkInterface->setMtu(par("mtu"));
-    networkInterface->setMulticast(true);
-    networkInterface->setBroadcast(true);
-    networkInterface->setPointToPoint(false);
-}
-
-void RESSIoTSatelliteMac::handleSelfMessage(cMessage *msg)
-{
-    if (msg == beaconPeriod)
-    {
-        beaconNumber++;
-        beaconGuard = false;
-        beaconScheduling();
-        sendBeacon();
     }
 
-    if (msg == beaconGuardStart)
-    {
-        beaconGuard = true;
-        if (isClassS)
-            cancelEvent(endTXslot);
+    void RESSIoTSatelliteMac::finish() {
+        recordScalar("GW_forwardedDown", GW_forwardedDown);
+        recordScalar("GW_droppedDC", GW_droppedDC);
+        cancelAndDelete(dutyCycleTimer);
+        cancelAndDelete(beaconPeriod);
+        cancelAndDelete(endTXslot);
+        cancelAndDelete(beaconGuardStart);
+        cancelAndDelete(beaconReservedEnd);
     }
 
-    if (msg == beaconReservedEnd && isClassS)
-        scheduleAt(simTime() + classSslotTime, endTXslot);
 
-    if (msg == endTXslot)
-    {
-        int detectableReceptions = attemptedReceptionsPerSlot - belowSensitivityReceptions;
+    void RESSIoTSatelliteMac::configureNetworkInterface() {
 
-        if (successfulReceptionsPerSlot == 0)    // no successful reception during slot time
-        {
-            if (attemptedReceptionsPerSlot == 0) // no reception attempts, slot is IDLE
-                classSslotStatus.record(0);
-            else if (detectableReceptions == 0)  // all reception attempts with low power, slot is IDLE
-                classSslotStatus.record(1);
-            else if (detectableReceptions >= 1)  // at least two receptions collided, slot is COLLIDED
-                classSslotStatus.record(4);
-            else                                 // single reception over sensitivity but collided with another, slot is COLLIDED
-                std::cout << "SUCCESSFUL IS 0, BUT THIS SHOULD BE AN IMPOSSIBLE CASE" << endl;
+        MacAddress address = parseMacAddressParameter(par("address"));
+
+        // generate a link-layer address to be used as interface token for IPv6
+        networkInterface->setMacAddress(address);
+
+        // capabilities
+        networkInterface->setMtu(par("mtu"));
+        networkInterface->setMulticast(true);
+        networkInterface->setBroadcast(true);
+        networkInterface->setPointToPoint(false);
+    }
+
+    void RESSIoTSatelliteMac::handleSelfMessage(cMessage *msg) {
+        switch (this->state) {
+            case BROADCASTING_BEACON:
+                EV << "broadcasting state" << endl;
+                this->sendBeacon();
+                break;
+            case LISTENING_RTS:
+                EV << "listening rts state" << endl;
+                this->listeningRTS();
+                break;
+            case BROADCASTING_VCTS:
+                EV << "broadcasting vcts state" << endl;
+                this->sendVCTS();
+                break;
+            case LISTENING:
+                EV << "listening state" << endl;
+                this->listenData();
+                break;
         }
-
-        else if (successfulReceptionsPerSlot == 1) // one successful reception during slot time
-        {
-            if (detectableReceptions == 1)         // single reception over sensitivity, slot is SUCCESSFUL
-                classSslotStatus.record(2);
-            else if (detectableReceptions >= 2)    // at least two receptions collided, slot is COLLIDED
-                classSslotStatus.record(3);
-            else                                   // impossible
-                std::cout << "SUCCESSFUL IS 1, BUT THIS SHOULD BE AN IMPOSSIBLE CASE" << endl;
-        }
-
-        else // two or more successful reception during slot time
-            std::cout << "SUCCESSFUL IS " << successfulReceptionsPerSlot << " , BUT THIS SHOULD BE AN IMPOSSIBLE CASE" << endl;
-
-        classSslotReceptionAttempts.record(attemptedReceptionsPerSlot);
-        classSslotReceptionSuccess.record(successfulReceptionsPerSlot);
-        classSslotReceptionBelowSensitivity.record(belowSensitivityReceptions);
-        classSslotBeacon.record(beaconNumber);
-        successfulReceptionsPerSlot = 0;
-        attemptedReceptionsPerSlot = 0;
-        belowSensitivityReceptions = 0;
-
-        scheduleAt(simTime() + classSslotTime, endTXslot);
     }
 
-    if (msg == dutyCycleTimer)
-        waitingForDC = false;
-}
+    void RESSIoTSatelliteMac::handleUpperMessage(cMessage *msg) {
+        // In sim packet will never come from app layer in satellite so this code will never run
+        // TODO complete implementation of lorawan class B in GW
+        if (!waitingForDC) {
+            auto pkt = check_and_cast<Packet *>(msg);
+            const auto &frame = pkt->peekAtFront<LoRaMacFrame>();
+            if (pkt->getControlInfo())
+                delete pkt->removeControlInfo();
 
-void RESSIoTSatelliteMac::handleUpperMessage(cMessage *msg)
-{
-    // TODO complete implementation of lorawan class B in GW
+            auto tag = pkt->addTagIfAbsent<MacAddressReq>();
 
-    if (!waitingForDC)
-    {
+            tag->setDestAddress(frame->getReceiverAddress());
+
+            // TODO check where these values come from
+            waitingForDC = true;
+            double delta;
+            if(frame->getLoRaSF() == 7) delta = 0.61696;
+            if(frame->getLoRaSF() == 8) delta = 1.23392;
+            if(frame->getLoRaSF() == 9) delta = 2.14016;
+            if(frame->getLoRaSF() == 10) delta = 4.28032;
+            if(frame->getLoRaSF() == 11) delta = 7.24992;
+            if(frame->getLoRaSF() == 12) delta = 14.49984;
+            scheduleAt(simTime() + delta, dutyCycleTimer);
+            GW_forwardedDown++;
+            pkt->addTagIfAbsent<PacketProtocolTag>()->setProtocol(&Protocol::apskPhy);
+
+            sendDown(pkt);
+        }
+        else {
+            GW_droppedDC++;
+            delete msg;
+        }
+    }
+
+    void RESSIoTSatelliteMac::handleLowerMessage(cMessage *msg) {
         auto pkt = check_and_cast<Packet *>(msg);
-        const auto &frame = pkt->peekAtFront<LoRaMacFrame>();
-        if (pkt->getControlInfo())
-            delete pkt->removeControlInfo();
+        auto header = pkt->popAtFront<LoRaPhyPreamble>();
+        // TODO update this to RESSIoTFrame
+        const auto &frame = pkt->peekAtFront<RESSIoTFrame>();
 
-        auto tag = pkt->addTagIfAbsent<MacAddressReq>();
+        EV << "RECEIVED A MESSAGE from: " << frame->getTransmitterAddress() << " to: " << frame->getReceiverAddress() << endl;
+        rtsFrames.push_back(*frame);
 
-        tag->setDestAddress(frame->getReceiverAddress());
+        for (auto frame : this->rtsFrames) {
+            EV << frame << endl;
+        }
 
-        // TODO check where these values come from
-        waitingForDC = true;
-        double delta;
-        if(frame->getLoRaSF() == 7) delta = 0.61696;
-        if(frame->getLoRaSF() == 8) delta = 1.23392;
-        if(frame->getLoRaSF() == 9) delta = 2.14016;
-        if(frame->getLoRaSF() == 10) delta = 4.28032;
-        if(frame->getLoRaSF() == 11) delta = 7.24992;
-        if(frame->getLoRaSF() == 12) delta = 14.49984;
-        scheduleAt(simTime() + delta, dutyCycleTimer);
-        GW_forwardedDown++;
-        pkt->addTagIfAbsent<PacketProtocolTag>()->setProtocol(&Protocol::apskPhy);
-
-        sendDown(pkt);
+//        if(frame->getReceiverAddress() == MacAddress::BROADCAST_ADDRESS) {
+//    //        sendUp(pkt);
+//        } else
+//            delete pkt;
     }
 
-    else
-    {
-        GW_droppedDC++;
-        delete msg;
-    }
-}
+    void RESSIoTSatelliteMac::sendBeacon() {
+        auto beacon = new Packet("Beacon");
 
-void RESSIoTSatelliteMac::handleLowerMessage(cMessage *msg)
-{
-    auto pkt = check_and_cast<Packet *>(msg);
-    auto header = pkt->popAtFront<LoRaPhyPreamble>();
-    const auto &frame = pkt->peekAtFront<LoRaMacFrame>();
+        auto frame = makeShared<RESSIoTFrame>();
+        frame->setPktKind(BEACONN);
+        frame->setReceiverAddress(MacAddress::BROADCAST_ADDRESS);
+        frame->setTransmitterAddress(this->getAddress());
+        frame->setChunkLength(B(par("headerLength").intValue()));
+        auto tag = beacon->addTagIfAbsent<MacAddressReq>();
+        tag->setDestAddress(MacAddress::BROADCAST_ADDRESS);
+        tag->setSrcAddress(this->getAddress());
+        beacon->addTagIfAbsent<PacketProtocolTag>()->setProtocol(&Protocol::apskPhy);
 
-    if(frame->getReceiverAddress() == MacAddress::BROADCAST_ADDRESS)
-        sendUp(pkt);
-    else
-        delete pkt;
-}
+        units::values::Hz loRaBW = inet::units::values::Hz(beaconBW);
+        units::values::Hz loRaCF = inet::units::values::Hz(beaconCF);
 
-void RESSIoTSatelliteMac::sendPacketBack(Packet *receivedFrame)
-{
-    const auto &frame = receivedFrame->peekAtFront<LoRaMacFrame>();
-    EV << "sending Data frame back" << endl;
-    auto pktBack = new Packet("LoraPacket");
-    auto frameToSend = makeShared<LoRaMacFrame>();
-    frameToSend->setChunkLength(B(par("headerLength").intValue()));
+        frame->setLoRaSF(beaconSF);
+        frame->setLoRaTP(beaconTP);
+        frame->setLoRaBW(loRaBW);
+        frame->setLoRaCF(loRaCF);
 
-    frameToSend->setReceiverAddress(frame->getTransmitterAddress());
-    pktBack->insertAtFront(frameToSend);
-    sendDown(pktBack);
-}
+        beacon->insertAtFront(frame);
+        sendDown(beacon);
+        if (hasGUI())
+            getParentModule()->getParentModule()->bubble(beaconSentText);
 
-// schedule beacon signals
-void RESSIoTSatelliteMac::beaconScheduling()
-{
-    scheduleAt(simTime() + beaconPeriodTime, beaconPeriod);
-    scheduleAt(simTime() + beaconReservedTime, beaconReservedEnd);
-    scheduleAt(simTime() + beaconPeriodTime - beaconGuardTime, beaconGuardStart);
-}
-
-
-//this function send beacon message when the class is set to B or S
-void RESSIoTSatelliteMac::sendBeacon()
-{
-    auto beacon = new Packet("Beacon");
-    auto frame = makeShared<LoRaMacFrame>();
-    frame->setPktType(BEACON);
-    frame->setChunkLength(B(par("headerLength").intValue()));
-    auto tag = beacon->addTagIfAbsent<MacAddressReq>();
-    tag->setDestAddress(MacAddress::BROADCAST_ADDRESS);
-    beacon->addTagIfAbsent<PacketProtocolTag>()->setProtocol(&Protocol::apskPhy);
-
-    units::values::Hz loRaBW = inet::units::values::Hz(beaconBW);
-    units::values::Hz loRaCF = inet::units::values::Hz(beaconCF);
-
-    frame->setLoRaSF(beaconSF);
-    frame->setLoRaTP(beaconTP);
-    frame->setLoRaBW(loRaBW);
-    frame->setLoRaCF(loRaCF);
-
-    frame->setBeaconTimer(beaconPeriodTime);
-    frame->setPingNb(pingNumber);
-
-    beacon->insertAtFront(frame);
-    sendDown(beacon);
-    if (hasGUI())
-        getParentModule()->getParentModule()->bubble(beaconSentText);
-}
-
-
-void RESSIoTSatelliteMac::receiveSignal(cComponent *source, simsignal_t signalID, intval_t value, cObject *details)
-{
-    Enter_Method_Silent();
-    if (signalID == IRadio::transmissionStateChangedSignal)
-    {
-        IRadio::TransmissionState newRadioTransmissionState = (IRadio::TransmissionState)value;
-
-        if (transmissionState == IRadio::TRANSMISSION_STATE_TRANSMITTING && newRadioTransmissionState == IRadio::TRANSMISSION_STATE_IDLE)
-            radio->setRadioMode(IRadio::RADIO_MODE_RECEIVER);
-
-        transmissionState = newRadioTransmissionState;
+        this->state = LISTENING_RTS;
+        scheduleAt(simTime(), new cMessage());
     }
 
-    if (simTime() >= getSimulation()->getWarmupPeriod())
-    {
-        signalName = getSignalName(signalID);
-        if (strcmp(signalName, "LoRaGWRadioReceptionStarted")==0 && (int)value==satIndex)
-            attemptedReceptionsPerSlot++;
+    void RESSIoTSatelliteMac::listeningRTS() {
+        this->state = BROADCASTING_VCTS;
 
-        if (strcmp(signalName, "LoRaGWRadioReceptionFinishedCorrect")==0 && (int)value==satIndex)
-            successfulReceptionsPerSlot++;
-
-        if (strcmp(signalName, "belowSensitivityReception")==0 && (int)value==satIndex)
-            belowSensitivityReceptions++;
+        int wrx = 60;
+        scheduleAt(simTime() + wrx, new cMessage());
     }
-}
 
-MacAddress RESSIoTSatelliteMac::getAddress()
-{
-    return address;
-}
+    void RESSIoTSatelliteMac::sendVCTS() {
+        // Check count of RTS frames received
+        if (this->rtsFrames.size() == 0) {
+            this->state = BROADCASTING_BEACON;
+            scheduleAt(simTime(), new cMessage());
+            return;
+        }
 
+        // Create VCTS frame
+
+        // Broadcast VCTS frame
+
+        this->state = LISTENING;
+        scheduleAt(simTime(), new cMessage());
+    }
+
+    void RESSIoTSatelliteMac::listenData() {
+        this->state = BROADCASTING_BEACON;
+
+        int drx = 60;
+        scheduleAt(simTime() + drx, new cMessage());
+    }
+
+    MacAddress RESSIoTSatelliteMac::getAddress() {
+        return address;
+    }
+
+    void RESSIoTSatelliteMac::receiveSignal(cComponent *source, simsignal_t signalID, intval_t value, cObject *details) {
+        Enter_Method_Silent();
+        if (signalID == IRadio::transmissionStateChangedSignal)
+        {
+            IRadio::TransmissionState newRadioTransmissionState = (IRadio::TransmissionState)value;
+
+            if (transmissionState == IRadio::TRANSMISSION_STATE_TRANSMITTING && newRadioTransmissionState == IRadio::TRANSMISSION_STATE_IDLE)
+                radio->setRadioMode(IRadio::RADIO_MODE_RECEIVER);
+
+            transmissionState = newRadioTransmissionState;
+        }
+
+        if (simTime() >= getSimulation()->getWarmupPeriod())
+        {
+            signalName = getSignalName(signalID);
+            if (strcmp(signalName, "LoRaGWRadioReceptionStarted")==0 && (int)value==satIndex)
+                attemptedReceptionsPerSlot++;
+
+            if (strcmp(signalName, "LoRaGWRadioReceptionFinishedCorrect")==0 && (int)value==satIndex)
+                successfulReceptionsPerSlot++;
+
+            if (strcmp(signalName, "belowSensitivityReception")==0 && (int)value==satIndex)
+                belowSensitivityReceptions++;
+        }
+    }
 }

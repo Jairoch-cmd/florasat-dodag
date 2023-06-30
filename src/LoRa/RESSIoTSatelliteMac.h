@@ -26,8 +26,12 @@
 //#include "inet/transportlayer/contract/udp/UdpSocket.h"
 
 #include "LoRaMacControlInfo_m.h"
-#include "LoRaMacFrame_m.h"
+//#include "LoRaMacFrame_m.h"
 //#include "LoRaApp/LoRaAppPacket_m.h"
+
+#include "RESSIoTFrame_m.h"
+
+#include <vector>
 
 #if INET_VERSION < 0x0403 || ( INET_VERSION == 0x0403 && INET_PATCH_LEVEL == 0x00 )
 #  error At least INET 4.3.1 is required. Please update your INET dependency and fully rebuild the project.
@@ -51,12 +55,20 @@ public:
     virtual void handleLowerMessage(cMessage *msg) override;
     virtual void handleSelfMessage(cMessage *message) override;
 
-    void sendPacketBack(Packet *receivedFrame);
-    void beaconScheduling();
-    void sendBeacon();
     virtual MacAddress getAddress();
 
 protected:
+
+    enum State {
+        BROADCASTING_BEACON,
+        LISTENING_RTS,
+        BROADCASTING_VCTS,
+        LISTENING,
+    };
+
+    State state;
+
+    std::vector<RESSIoTFrame> rtsFrames;
 
     const char beaconSentText[13] = "Beacon sent!";
 
@@ -134,6 +146,11 @@ protected:
     const char *signalName;
 
     virtual void receiveSignal(cComponent *source, simsignal_t signalID, intval_t value, cObject *details) override;
+
+    void sendBeacon();
+    void listeningRTS();
+    void sendVCTS();
+    void listenData();
 };
 
 }
