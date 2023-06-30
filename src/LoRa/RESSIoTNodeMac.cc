@@ -154,6 +154,11 @@ void RESSIoTNodeMac::initialize(int stage)
         beginTXslot = new cMessage("UplinkSlot_Start");
 
 
+        /////////////
+        endWrx = new cMessage("End_Wrx");
+
+        //////////////////
+
         // set up internal queue
         txQueue = check_and_cast<queueing::IPacketQueue *>(getSubmodule("queue"));
 
@@ -288,16 +293,21 @@ void RESSIoTNodeMac::handleSelfMessage(cMessage *msg) {
             this->reserve();
             break;
         case TRANSMITTING_RTS:
-            EV << "TRANSMITTING_RTS state" << endl;
+            EV << "TRANSMITTING_RTS12345 state" << endl;
             this->sendRTS(msg);
             break;
         case SLEEPING:
             EV << "SLEEPING state" << endl;
-            this->sleep();
+            if (msg == this->endWrx) {
+                this->state = LISTENING;
+                scheduleAt(simTime(), new cMessage());
+            } else {
+                this->sleep();
+            }
             break;
         case TRANSMITTING:
             EV << "TRANSMITTING state" << endl;
-            this->sendData();
+            this->sendData(msg);
             break;
     }
 
@@ -352,7 +362,7 @@ void RESSIoTNodeMac::handleUpperMessage(cMessage *msg)
     const auto &frame = pktEncap->peekAtFront<RESSIoTFrame>();
     txQueue->enqueuePacket(pktEncap);
 
-    EV << "\n\nframe " << pktEncap << " received from higher layer, receiver = " << frame->getReceiverAddress() << endl;
+//    EV << "\n\nframe " << pktEncap << " received from higher layer, receiver = " << frame->getReceiverAddress() << endl;
 }
 
 void RESSIoTNodeMac::handleLowerMessage(cMessage *msg)
@@ -360,17 +370,48 @@ void RESSIoTNodeMac::handleLowerMessage(cMessage *msg)
     auto pkt = check_and_cast<Packet *>(msg);
     const auto &frame = pkt->peekAtFront<RESSIoTFrame>();
 
-    EV << "receieved packet:\n" << frame << endl;
-    getParentModule()->getParentModule()->bubble("recieved packet");
+    if (frame->getReceiverAddress() != address && frame->getReceiverAddress() != MacAddress::BROADCAST_ADDRESS) {
+        delete msg;
+        return;
+    }
 
     if (frame->getPktKind() == BEACONN) {
-        EV << "RECEIVED A BEACON" << endl;
+        getParentModule()->getParentModule()->bubble("RECEIVED BEACON FRAME");
+
         this->state = TRANSMITTING_RTS;
-        scheduleAt(simTime() + uniform(2, 40), msg);
+        int wrx = 60;
+        // TODO sleep here
+        // Send RTS message in time slot
+        scheduleAt(simTime() + uniform(0, wrx), msg);
+        // Wake up at end of Wrx time period
+        scheduleAt(simTime() + wrx, this->endWrx);
     }
 
     if (frame->getPktKind() == VCTS) {
-        EV << "RECEIVED A VCTS" << endl;
+        getParentModule()->getParentModule()->bubble("RECEIVED VCTS FRAME");
+        EV << frame << endl;
+
+        bool inFrame = false;
+        int pos = -1;
+        for (int i = 0; i < frame->getCTSAddressesArraySize(); i++) {
+            EV << frame->getCTSAddresses(i) << endl;
+            if (frame->getCTSAddresses(i) == this->getAddress()) {
+                inFrame = true;
+                pos = i;
+                break;
+            }
+        }
+
+        int guard = 1;
+        int propDelay = 3;
+        if (inFrame) {
+            this->state = TRANSMITTING;
+            scheduleAt(simTime() + (pos * (propDelay + guard)), msg);
+            scheduleAt(simTime() + (frame->getCTSAddressesArraySize() * (propDelay + guard)), new cMessage());
+        } else {
+            this->state = LISTENING;
+            scheduleAt(simTime() + (frame->getCTSAddressesArraySize() * (propDelay + guard)), new cMessage());
+        }
     }
 }
 
@@ -384,35 +425,47 @@ void RESSIoTNodeMac::reserve() {
 
 void RESSIoTNodeMac::sendRTS(cMessage *msg) {
     if (!this->txQueue->isEmpty()) {
-//        EV << "sending Data frame\n";
-//        radio->setRadioMode(IRadio::RADIO_MODE_TRANSMITTER);
-//
-//        auto frameCopy = frameToSend->dup();
-//
-//        //LoRaMacControlInfo *ctrl = new LoRaMacControlInfo();
-//        //ctrl->setSrc(frameCopy->getTransmitterAddress());
-//        //ctrl->setDest(frameCopy->getReceiverAddress());
-//        //frameCopy->setControlInfo(ctrl);
-//
-//        auto macHeader = frameCopy->peekAtFront<LoRaMacFrame>();
-//        auto macAddressInd = frameCopy->addTagIfAbsent<MacAddressInd>();
-//        macAddressInd->setSrcAddress(macHeader->getTransmitterAddress());
-//        macAddressInd->setDestAddress(macHeader->getReceiverAddress());
-//
-//        //frameCopy->addTag<PacketProtocolTag>()->setProtocol(&Protocol::lora);
-//
-//        sendDown(frameCopy);
+        EV << "sending RTS frame\n" << endl;
+        auto pkt = check_and_cast<Packet *>(msg);
+        auto frame = pkt->removeAtFront<RESSIoTFrame>();
+        EV << frame << endl;
+
+        frame->setPktKind(RTS);
+        frame->setChunkLength(B(par("headerLength").intValue()));
+        frame->setReceiverAddress(frame->getTransmitterAddress());
+        frame->setTransmitterAddress(this->getAddress());
+
+        auto tag = pkt->addTagIfAbsent<MacAddressInd>();
+        tag->setDestAddress(frame->getReceiverAddress());
+        tag->setSrcAddress(frame->getTransmitterAddress());
+        pkt->addTagIfAbsent<PacketProtocolTag>()->setProtocol(&Protocol::apskPhy);
+        EV << frame << endl;
+
+        pkt->insertAtFront(frame);
+        sendDown(pkt);
+
+        if (hasGUI())
+            getParentModule()->getParentModule()->bubble("Sending RTS frame");
     }
 
-    EV << "sending RTS frame\n" << endl;
+    this->state = SLEEPING;
+    scheduleAt(simTime(), new cMessage());
+}
+
+void RESSIoTNodeMac::sleep() {
+
+}
+
+void RESSIoTNodeMac::sendData(cMessage *msg) {
+    EV << "sending DATA frame\n" << endl;
     auto pkt = check_and_cast<Packet *>(msg);
     auto frame = pkt->removeAtFront<RESSIoTFrame>();
-    EV << frame << endl;
 
-    frame->setPktKind(RTS);
+    frame->setPktKind(DATAA);
     frame->setChunkLength(B(par("headerLength").intValue()));
     frame->setReceiverAddress(frame->getTransmitterAddress());
     frame->setTransmitterAddress(this->getAddress());
+    frame->eraseCTSAddresses(frame->getCTSAddressesArraySize()-1);
 
     auto tag = pkt->addTagIfAbsent<MacAddressInd>();
     tag->setDestAddress(frame->getReceiverAddress());
@@ -424,38 +477,9 @@ void RESSIoTNodeMac::sendRTS(cMessage *msg) {
     sendDown(pkt);
 
     if (hasGUI())
-        getParentModule()->getParentModule()->bubble("Sending RTS frame");
+        getParentModule()->getParentModule()->bubble("Sending Data frame");
 
-    this->state = SLEEPING;
-//    scheduleAt(simTime(), new cMessage());
-/////////////////////////////////
-
-//    EV << "sending Data frame\n";
-//    radio->setRadioMode(IRadio::RADIO_MODE_TRANSMITTER);
-//
-//    auto frameCopy = frameToSend->dup();
-//
-//    //LoRaMacControlInfo *ctrl = new LoRaMacControlInfo();
-//    //ctrl->setSrc(frameCopy->getTransmitterAddress());
-//    //ctrl->setDest(frameCopy->getReceiverAddress());
-//    //frameCopy->setControlInfo(ctrl);
-//
-//    auto macHeader = frameCopy->peekAtFront<LoRaMacFrame>();
-//    auto macAddressInd = frameCopy->addTagIfAbsent<MacAddressInd>();
-//    macAddressInd->setSrcAddress(macHeader->getTransmitterAddress());
-//    macAddressInd->setDestAddress(macHeader->getReceiverAddress());
-//
-//    //frameCopy->addTag<PacketProtocolTag>()->setProtocol(&Protocol::lora);
-//
-//    sendDown(frameCopy);
-}
-
-void RESSIoTNodeMac::sleep() {
-
-}
-
-void RESSIoTNodeMac::sendData() {
-
+    this->state = LISTENING;
 }
 
 

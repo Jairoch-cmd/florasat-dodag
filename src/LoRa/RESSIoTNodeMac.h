@@ -249,6 +249,9 @@ class RESSIoTNodeMac : public MacProtocolBase
 
     /** Start of uplink transmission slot */
     cMessage *beginTXslot= nullptr;
+
+    ///////////////////////////////
+    cMessage *endWrx= nullptr;
     //@}
 
     /** @name Statistics */
@@ -348,7 +351,7 @@ class RESSIoTNodeMac : public MacProtocolBase
     void reserve();
     void sendRTS(cMessage *msg);
     void sleep();
-    void sendData();
+    void sendData(cMessage *msg);
 };
 
 } // namespace inet

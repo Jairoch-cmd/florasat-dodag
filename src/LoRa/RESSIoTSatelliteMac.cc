@@ -214,20 +214,17 @@ namespace flora {
     void RESSIoTSatelliteMac::handleLowerMessage(cMessage *msg) {
         auto pkt = check_and_cast<Packet *>(msg);
         auto header = pkt->popAtFront<LoRaPhyPreamble>();
-        // TODO update this to RESSIoTFrame
         const auto &frame = pkt->peekAtFront<RESSIoTFrame>();
 
-        EV << "RECEIVED A MESSAGE from: " << frame->getTransmitterAddress() << " to: " << frame->getReceiverAddress() << endl;
-        rtsFrames.push_back(*frame);
-
-        for (auto frame : this->rtsFrames) {
-            EV << frame << endl;
+        if (frame->getPktKind() == RTS) {
+            EV << "RECEIVED RTS from: " << frame->getTransmitterAddress() << endl;
+            rtsFrames.push_back(*frame);
         }
 
-//        if(frame->getReceiverAddress() == MacAddress::BROADCAST_ADDRESS) {
-//    //        sendUp(pkt);
-//        } else
-//            delete pkt;
+        if (frame->getPktKind() == DATAA) {
+            EV << "RECEIVED DATA from: " << frame->getTransmitterAddress() << endl;
+            delete msg;
+        }
     }
 
     void RESSIoTSatelliteMac::sendBeacon() {
@@ -263,8 +260,9 @@ namespace flora {
     void RESSIoTSatelliteMac::listeningRTS() {
         this->state = BROADCASTING_VCTS;
 
+        int guard = 5;
         int wrx = 60;
-        scheduleAt(simTime() + wrx, new cMessage());
+        scheduleAt(simTime() + wrx + guard, new cMessage());
     }
 
     void RESSIoTSatelliteMac::sendVCTS() {
@@ -275,9 +273,42 @@ namespace flora {
             return;
         }
 
-        // Create VCTS frame
+        EV << "RTS frames received below:\n" << endl;
+        for (auto frame : this->rtsFrames) {
+            EV << frame << endl;
+        }
 
-        // Broadcast VCTS frame
+        // Create and broadcast VCTS frame
+        auto vctsPacket = new Packet("VCTS");
+
+        auto frame = makeShared<RESSIoTFrame>();
+        frame->setPktKind(VCTS);
+        frame->setReceiverAddress(MacAddress::BROADCAST_ADDRESS);
+        frame->setTransmitterAddress(this->getAddress());
+        frame->setChunkLength(B(par("headerLength").intValue()));
+        for (auto rtsFrame : this->rtsFrames) {
+            frame->appendCTSAddresses(rtsFrame.getTransmitterAddress());
+        }
+
+        auto tag = vctsPacket->addTagIfAbsent<MacAddressReq>();
+        tag->setDestAddress(MacAddress::BROADCAST_ADDRESS);
+        tag->setSrcAddress(this->getAddress());
+        vctsPacket->addTagIfAbsent<PacketProtocolTag>()->setProtocol(&Protocol::apskPhy);
+
+        units::values::Hz loRaBW = inet::units::values::Hz(beaconBW);
+        units::values::Hz loRaCF = inet::units::values::Hz(beaconCF);
+
+        frame->setLoRaSF(beaconSF);
+        frame->setLoRaTP(beaconTP);
+        frame->setLoRaBW(loRaBW);
+        frame->setLoRaCF(loRaCF);
+
+        vctsPacket->insertAtFront(frame);
+        sendDown(vctsPacket);
+        if (hasGUI())
+            getParentModule()->getParentModule()->bubble("VCTS FRAME SENT");
+
+        this->rtsFrames.clear();
 
         this->state = LISTENING;
         scheduleAt(simTime(), new cMessage());
@@ -286,8 +317,9 @@ namespace flora {
     void RESSIoTSatelliteMac::listenData() {
         this->state = BROADCASTING_BEACON;
 
+        int guard = 5;
         int drx = 60;
-        scheduleAt(simTime() + drx, new cMessage());
+        scheduleAt(simTime() + drx + guard, new cMessage());
     }
 
     MacAddress RESSIoTSatelliteMac::getAddress() {

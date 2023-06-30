@@ -30,6 +30,8 @@ class RESSIoTFrame extends inet::FieldsChunk {
 	
 	int pktKind @enum(FrameType);
 	
+	inet::MacAddress CTSAddresses[];
+	
 	double length;
 	simtime_t backOffTime;
 	
