@@ -240,10 +240,12 @@ void RESSIoTNodeMac::initialize(int stage)
 
     else if (stage == INITSTAGE_LINK_LAYER)
     {
-        LoRaRadio *loraRadio;
-        loraRadio = check_and_cast<LoRaRadio *>(radio);
-        loraRadio->setRadioMode(IRadio::RADIO_MODE_TRANSCEIVER);
+//        LoRaRadio *loraRadio;
+//        loraRadio = check_and_cast<LoRaRadio *>(radio);
+//        radio->setRadioMode(IRadio::RADIO_MODE_RECEIVER);
 //        radio->setRadioMode(IRadio::RADIO_MODE_SLEEP);
+
+        turnOnReceiver();
         macDPAD = registerSignal("macDPAD");
         macDPADOwnTraffic = registerSignal("macDPADOwnTraffic");
     }
@@ -376,6 +378,8 @@ void RESSIoTNodeMac::handleLowerMessage(cMessage *msg)
     }
 
     if (frame->getPktKind() == BEACONN) {
+        turnOffReceiver();
+
         getParentModule()->getParentModule()->bubble("RECEIVED BEACON FRAME");
 
         this->state = TRANSMITTING_RTS;
@@ -388,6 +392,9 @@ void RESSIoTNodeMac::handleLowerMessage(cMessage *msg)
     }
 
     if (frame->getPktKind() == VCTS) {
+//        radio->setRadioMode(IRadio::RADIO_MODE_SLEEP);
+        turnOffReceiver();
+
         getParentModule()->getParentModule()->bubble("RECEIVED VCTS FRAME");
         EV << frame << endl;
 
@@ -416,7 +423,7 @@ void RESSIoTNodeMac::handleLowerMessage(cMessage *msg)
 }
 
 void RESSIoTNodeMac::listen() {
-
+    turnOnReceiver();
 }
 
 void RESSIoTNodeMac::reserve() {
@@ -425,6 +432,8 @@ void RESSIoTNodeMac::reserve() {
 
 void RESSIoTNodeMac::sendRTS(cMessage *msg) {
     if (!this->txQueue->isEmpty()) {
+        turnOnTransmitter();
+
         EV << "sending RTS frame\n" << endl;
         auto pkt = check_and_cast<Packet *>(msg);
         auto frame = pkt->removeAtFront<RESSIoTFrame>();
@@ -442,6 +451,7 @@ void RESSIoTNodeMac::sendRTS(cMessage *msg) {
         EV << frame << endl;
 
         pkt->insertAtFront(frame);
+
         sendDown(pkt);
 
         if (hasGUI())
@@ -449,14 +459,17 @@ void RESSIoTNodeMac::sendRTS(cMessage *msg) {
     }
 
     this->state = SLEEPING;
-    scheduleAt(simTime(), new cMessage());
+    int propDelay = 3;
+    scheduleAt(simTime() + propDelay, new cMessage());
 }
 
 void RESSIoTNodeMac::sleep() {
-
+    turnOffReceiver();
 }
 
 void RESSIoTNodeMac::sendData(cMessage *msg) {
+    turnOnTransmitter();
+
     EV << "sending DATA frame\n" << endl;
     auto pkt = check_and_cast<Packet *>(msg);
     auto frame = pkt->removeAtFront<RESSIoTFrame>();
@@ -474,10 +487,13 @@ void RESSIoTNodeMac::sendData(cMessage *msg) {
     EV << frame << endl;
 
     pkt->insertAtFront(frame);
+
     sendDown(pkt);
 
     if (hasGUI())
         getParentModule()->getParentModule()->bubble("Sending Data frame");
+
+//    turnOffReceiver();
 
     this->state = LISTENING;
 }
@@ -1203,6 +1219,13 @@ bool RESSIoTNodeMac::timeToTrasmit()
     }
 
     return false;
+}
+
+void RESSIoTNodeMac::turnOnTransmitter()
+{
+    LoRaRadio *loraRadio;
+    loraRadio = check_and_cast<LoRaRadio *>(radio);
+    loraRadio->setRadioMode(IRadio::RADIO_MODE_TRANSMITTER);
 }
 
 void RESSIoTNodeMac::turnOnReceiver()

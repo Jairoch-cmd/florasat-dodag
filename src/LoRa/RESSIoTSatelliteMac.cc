@@ -52,36 +52,14 @@ namespace flora {
             // module, the latter is where the signal origins within receiver submodule
             getParentModule()->subscribe("belowSensitivityReception", this);
 
-
             // subscribe at system module level, all signal received, i.e. all gateways
             // (precisely, all LoRaGWRadio modules, source of the signal)
             getSimulation()->getSystemModule()->subscribe("LoRaGWRadioReceptionStarted", this);
             getSimulation()->getSystemModule()->subscribe("LoRaGWRadioReceptionFinishedCorrect", this);
 
-
             radio = check_and_cast<IRadio *>(radioModule);
 
-            waitingForDC = false;
-            dutyCycleTimer = new cMessage("Duty Cycle Timer");
-            beaconPeriod = new cMessage("Beacon Timer");
-            endTXslot = new cMessage("UplinkSlot_End");
-            beaconGuardStart = new cMessage("Beacon_Guard_Start");
-            beaconReservedEnd = new cMessage("Beacon_Reserved_End");
-
-            // beacon parameters
-            beaconStart = par("beaconStart");
-            beaconPeriodTime = par("beaconPeriodTime");
-            beaconReservedTime = par("beaconReservedTime");
-            beaconGuardTime = par("beaconGuardTime");
-
-            pingNumber = par("pingNumber");
             satIndex = par("satIndex");
-
-            // class S parameters
-            maxToA = par("maxToA");
-            clockThreshold = par("clockThreshold");
-            classSslotTime = 2*clockThreshold + maxToA;
-            //maxClassSslots = floor((beaconPeriodTime - beaconGuardTime - beaconReservedTime) / classSslotTime);
 
             // lora parameters for beacon
             beaconSF = par("beaconSF");
@@ -90,38 +68,16 @@ namespace flora {
             beaconBW = par("beaconBW");
             beaconCR = par("beaconCR");
 
-            classSslotStatus.setName("ClassS_Slot_Status");
-            classSslotBeacon.setName("ClassS_Slot_Beacon_Number");
-            classSslotReceptionAttempts.setName("ClassS_Reception_Attempts_Per_Slot");
-            classSslotReceptionSuccess.setName("ClassS_Successful_Receptions_Per_Slot");
-            classSslotReceptionBelowSensitivity.setName("ClassS_BelowSensitivity_Receptions_Per_Slot");
-
-            // schedule beacon when using class B or S
-    //        const char *usedClass = par("classUsed");
-    //        if (strcmp(usedClass,"A"))
-    //        {
-    //            scheduleAt(simTime() + beaconStart, beaconPeriod);
-    //            isClassA = false;
-    //
-    //            if (!strcmp(usedClass,"B"))
-    //                isClassB = true;
-    //
-    //            if (!strcmp(usedClass,"S"))
-    //                isClassS = true;
-    //        }
-
             const char *addressString = par("address");
-            GW_forwardedDown = 0;
-            GW_droppedDC = 0;
-            if (!strcmp(addressString, "auto"))
-            {
+            if (!strcmp(addressString, "auto")) {
                 // assign automatic address
                 address = MacAddress::generateAutoAddress();
                 // change module parameter from "auto" to concrete address
                 par("address").setStringValue(address.str().c_str());
             }
-            else
+            else {
                 address.setAddress(addressString);
+            }
 
             this->state = BROADCASTING_BEACON;
             scheduleAt(simTime(), new cMessage());
@@ -131,16 +87,7 @@ namespace flora {
         }
     }
 
-    void RESSIoTSatelliteMac::finish() {
-        recordScalar("GW_forwardedDown", GW_forwardedDown);
-        recordScalar("GW_droppedDC", GW_droppedDC);
-        cancelAndDelete(dutyCycleTimer);
-        cancelAndDelete(beaconPeriod);
-        cancelAndDelete(endTXslot);
-        cancelAndDelete(beaconGuardStart);
-        cancelAndDelete(beaconReservedEnd);
-    }
-
+    void RESSIoTSatelliteMac::finish() {}
 
     void RESSIoTSatelliteMac::configureNetworkInterface() {
 
@@ -177,44 +124,17 @@ namespace flora {
         }
     }
 
-    void RESSIoTSatelliteMac::handleUpperMessage(cMessage *msg) {
-        // In sim packet will never come from app layer in satellite so this code will never run
-        // TODO complete implementation of lorawan class B in GW
-        if (!waitingForDC) {
-            auto pkt = check_and_cast<Packet *>(msg);
-            const auto &frame = pkt->peekAtFront<LoRaMacFrame>();
-            if (pkt->getControlInfo())
-                delete pkt->removeControlInfo();
-
-            auto tag = pkt->addTagIfAbsent<MacAddressReq>();
-
-            tag->setDestAddress(frame->getReceiverAddress());
-
-            // TODO check where these values come from
-            waitingForDC = true;
-            double delta;
-            if(frame->getLoRaSF() == 7) delta = 0.61696;
-            if(frame->getLoRaSF() == 8) delta = 1.23392;
-            if(frame->getLoRaSF() == 9) delta = 2.14016;
-            if(frame->getLoRaSF() == 10) delta = 4.28032;
-            if(frame->getLoRaSF() == 11) delta = 7.24992;
-            if(frame->getLoRaSF() == 12) delta = 14.49984;
-            scheduleAt(simTime() + delta, dutyCycleTimer);
-            GW_forwardedDown++;
-            pkt->addTagIfAbsent<PacketProtocolTag>()->setProtocol(&Protocol::apskPhy);
-
-            sendDown(pkt);
-        }
-        else {
-            GW_droppedDC++;
-            delete msg;
-        }
-    }
+    void RESSIoTSatelliteMac::handleUpperMessage(cMessage *msg) {}
 
     void RESSIoTSatelliteMac::handleLowerMessage(cMessage *msg) {
         auto pkt = check_and_cast<Packet *>(msg);
         auto header = pkt->popAtFront<LoRaPhyPreamble>();
         const auto &frame = pkt->peekAtFront<RESSIoTFrame>();
+
+        if (frame->getReceiverAddress() != address) {
+            delete msg;
+            return;
+        }
 
         if (frame->getPktKind() == RTS) {
             EV << "RECEIVED RTS from: " << frame->getTransmitterAddress() << endl;
@@ -240,18 +160,15 @@ namespace flora {
         tag->setSrcAddress(this->getAddress());
         beacon->addTagIfAbsent<PacketProtocolTag>()->setProtocol(&Protocol::apskPhy);
 
-        units::values::Hz loRaBW = inet::units::values::Hz(beaconBW);
-        units::values::Hz loRaCF = inet::units::values::Hz(beaconCF);
-
         frame->setLoRaSF(beaconSF);
         frame->setLoRaTP(beaconTP);
-        frame->setLoRaBW(loRaBW);
-        frame->setLoRaCF(loRaCF);
+        frame->setLoRaBW(inet::units::values::Hz(beaconBW));
+        frame->setLoRaCF(inet::units::values::Hz(beaconCF));
 
         beacon->insertAtFront(frame);
         sendDown(beacon);
         if (hasGUI())
-            getParentModule()->getParentModule()->bubble(beaconSentText);
+            getParentModule()->getParentModule()->bubble("SENT BEACON");
 
         this->state = LISTENING_RTS;
         scheduleAt(simTime(), new cMessage());

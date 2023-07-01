@@ -328,6 +328,7 @@ class RESSIoTNodeMac : public MacProtocolBase
     virtual bool isBroadcast(const Ptr<const LoRaMacFrame> & msg);
     virtual bool isForUs(const Ptr<const LoRaMacFrame> &msg);
 
+    void turnOnTransmitter(void);
     void turnOnReceiver(void);
     void turnOffReceiver(void);
 
