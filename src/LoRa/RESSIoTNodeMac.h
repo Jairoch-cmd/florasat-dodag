@@ -298,22 +298,11 @@ class RESSIoTNodeMac : public MacProtocolBase
     virtual void handleSelfMessage(cMessage *msg) override;
     virtual void handleUpperMessage(cMessage *msg) override;
     virtual void handleLowerMessage(cMessage *msg) override;
-    virtual void handleWithFsm(cMessage *msg);
 
     virtual void receiveSignal(cComponent *source, simsignal_t signalID, intval_t value, cObject *details) override;
 
     virtual Packet *encapsulate(Packet *msg);
     virtual Packet *decapsulate(Packet *frame);
-    //@}
-
-
-    /**
-     * @name Frame transmission functions
-     */
-    //@{
-    virtual void sendDataFrame(Packet *frameToSend);
-    virtual void sendAckFrame();
-    //virtual void sendJoinFrame();
     //@}
 
     /**

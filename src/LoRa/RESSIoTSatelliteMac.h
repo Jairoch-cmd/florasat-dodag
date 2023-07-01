@@ -52,10 +52,16 @@ namespace flora {
 
     protected:
 
+        // FSM Events
+        cMessage *eventBroadcastBeacon = new cMessage("Broadcast_Beacon");
+        cMessage *eventBroadcastVCTS = new cMessage("Broadcast_VCTS");
+        cMessage *eventListenRTSEnd = new cMessage("Listen_RTS_End");
+        cMessage *eventListenDataEnd = new cMessage("Listen_Data_End");
+        cMessage *eventReceiveRTS = new cMessage("Receive_RTS");
+        cMessage *eventReceiveData = new cMessage("Receive_Data");
+
         enum State {
-            BROADCASTING_BEACON,
-            LISTENING_RTS,
-            BROADCASTING_VCTS,
+            BROADCASTING,
             LISTENING,
         };
 
@@ -96,9 +102,7 @@ namespace flora {
         virtual void receiveSignal(cComponent *source, simsignal_t signalID, intval_t value, cObject *details) override;
 
         void sendBeacon();
-        void listeningRTS();
         void sendVCTS();
-        void listenData();
     };
 }
 

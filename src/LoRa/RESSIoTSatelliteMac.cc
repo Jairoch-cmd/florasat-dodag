@@ -79,8 +79,8 @@ namespace flora {
                 address.setAddress(addressString);
             }
 
-            this->state = BROADCASTING_BEACON;
-            scheduleAt(simTime(), new cMessage());
+            this->state = BROADCASTING;
+            scheduleAt(simTime(), this->eventBroadcastBeacon);
         }
         else if (stage == INITSTAGE_LINK_LAYER) {
             radio->setRadioMode(IRadio::RADIO_MODE_TRANSCEIVER);
@@ -105,21 +105,40 @@ namespace flora {
 
     void RESSIoTSatelliteMac::handleSelfMessage(cMessage *msg) {
         switch (this->state) {
-            case BROADCASTING_BEACON:
-                EV << "broadcasting state" << endl;
-                this->sendBeacon();
-                break;
-            case LISTENING_RTS:
-                EV << "listening rts state" << endl;
-                this->listeningRTS();
-                break;
-            case BROADCASTING_VCTS:
-                EV << "broadcasting vcts state" << endl;
-                this->sendVCTS();
+            case BROADCASTING:
+                if (msg == this->eventBroadcastBeacon) {
+                    this->sendBeacon();
+                } else if (msg == this->eventBroadcastVCTS) {
+                    this->sendVCTS();
+                } else {
+                    EV << "Unknown message received in state " << this->state << endl;
+                }
                 break;
             case LISTENING:
-                EV << "listening state" << endl;
-                this->listenData();
+                if (msg == this->eventListenRTSEnd) {
+                    this->state = BROADCASTING;
+                    scheduleAt(simTime(), this->eventBroadcastVCTS);
+                } else if (msg == this->eventListenDataEnd) {
+                    this->state = BROADCASTING;
+                    scheduleAt(simTime(), this->eventBroadcastBeacon);
+                } else {
+                    auto pkt = check_and_cast<Packet *>(msg);
+                    pkt->popAtFront<LoRaPhyPreamble>();
+                    const auto &frame = pkt->peekAtFront<RESSIoTFrame>();
+
+                    switch (frame->getPktKind()) {
+                        case RTS:
+                            EV << "RECEIVED RTS from: " << frame->getTransmitterAddress() << endl;
+                            this->rtsFrames.push_back(*frame);
+                            break;
+                        case DATAA:
+                            EV << "RECEIVED DATA from: " << frame->getTransmitterAddress() << endl;
+                            delete msg;
+                            break;
+                        default:
+                            EV << "Unknown message received in state " << this->state << endl;
+                    }
+                }
                 break;
         }
     }
@@ -128,7 +147,7 @@ namespace flora {
 
     void RESSIoTSatelliteMac::handleLowerMessage(cMessage *msg) {
         auto pkt = check_and_cast<Packet *>(msg);
-        auto header = pkt->popAtFront<LoRaPhyPreamble>();
+        pkt->popAtFront<LoRaPhyPreamble>();
         const auto &frame = pkt->peekAtFront<RESSIoTFrame>();
 
         if (frame->getReceiverAddress() != address) {
@@ -136,15 +155,7 @@ namespace flora {
             return;
         }
 
-        if (frame->getPktKind() == RTS) {
-            EV << "RECEIVED RTS from: " << frame->getTransmitterAddress() << endl;
-            rtsFrames.push_back(*frame);
-        }
-
-        if (frame->getPktKind() == DATAA) {
-            EV << "RECEIVED DATA from: " << frame->getTransmitterAddress() << endl;
-            delete msg;
-        }
+        scheduleAt(simTime(), msg);
     }
 
     void RESSIoTSatelliteMac::sendBeacon() {
@@ -170,23 +181,17 @@ namespace flora {
         if (hasGUI())
             getParentModule()->getParentModule()->bubble("SENT BEACON");
 
-        this->state = LISTENING_RTS;
-        scheduleAt(simTime(), new cMessage());
-    }
-
-    void RESSIoTSatelliteMac::listeningRTS() {
-        this->state = BROADCASTING_VCTS;
-
+        this->state = LISTENING;
         int guard = 5;
         int wrx = 60;
-        scheduleAt(simTime() + wrx + guard, new cMessage());
+        scheduleAt(simTime() + wrx + guard, this->eventListenRTSEnd);
     }
 
     void RESSIoTSatelliteMac::sendVCTS() {
         // Check count of RTS frames received
         if (this->rtsFrames.size() == 0) {
-            this->state = BROADCASTING_BEACON;
-            scheduleAt(simTime(), new cMessage());
+            this->state = BROADCASTING;
+            scheduleAt(simTime(), this->eventBroadcastBeacon);
             return;
         }
 
@@ -228,19 +233,9 @@ namespace flora {
         this->rtsFrames.clear();
 
         this->state = LISTENING;
-        scheduleAt(simTime(), new cMessage());
-    }
-
-    void RESSIoTSatelliteMac::listenData() {
-        this->state = BROADCASTING_BEACON;
-
         int guard = 5;
         int drx = 60;
-        scheduleAt(simTime() + drx + guard, new cMessage());
-    }
-
-    MacAddress RESSIoTSatelliteMac::getAddress() {
-        return address;
+        scheduleAt(simTime() + drx + guard, this->eventListenDataEnd);
     }
 
     void RESSIoTSatelliteMac::receiveSignal(cComponent *source, simsignal_t signalID, intval_t value, cObject *details) {
@@ -249,8 +244,8 @@ namespace flora {
         {
             IRadio::TransmissionState newRadioTransmissionState = (IRadio::TransmissionState)value;
 
-            if (transmissionState == IRadio::TRANSMISSION_STATE_TRANSMITTING && newRadioTransmissionState == IRadio::TRANSMISSION_STATE_IDLE)
-                radio->setRadioMode(IRadio::RADIO_MODE_RECEIVER);
+//            if (transmissionState == IRadio::TRANSMISSION_STATE_TRANSMITTING && newRadioTransmissionState == IRadio::TRANSMISSION_STATE_IDLE)
+//                radio->setRadioMode(IRadio::RADIO_MODE_RECEIVER);
 
             transmissionState = newRadioTransmissionState;
         }
@@ -267,5 +262,9 @@ namespace flora {
             if (strcmp(signalName, "belowSensitivityReception")==0 && (int)value==satIndex)
                 belowSensitivityReceptions++;
         }
+    }
+
+    MacAddress RESSIoTSatelliteMac::getAddress() {
+        return address;
     }
 }
