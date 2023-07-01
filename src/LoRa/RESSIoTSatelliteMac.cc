@@ -122,9 +122,7 @@ namespace flora {
                     this->state = BROADCASTING;
                     scheduleAt(simTime(), this->eventBroadcastBeacon);
                 } else {
-                    auto pkt = check_and_cast<Packet *>(msg);
-                    pkt->popAtFront<LoRaPhyPreamble>();
-                    const auto &frame = pkt->peekAtFront<RESSIoTFrame>();
+                    const auto &frame = check_and_cast<Packet *>(msg)->peekAtFront<RESSIoTFrame>();
 
                     switch (frame->getPktKind()) {
                         case RTS:

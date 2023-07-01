@@ -302,7 +302,7 @@ class RESSIoTNodeMac : public MacProtocolBase
     virtual void receiveSignal(cComponent *source, simsignal_t signalID, intval_t value, cObject *details) override;
 
     virtual Packet *encapsulate(Packet *msg);
-    virtual Packet *decapsulate(Packet *frame);
+//    virtual Packet *decapsulate(Packet *frame);
     //@}
 
     /**
