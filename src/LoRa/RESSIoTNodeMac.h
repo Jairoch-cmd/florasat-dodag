@@ -17,72 +17,62 @@
 namespace flora {
 
 class RESSIoTNodeMac : public MacProtocolBase {
-  private:
-    simsignal_t macDPAD;
-    simsignal_t macDPADOwnTraffic;
+    public:
+        virtual ~RESSIoTNodeMac();
 
-  protected:
-    // FSM Events
-    cMessage *eventListenBeacon = new cMessage("Listen_Beacon");
-    cMessage *eventListenVCTS = new cMessage("Listen_VCTS");
+        virtual MacAddress getAddress();
 
-    cMessage *eventSleep = new cMessage("Sleep");
+    protected:
+        // FSM Events
+        cMessage *eventListenBeacon = new cMessage("Listen_Beacon");
+        cMessage *eventListenVCTS = new cMessage("Listen_VCTS");
 
-    cMessage *eventSleepWrxEnd = new cMessage("Sleep_Wrx_End");
-    cMessage *eventSleepTrxEnd = new cMessage("Sleep_Trx_End");
+        cMessage *eventSleep = new cMessage("Sleep");
 
-    cMessage *eventSleepRTSEnd = new cMessage("Sleep_RTS_End");
-    cMessage *eventSendRTS = new cMessage("Send_RTS");
+        cMessage *eventSleepWrxEnd = new cMessage("Sleep_Wrx_End");
+        cMessage *eventSleepTrxEnd = new cMessage("Sleep_Trx_End");
 
-    cMessage *eventSleepDataEnd = new cMessage("Sleep_Data_End");
-    cMessage *eventSendData = new cMessage("Send_Data");
+        cMessage *eventSleepRTSEnd = new cMessage("Sleep_RTS_End");
+        cMessage *eventSendRTS = new cMessage("Send_RTS");
 
-    cMessage *eventReserve = new cMessage("Reserve");
+        cMessage *eventSleepDataEnd = new cMessage("Sleep_Data_End");
+        cMessage *eventSendData = new cMessage("Send_Data");
 
-    enum State {
-        LISTENING,
-        RESERVING,
-        SLEEPING,
-        TRANSMITTING,
-    };
+        cMessage *eventReserve = new cMessage("Reserve");
 
-    State state;
+        enum State {
+            LISTENING,
+            RESERVING,
+            SLEEPING,
+            TRANSMITTING,
+        };
 
-    MacAddress address;
-    MacAddress satelliteAddr;
+        State state;
 
-    double bitrate = NaN;
-    int headerLength = -1;
+        MacAddress address;
+        MacAddress satelliteAddr;
 
-    IRadio *radio = nullptr;
-    IRadio::TransmissionState transmissionState = IRadio::TRANSMISSION_STATE_UNDEFINED;
-    IRadio::ReceptionState receptionState = IRadio::RECEPTION_STATE_UNDEFINED;
+        IRadio *radio = nullptr;
+        IRadio::TransmissionState transmissionState = IRadio::TRANSMISSION_STATE_UNDEFINED;
 
-  public:
+        virtual void initialize(int stage) override;
+        virtual void finish() override;
+        virtual void configureNetworkInterface() override;
 
-    virtual ~RESSIoTNodeMac();
+        virtual void handleSelfMessage(cMessage *msg) override;
+        virtual void handleUpperMessage(cMessage *msg) override;
+        virtual void handleLowerMessage(cMessage *msg) override;
 
-    virtual MacAddress getAddress();
+        virtual void receiveSignal(cComponent *source, simsignal_t signalID, intval_t value, cObject *details) override;
 
-  protected:
+        void sendRTS();
+        void sendData();
+        void receiveBeacon(cMessage *msg);
+        void receiveVCTS(cMessage *msg);
+        void reserve();
 
-    virtual void initialize(int stage) override;
-    virtual void finish() override;
-    virtual void configureNetworkInterface() override;
+        virtual Packet *encapsulate(Packet *msg);
 
-    virtual void handleSelfMessage(cMessage *msg) override;
-    virtual void handleUpperMessage(cMessage *msg) override;
-    virtual void handleLowerMessage(cMessage *msg) override;
-
-    virtual void receiveSignal(cComponent *source, simsignal_t signalID, intval_t value, cObject *details) override;
-
-    void sendRTS();
-    void sendData();
-    void receiveBeacon(cMessage *msg);
-    void receiveVCTS(cMessage *msg);
-    void reserve();
-
-    virtual Packet *encapsulate(Packet *msg);
 };
 
 } // namespace inet

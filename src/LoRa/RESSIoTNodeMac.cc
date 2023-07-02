@@ -70,13 +70,9 @@ RESSIoTNodeMac::~RESSIoTNodeMac() {
 void RESSIoTNodeMac::initialize(int stage) {
     MacProtocolBase::initialize(stage);
     if (stage == INITSTAGE_LOCAL) {
-        headerLength = par("headerLength");
-
         // subscribe for the information of the carrier sense
         cModule *radioModule = getModuleFromPar<cModule>(par("radioModule"), this);
-        radioModule->subscribe(IRadio::receptionStateChangedSignal, this);
         radioModule->subscribe(IRadio::transmissionStateChangedSignal, this);
-        radioModule->subscribe(LoRaRadio::droppedPacket, this);
         radio = check_and_cast<IRadio *>(radioModule);
 
         const char *addressString = par("address");
@@ -96,24 +92,17 @@ void RESSIoTNodeMac::initialize(int stage) {
         scheduleAt(simTime(), this->eventListenBeacon);
     } else if (stage == INITSTAGE_LINK_LAYER) {
         this->radio->setRadioMode(IRadio::RADIO_MODE_RECEIVER);
-        macDPAD = registerSignal("macDPAD");
-        macDPADOwnTraffic = registerSignal("macDPADOwnTraffic");
     }
-
 }
 
 void RESSIoTNodeMac::finish() {}
 
 void RESSIoTNodeMac::configureNetworkInterface() {
-    //NetworkInterface *e = new NetworkInterface(this);
-
-    // data rate
-    networkInterface->setDatarate(bitrate);
     networkInterface->setMacAddress(address);
 
     // capabilities
-    //interfaceEntry->setMtu(par("mtu"));
-    networkInterface->setMtu(std::numeric_limits<int>::quiet_NaN());
+    networkInterface->setMtu(par("mtu"));
+//    networkInterface->setMtu(std::numeric_limits<int>::quiet_NaN());
     networkInterface->setMulticast(true);
     networkInterface->setBroadcast(true);
     networkInterface->setPointToPoint(false);
@@ -314,10 +303,6 @@ void RESSIoTNodeMac::sendRTS() {
 
     if (hasGUI())
         getParentModule()->getParentModule()->bubble("SENT RTS FRAME");
-
-//    this->state = SLEEPING;
-//    int propDelay = 3;
-//    scheduleAt(simTime() + propDelay, this->eventSleep);
 }
 
 void RESSIoTNodeMac::sendData() {
@@ -334,19 +319,12 @@ void RESSIoTNodeMac::sendData() {
 
     if (hasGUI())
         getParentModule()->getParentModule()->bubble("SENT DATA FRAME");
-
-//    this->state = SLEEPING;
-//    int propDelay = 3;
-//    scheduleAt(simTime() + propDelay, this->eventSleep);
 }
 
 void RESSIoTNodeMac::receiveSignal(cComponent *source, simsignal_t signalID, intval_t value, cObject *details)
 {
     Enter_Method_Silent();
-    if (signalID == IRadio::receptionStateChangedSignal) {
-        IRadio::ReceptionState newRadioReceptionState = (IRadio::ReceptionState)value;
-        receptionState = newRadioReceptionState;
-    } else if (signalID == IRadio::transmissionStateChangedSignal) {
+    if (signalID == IRadio::transmissionStateChangedSignal) {
         IRadio::TransmissionState newRadioTransmissionState = (IRadio::TransmissionState)value;
         if (transmissionState == IRadio::TRANSMISSION_STATE_TRANSMITTING && newRadioTransmissionState == IRadio::TRANSMISSION_STATE_IDLE) {
                 this->state = SLEEPING;
@@ -360,7 +338,7 @@ Packet *RESSIoTNodeMac::encapsulate(Packet *msg) {
     msg->setArrival(msg->getArrivalModuleId(), msg->getArrivalGateId());
 
     auto frame = makeShared<RESSIoTFrame>();
-    frame->setChunkLength(B(headerLength));
+    frame->setChunkLength(B(par("headerLength").intValue()));
     frame->setPktKind(RESSIOT_DATA);
     frame->setTransmitterAddress(address);
     frame->setReceiverAddress(MacAddress::BROADCAST_ADDRESS);

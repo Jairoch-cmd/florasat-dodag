@@ -34,10 +34,10 @@
 
 namespace flora {
 
-    using namespace inet;
-    using namespace inet::physicallayer;
+using namespace inet;
+using namespace inet::physicallayer;
 
-    class RESSIoTSatelliteMac: public MacProtocolBase {
+class RESSIoTSatelliteMac: public MacProtocolBase {
     public:
 
         virtual ~RESSIoTSatelliteMac();
@@ -91,7 +91,8 @@ namespace flora {
         void sendBeacon();
         void sendVCTS();
         void receiveRTS(cMessage *msg);
-    };
+};
+
 }
 
 #endif /* LORA_RESSIOTSATELLITEMAC_H_ */

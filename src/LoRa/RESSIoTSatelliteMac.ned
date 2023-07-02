@@ -18,52 +18,31 @@ package flora.LoRa;
 import inet.linklayer.base.MacProtocolBase;
 import inet.linklayer.contract.IMacProtocol;
 
-//
-// TODO auto-generated module
-//
+
 module RESSIoTSatelliteMac extends MacProtocolBase like IMacProtocol
 {
     parameters:
+        @class(RESSIoTSatelliteMac);
+        
         string radioModule = default("^.radio"); // The path to the Radio module  //FIXME remove default value
         string address @mutable = default("auto"); 
-        string classUsed = default("A");
+        
         string queueModule = default(""); // name of optional external queue module
         int maxQueueSize = default(-1); // maximum queue length in frames; only used if queueModule==""
-        bool prioritizeByUP = default(false); // use priority queueing, based on IEEE 802.1d User Priority (UP)
-        bool useAck = default(true);
+
         int headerLength @unit(B) = default(8B);
-        int ackLength @unit(B) = default(headerLength);
-        double sifsTime @unit(s) = default(10us);
-        double slotTime @unit(s) = default(20us);
-        double difsTime @unit(s) = default(sifsTime + 2 * slotTime);
+        
         int mtu = default(1500);
-        int cwMin = default(31); // minimum contention window
-        int cwMax = default(1023); // maximum contention window
-        int cwMulticast = default(cwMin); // multicast contention window
-        int retryLimit = default(7); // maximum number of retries
         
         int satIndex = default(0);
         
-        //int dataSize @unit(B) = default(10B);
-        // beacon parameters
-        double beaconStart = default(1);
-        double beaconPeriodTime = default(128);
-        double beaconGuardTime = default(3);
-        double beaconReservedTime = default(2.120);
-        int pingNumber = default(4);
-        
-        // class S parameters
-        double maxToA = default(1.8);
-        double clockThreshold = default(0.010);
-        
-        // lora parameters for beacon
+        // lora parameters
         int LoRaSF = default(10);
         double LoRaTP = default(25);
         double LoRaCF= default(868000000);
         double LoRaBW = default(125000);
         int LoRaCR = default(1);
             
-        @class(RESSIoTSatelliteMac);
     gates:
         input upperMgmtIn;
         output upperMgmtOut;
