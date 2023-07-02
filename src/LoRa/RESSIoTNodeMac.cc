@@ -315,9 +315,9 @@ void RESSIoTNodeMac::sendRTS() {
     if (hasGUI())
         getParentModule()->getParentModule()->bubble("SENT RTS FRAME");
 
-    this->state = SLEEPING;
-    int propDelay = 3;
-    scheduleAt(simTime() + propDelay, this->eventSleep);
+//    this->state = SLEEPING;
+//    int propDelay = 3;
+//    scheduleAt(simTime() + propDelay, this->eventSleep);
 }
 
 void RESSIoTNodeMac::sendData() {
@@ -335,35 +335,22 @@ void RESSIoTNodeMac::sendData() {
     if (hasGUI())
         getParentModule()->getParentModule()->bubble("SENT DATA FRAME");
 
-    this->state = SLEEPING;
-    int propDelay = 3;
-    scheduleAt(simTime() + propDelay, this->eventSleep);
+//    this->state = SLEEPING;
+//    int propDelay = 3;
+//    scheduleAt(simTime() + propDelay, this->eventSleep);
 }
 
 void RESSIoTNodeMac::receiveSignal(cComponent *source, simsignal_t signalID, intval_t value, cObject *details)
 {
     Enter_Method_Silent();
-    if (signalID == IRadio::receptionStateChangedSignal)
-    {
+    if (signalID == IRadio::receptionStateChangedSignal) {
         IRadio::ReceptionState newRadioReceptionState = (IRadio::ReceptionState)value;
-        if (receptionState == IRadio::RECEPTION_STATE_RECEIVING)
-//            radio->setRadioMode(IRadio::RADIO_MODE_SLEEP);
-
         receptionState = newRadioReceptionState;
-//        handleWithFsm(mediumStateChange);
-    }
-    else if (signalID == LoRaRadio::droppedPacket)
-    {
-        //radio->setRadioMode(IRadio::RADIO_MODE_SLEEP);
-//        handleWithFsm(droppedPacket);
-    }
-    else if (signalID == IRadio::transmissionStateChangedSignal)
-    {
+    } else if (signalID == IRadio::transmissionStateChangedSignal) {
         IRadio::TransmissionState newRadioTransmissionState = (IRadio::TransmissionState)value;
-        if (transmissionState == IRadio::TRANSMISSION_STATE_TRANSMITTING && newRadioTransmissionState == IRadio::TRANSMISSION_STATE_IDLE)
-        {
-//            handleWithFsm(endTransmission);
-//            radio->setRadioMode(IRadio::RADIO_MODE_SLEEP);
+        if (transmissionState == IRadio::TRANSMISSION_STATE_TRANSMITTING && newRadioTransmissionState == IRadio::TRANSMISSION_STATE_IDLE) {
+                this->state = SLEEPING;
+                scheduleAt(simTime(), this->eventSleep);
         }
         transmissionState = newRadioTransmissionState;
     }

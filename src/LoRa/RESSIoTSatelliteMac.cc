@@ -270,13 +270,8 @@ void RESSIoTSatelliteMac::receiveRTS(cMessage *msg) {
 
 void RESSIoTSatelliteMac::receiveSignal(cComponent *source, simsignal_t signalID, intval_t value, cObject *details) {
     Enter_Method_Silent();
-    if (signalID == IRadio::transmissionStateChangedSignal)
-    {
+    if (signalID == IRadio::transmissionStateChangedSignal) {
         IRadio::TransmissionState newRadioTransmissionState = (IRadio::TransmissionState)value;
-
-//            if (transmissionState == IRadio::TRANSMISSION_STATE_TRANSMITTING && newRadioTransmissionState == IRadio::TRANSMISSION_STATE_IDLE)
-//                radio->setRadioMode(IRadio::RADIO_MODE_RECEIVER);
-
         transmissionState = newRadioTransmissionState;
     }
 }
