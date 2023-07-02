@@ -57,11 +57,11 @@ module RESSIoTSatelliteMac extends MacProtocolBase like IMacProtocol
         double clockThreshold = default(0.010);
         
         // lora parameters for beacon
-        int beaconSF = default(10);
-        double beaconTP = default(25);
-        double beaconCF= default(868000000);
-        double beaconBW = default(125000);
-        int beaconCR = default(1);
+        int LoRaSF = default(10);
+        double LoRaTP = default(25);
+        double LoRaCF= default(868000000);
+        double LoRaBW = default(125000);
+        int LoRaCR = default(1);
             
         @class(RESSIoTSatelliteMac);
     gates:

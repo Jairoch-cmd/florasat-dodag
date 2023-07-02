@@ -54,76 +54,23 @@ namespace flora {
 
 Define_Module(RESSIoTNodeMac);
 
-RESSIoTNodeMac::~RESSIoTNodeMac()
-{
-    cancelAndDelete(endTransmission);
-    cancelAndDelete(endReception);
-    cancelAndDelete(droppedPacket);
-    cancelAndDelete(pingPeriod);
-    cancelAndDelete(beaconPeriod);
-    cancelAndDelete(beaconReservedEnd);
-    cancelAndDelete(beaconGuardStart);
-    cancelAndDelete(beaconGuardEnd);
-    cancelAndDelete(endPingSlot);
-    cancelAndDelete(endDelay_1);
-    cancelAndDelete(endListening_1);
-    cancelAndDelete(endDelay_2);
-    cancelAndDelete(endListening_2);
-    cancelAndDelete(mediumStateChange);
-    cancelAndDelete(beginTXslot);
+RESSIoTNodeMac::~RESSIoTNodeMac() {
+    cancelAndDelete(eventListenBeacon);
+    cancelAndDelete(eventListenVCTS);
+    cancelAndDelete(eventSleep);
+    cancelAndDelete(eventSleepWrxEnd);
+    cancelAndDelete(eventSleepTrxEnd);
+    cancelAndDelete(eventSleepRTSEnd);
+    cancelAndDelete(eventSendRTS);
+    cancelAndDelete(eventSleepDataEnd);
+    cancelAndDelete(eventSendData);
+    cancelAndDelete(eventReserve);
 }
 
-/****************************************************************
- * Initialization functions.
- */
-void RESSIoTNodeMac::initialize(int stage)
-{
+void RESSIoTNodeMac::initialize(int stage) {
     MacProtocolBase::initialize(stage);
     if (stage == INITSTAGE_LOCAL) {
-        EV << "Initializing stage 0\n";
-
-        //maxQueueSize = par("maxQueueSize");
         headerLength = par("headerLength");
-        ackLength = par("ackLength");
-        ackTimeout = par("ackTimeout");
-        retryLimit = par("retryLimit");
-
-        // RX1 RX2 receive windows parameters
-        waitDelay1Time = par("waitDelay1Time");
-        listening1Time = par("listening1Time");
-        waitDelay2Time = par("waitDelay2Time");
-        listening2Time = par("listening2Time");
-
-        // beacon parameters
-        beaconStart = par("beaconStart");
-        beaconPeriodTime = par("beaconPeriodTime");
-        beaconReservedTime = par("beaconReservedTime");
-        beaconGuardTime = par("beaconGuardTime");
-
-        // class B parameters
-        classBslotTime = par("classBslotTime");
-        timeToNextSlot = par("timeToNextSlot");
-        pingOffset = par("pingOffset");
-
-        // class S parameters
-        maxToA = par("maxToA");
-        clockThreshold = par("clockThreshold");
-        classSslotTime = 2*clockThreshold + maxToA;
-        maxClassSslots = floor((beaconPeriodTime - beaconGuardTime - beaconReservedTime) / classSslotTime);
-
-        slotSelectionData.setName("ClassSTXSlotSelection");
-        //slotBeginTimes.setName("slotBeginTimes");
-
-
-        const char *addressString = par("address");
-        if (!strcmp(addressString, "auto")) {
-            // assign automatic address
-            address = MacAddress::generateAutoAddress();
-            // change module parameter from "auto" to concrete address
-            par("address").setStringValue(address.str().c_str());
-        }
-        else
-            address.setAddress(addressString);
 
         // subscribe for the information of the carrier sense
         cModule *radioModule = getModuleFromPar<cModule>(par("radioModule"), this);
@@ -132,99 +79,32 @@ void RESSIoTNodeMac::initialize(int stage)
         radioModule->subscribe(LoRaRadio::droppedPacket, this);
         radio = check_and_cast<IRadio *>(radioModule);
 
-        // initialize self messages
-        mediumStateChange = new cMessage("MediumStateChange");
-        endTransmission = new cMessage("Transmission");
-        endReception = new cMessage("Reception");
-        droppedPacket = new cMessage("Dropped Packet");
+        const char *addressString = par("address");
+        if (!strcmp(addressString, "auto")) {
+            // assign automatic address
+            address = MacAddress::generateAutoAddress();
+            // change module parameter from "auto" to concrete address
+            par("address").setStringValue(address.str().c_str());
+        }
+        else {
+            address.setAddress(addressString);
+        }
 
-        endDelay_1 = new cMessage("Delay_1");
-        endListening_1 = new cMessage("Listening_1");
-        endDelay_2 = new cMessage("Delay_2");
-        endListening_2 = new cMessage("Listening_2");
-
-        beaconGuardStart = new cMessage("Beacon_Guard_Start");
-        beaconGuardEnd = new cMessage("Beacon_Guard_End");
-        beaconPeriod = new cMessage("Beacon_Period");
-        beaconReservedEnd = new cMessage("Beacon_Close");
-
-        pingPeriod = new cMessage("Ping_Period");
-        endPingSlot = new cMessage("Ping_Slot_Close");
-
-        beginTXslot = new cMessage("UplinkSlot_Start");
-
-        // set up internal queue
         txQueue = check_and_cast<queueing::IPacketQueue *>(getSubmodule("queue"));
-
-        // state variables
-        fsm.setName("LoRaMac State Machine");
-        backoffPeriod = -1;
-        retryCounter = 0;
-
-        // sequence number for messages
-        sequenceNumber = 0;
-        bdw = 0;
-
-        // statistics
-        numRetry = 0;
-        numSentWithoutRetry = 0;
-        numGivenUp = 0;
-        numCollision = 0;
-        numSent = 0;
-        numReceived = 0;
-        numSentBroadcast = 0;
-        numReceivedBroadcast = 0;
-        numReceivedBeacons = 0;
-        DPAD = 0;
-
-        // initialize watches
-        WATCH(fsm);
-        WATCH(backoffPeriod);
-        WATCH(retryCounter);
-        WATCH(numRetry);
-        WATCH(DPAD);
-        WATCH(numSentWithoutRetry);
-        WATCH(numGivenUp);
-        WATCH(numCollision);
-        WATCH(numSent);
-        WATCH(numReceived);
-        WATCH(numSentBroadcast);
-        WATCH(numReceivedBroadcast);
 
         this->state = LISTENING;
         scheduleAt(simTime(), this->eventListenBeacon);
-    }
-
-    else if (stage == INITSTAGE_LINK_LAYER)
-    {
-//        LoRaRadio *loraRadio;
-//        loraRadio = check_and_cast<LoRaRadio *>(radio);
-//        radio->setRadioMode(IRadio::RADIO_MODE_RECEIVER);
-//        radio->setRadioMode(IRadio::RADIO_MODE_SLEEP);
-
-        turnOnReceiver();
+    } else if (stage == INITSTAGE_LINK_LAYER) {
+        this->radio->setRadioMode(IRadio::RADIO_MODE_RECEIVER);
         macDPAD = registerSignal("macDPAD");
         macDPADOwnTraffic = registerSignal("macDPADOwnTraffic");
     }
 
 }
 
-void RESSIoTNodeMac::finish()
-{
-    recordScalar("numRetry", numRetry);
-    recordScalar("DPAD", DPAD);
-    recordScalar("numSentWithoutRetry", numSentWithoutRetry);
-    recordScalar("numGivenUp", numGivenUp);
-    //recordScalar("numCollision", numCollision);
-    recordScalar("numSent", numSent);
-    recordScalar("numReceived", numReceived);
-    recordScalar("numSentBroadcast", numSentBroadcast);
-    recordScalar("numReceivedBroadcast", numReceivedBroadcast);
-    recordScalar("numReceivedBeacons", numReceivedBeacons);
-}
+void RESSIoTNodeMac::finish() {}
 
-void RESSIoTNodeMac::configureNetworkInterface()
-{
+void RESSIoTNodeMac::configureNetworkInterface() {
     //NetworkInterface *e = new NetworkInterface(this);
 
     // data rate
@@ -240,34 +120,36 @@ void RESSIoTNodeMac::configureNetworkInterface()
 }
 
 void RESSIoTNodeMac::handleSelfMessage(cMessage *msg) {
+    EV << "Current state: " << this->state << endl;
+
     switch (this->state) {
         case LISTENING: {
-            EV << "LISTENING state" << endl;
-
             if (msg == this->eventListenBeacon || msg == this->eventListenVCTS) {
-                turnOnReceiver();
+                this->radio->setRadioMode(IRadio::RADIO_MODE_RECEIVER);
             } else {
                 const auto &frame = check_and_cast<Packet *>(msg)->peekAtFront<RESSIoTFrame>();
                 switch (frame->getPktKind()) {
-                    case BEACONN: {
+                    case RESSIOT_BEACON: {
                         this->receiveBeacon(msg);
                         break;
                     }
-                    case VCTS: {
+                    case RESSIOT_VCTS: {
                         this->receiveVCTS(msg);
                         break;
                     }
                 }
             }
+
             break;
         }
         case RESERVING: {
-            EV << "RESERVING state" << endl;
-            this->reserve();
+            if (msg == this->eventReserve) {
+                this->reserve();
+            }
+
             break;
         }
         case SLEEPING: {
-            EV << "SLEEPING state" << endl;
             if (msg == this->eventSleepWrxEnd) {
                 this->state = LISTENING;
                 scheduleAt(simTime(), this->eventListenVCTS);
@@ -280,14 +162,13 @@ void RESSIoTNodeMac::handleSelfMessage(cMessage *msg) {
             } else if (msg == this->eventSleepDataEnd) {
                 this->state = TRANSMITTING;
                 scheduleAt(simTime(), this->eventSendData);
-            } else {
-                turnOffReceiver();
+            } else if (msg == this->eventSleep) {
+                this->radio->setRadioMode(IRadio::RADIO_MODE_SLEEP);
             }
+
             break;
         }
         case TRANSMITTING: {
-            EV << "TRANSMITTING state" << endl;
-
             if (msg == this->eventSendRTS) {
                 this->sendRTS();
             } else if (msg == this->eventSendData) {
@@ -306,7 +187,7 @@ void RESSIoTNodeMac::handleUpperMessage(cMessage *msg)
     pkt->addTagIfAbsent<PacketProtocolTag>()->setProtocol(&Protocol::apskPhy);
     auto pktEncap = encapsulate(pkt);
 
-    txQueue->enqueuePacket(pktEncap);
+    this->txQueue->enqueuePacket(pktEncap);
 }
 
 void RESSIoTNodeMac::handleLowerMessage(cMessage *msg)
@@ -325,51 +206,58 @@ void RESSIoTNodeMac::handleLowerMessage(cMessage *msg)
 void RESSIoTNodeMac::reserve() {
     int wrx = 60;
 
-    if (this->txQueue->isEmpty()) {
-        this->state = SLEEPING;
-        scheduleAt(simTime(), new cMessage("Sleep"));
-        scheduleAt(simTime() + wrx, this->eventSleepWrxEnd);
-    } else {
-        // Select time slot
-        int timeSlot = uniform(0, wrx-5);
+    // Select time slot, TODO use a reverse exponential probability distribution, whose mean u is calculated by u = a x Tw
+    int timeSlot = uniform(0, wrx-5);
 
-        // Go to sleep until time slot for RTS
-        this->state = SLEEPING;
-        scheduleAt(simTime(), new cMessage("Sleep"));
+    // Go to sleep until time slot for RTS
+    this->state = SLEEPING;
+    scheduleAt(simTime(), this->eventSleep);
 
-        // Wake up at time slot to send RTS
-        scheduleAt(simTime() + timeSlot, this->eventSleepRTSEnd);
+    // Wake up at time slot to send RTS
+    scheduleAt(simTime() + timeSlot, this->eventSleepRTSEnd);
 
-        // Wake up at end of Wrx time period
-        scheduleAt(simTime() + wrx, this->eventSleepWrxEnd);
-    }
+    // Wake up at end of Wrx time period
+    scheduleAt(simTime() + wrx, this->eventSleepWrxEnd);
 }
 
 void RESSIoTNodeMac::receiveBeacon(cMessage *msg) {
-    turnOffReceiver();
+    this->radio->setRadioMode(IRadio::RADIO_MODE_SLEEP);
+
+    if (hasGUI())
+        getParentModule()->getParentModule()->bubble("RECEIVED BEACON FRAME");
 
     const auto &frame = check_and_cast<Packet *>(msg)->peekAtFront<RESSIoTFrame>();
     this->satelliteAddr = frame->getTransmitterAddress();
 
-    getParentModule()->getParentModule()->bubble("RECEIVED BEACON FRAME");
+    if (this->txQueue->isEmpty()) {
+        int wrx = 60;
 
-    this->state = RESERVING;
-    scheduleAt(simTime(), msg);
+        this->state = SLEEPING;
+        scheduleAt(simTime(), this->eventSleep);
+        scheduleAt(simTime() + wrx, this->eventSleepWrxEnd);
+    } else {
+        this->state = RESERVING;
+        scheduleAt(simTime(), this->eventReserve);
+    }
+
+    delete msg;
 }
 
 void RESSIoTNodeMac::receiveVCTS(cMessage *msg) {
-    turnOffReceiver();
+    this->radio->setRadioMode(IRadio::RADIO_MODE_SLEEP);
+
+    if (hasGUI())
+        getParentModule()->getParentModule()->bubble("RECEIVED VCTS FRAME");
 
     const auto &frame = check_and_cast<Packet *>(msg)->peekAtFront<RESSIoTFrame>();
 
-    getParentModule()->getParentModule()->bubble("RECEIVED VCTS FRAME");
-    EV << frame << endl;
-
+    int ctsCount = frame->getClearToSendIdsArraySize();
+    // Check if the current satellite MAC address is found in the VCTS frame and record its position if
+    // it is there. The position will be used to decide its order to transmit its data frame
     bool inFrame = false;
     int pos = -1;
-    for (int i = 0; i < frame->getCTSAddressesArraySize(); i++) {
-        EV << frame->getCTSAddresses(i) << endl;
-        if (frame->getCTSAddresses(i) == this->getAddress()) {
+    for (int i = 0; i < ctsCount; i++) {
+        if (frame->getClearToSendIds(i) == this->getAddress()) {
             inFrame = true;
             pos = i;
             break;
@@ -380,73 +268,76 @@ void RESSIoTNodeMac::receiveVCTS(cMessage *msg) {
     int propDelay = 3;
     if (inFrame) {
         this->state = SLEEPING;
-        scheduleAt(simTime(), new cMessage("Sleep"));
+        scheduleAt(simTime(), this->eventSleep);
 
         // Wake up when its our turn to send data
-        scheduleAt(simTime() + (pos * (propDelay + guard)), this->eventSleepDataEnd);
+        int timeSlot = pos * (propDelay + guard);
+        scheduleAt(simTime() + timeSlot, this->eventSleepDataEnd);
 
-        // Wake up at end of phase
-        scheduleAt(simTime() + (frame->getCTSAddressesArraySize() * (propDelay + guard)), this->eventSleepTrxEnd);
+        // Wake up at end of transmission phase
+        scheduleAt(simTime() + (ctsCount * (propDelay + guard)), this->eventSleepTrxEnd);
     } else {
         this->state = SLEEPING;
-        scheduleAt(simTime(), new cMessage("Sleep"));
-        scheduleAt(simTime() + (frame->getCTSAddressesArraySize() * (propDelay + guard)), this->eventSleepTrxEnd);
+        scheduleAt(simTime(), this->eventSleep);
+
+        // Wake up at end of transmission phase
+        scheduleAt(simTime() + (ctsCount * (propDelay + guard)), this->eventSleepTrxEnd);
     }
+
+    delete msg;
 }
 
 void RESSIoTNodeMac::sendRTS() {
-    turnOnTransmitter();
+    this->radio->setRadioMode(IRadio::RADIO_MODE_TRANSMITTER);
 
+    // Build RTS frame
     auto rtsPacket = new Packet("RTS");
     auto frame = makeShared<RESSIoTFrame>();
-    frame->setPktKind(RTS);
+    frame->setPktKind(RESSIOT_RTS);
     frame->setReceiverAddress(this->satelliteAddr);
     frame->setTransmitterAddress(this->getAddress());
     frame->setChunkLength(B(par("headerLength").intValue()));
-    auto tagg = rtsPacket->addTagIfAbsent<MacAddressInd>();
-    tagg->setDestAddress(this->satelliteAddr);
-    tagg->setSrcAddress(this->getAddress());
-    rtsPacket->addTagIfAbsent<PacketProtocolTag>()->setProtocol(&Protocol::apskPhy);
 
-    auto tag = rtsPacket->addTagIfAbsent<LoRaTag>();
+    // Set frame tags
+    auto reqTag = rtsPacket->addTagIfAbsent<MacAddressReq>();
+    reqTag->setDestAddress(this->satelliteAddr);
+    reqTag->setSrcAddress(this->getAddress());
 
+    auto protocolTag = rtsPacket->addTagIfAbsent<PacketProtocolTag>();
+    protocolTag->setProtocol(&Protocol::apskPhy);
+
+    rtsPacket->addTagIfAbsent<LoRaTag>();
+
+    // Transmit packet
     rtsPacket->insertAtFront(frame);
-
     sendDown(rtsPacket);
 
     if (hasGUI())
-        getParentModule()->getParentModule()->bubble("Sending RTS frame");
+        getParentModule()->getParentModule()->bubble("SENT RTS FRAME");
 
     this->state = SLEEPING;
     int propDelay = 3;
-    scheduleAt(simTime() + propDelay, new cMessage("Sleep"));
+    scheduleAt(simTime() + propDelay, this->eventSleep);
 }
 
 void RESSIoTNodeMac::sendData() {
-    turnOnTransmitter();
+    this->radio->setRadioMode(IRadio::RADIO_MODE_TRANSMITTER);
 
-    auto packet = new Packet("Data");
-    auto frame = makeShared<RESSIoTFrame>();
-    frame->setPktKind(DATAA);
+    this->popTxQueue();
+
+    // Update frame to use current satellite MAC address
+    auto frame = currentTxFrame->removeAtFront<RESSIoTFrame>();
     frame->setReceiverAddress(this->satelliteAddr);
-    frame->setTransmitterAddress(this->getAddress());
-    frame->setChunkLength(B(par("headerLength").intValue()));
-    auto tagg = packet->addTagIfAbsent<MacAddressInd>();
-    tagg->setDestAddress(this->satelliteAddr);
-    tagg->setSrcAddress(this->getAddress());
-    packet->addTagIfAbsent<PacketProtocolTag>()->setProtocol(&Protocol::apskPhy);
-    packet->addTagIfAbsent<LoRaTag>();
+    currentTxFrame->insertAtFront(frame);
 
-    packet->insertAtFront(frame);
-
-    sendDown(packet);
+    sendDown(currentTxFrame);
 
     if (hasGUI())
-        getParentModule()->getParentModule()->bubble("Sending Data frame");
+        getParentModule()->getParentModule()->bubble("SENT DATA FRAME");
 
     this->state = SLEEPING;
     int propDelay = 3;
-    scheduleAt(simTime() + propDelay, new cMessage("Sleep"));
+    scheduleAt(simTime() + propDelay, this->eventSleep);
 }
 
 void RESSIoTNodeMac::receiveSignal(cComponent *source, simsignal_t signalID, intval_t value, cObject *details)
@@ -478,226 +369,22 @@ void RESSIoTNodeMac::receiveSignal(cComponent *source, simsignal_t signalID, int
     }
 }
 
-Packet *RESSIoTNodeMac::encapsulate(Packet *msg)
-{
+Packet *RESSIoTNodeMac::encapsulate(Packet *msg) {
+    msg->setArrival(msg->getArrivalModuleId(), msg->getArrivalGateId());
+
     auto frame = makeShared<RESSIoTFrame>();
     frame->setChunkLength(B(headerLength));
-    msg->setArrival(msg->getArrivalModuleId(), msg->getArrivalGateId());
-    auto tag = msg->getTag<LoRaTag>();
-
-    frame->setPktKind(DATAA);
+    frame->setPktKind(RESSIOT_DATA);
     frame->setTransmitterAddress(address);
-    frame->setLoRaTP(tag->getPower().get());
-    frame->setLoRaCF(tag->getCenterFrequency());
-    frame->setLoRaSF(tag->getSpreadFactor());
-    frame->setLoRaBW(tag->getBandwidth());
-    frame->setLoRaCR(tag->getCodeRendundance());
-//    frame->setOriginTime(simTime());
-//    frame->setSequenceNumber(sequenceNumber);
     frame->setReceiverAddress(MacAddress::BROADCAST_ADDRESS);
-
-    ++sequenceNumber;
-    frame->setLoRaUseHeader(tag->getUseHeader());
 
     msg->insertAtFront(frame);
 
     return msg;
 }
 
-
-/****************************************************************
- * Helper functions.
- */
-
-// schedule beacon signals
-void RESSIoTNodeMac::beaconScheduling()
-{
-    scheduleAt(simTime() + beaconPeriodTime, beaconPeriod);
-    scheduleAt(simTime() + beaconReservedTime, beaconReservedEnd);
-    scheduleAt(simTime() + beaconPeriodTime - beaconGuardTime, beaconGuardStart);
-}
-
-void RESSIoTNodeMac::increaseBeaconTime()
-{
-    beaconReservedTime = beaconReservedTime + 1;
-}
-
-void RESSIoTNodeMac::schedulePingPeriod()
-{
-    cancelEvent(pingPeriod);
-    cancelEvent(endPingSlot);
-    scheduleAt(simTime() + (pingOffset*classBslotTime), pingPeriod);
-    scheduleAt(simTime() + (pingOffset*classBslotTime) + classBslotTime, endPingSlot);
-}
-
-void RESSIoTNodeMac::scheduleULslots()
-{
-    // when beacon is received begin scheduling of uplink slots
-    // and randomly determine the slot to be used during this beacon period
-    targetClassSslot = cComponent::intuniform(0, maxClassSslots-1);
-    slotSelectionData.record(targetClassSslot);
-
-    cancelEvent(beginTXslot);
-    scheduleAt(simTime() + clockThreshold + targetClassSslot*classSslotTime, beginTXslot);
-}
-
-//calculate the pingSlotPeriod using Aes128 encryption for randomization
-void RESSIoTNodeMac::calculatePingPeriod(const Ptr<const LoRaMacFrame> &frame)
-{
-    iGotBeacon = true;
-    beaconReservedTime = 2.120;
-    unsigned char cipher[7];
-
-    cipher[0]=(unsigned char)(frame->getBeaconTimer()
-            + getAddress().getAddressByte(0)
-            + getAddress().getAddressByte(1)
-            + getAddress().getAddressByte(2)
-            + getAddress().getAddressByte(3)
-            + getAddress().getAddressByte(4)
-            + getAddress().getAddressByte(5)
-            );
-    cipher[1]=(unsigned char)(getAddress().getAddressByte(0));
-    cipher[2]=(unsigned char)(getAddress().getAddressByte(1));
-    cipher[3]=(unsigned char)(getAddress().getAddressByte(2));
-    cipher[4]=(unsigned char)(getAddress().getAddressByte(3));
-    cipher[5]=(unsigned char)(getAddress().getAddressByte(4));
-    cipher[6]=(unsigned char)(getAddress().getAddressByte(5));
-
-    int message_len = strlen((const char*)cipher);
-    unsigned char cipher2[64];
-    unsigned char* key = (unsigned char*)"00000000000000000000000000000000";
-
-    int cipher_len = aesEncrypt(cipher,message_len,key,cipher2);
-    int period = pow(2,12)/(frame->getPingNb());
-
-    pingOffset = (cipher2[0]+(cipher2[1]*256))% period;
-}
-
-int RESSIoTNodeMac::aesEncrypt(unsigned char *message, int message_len, unsigned char *key, unsigned char *cipher)
-{
-    int cipher_len = 0;
-    int len = 0;
-
-    EVP_CIPHER_CTX* ctx = EVP_CIPHER_CTX_new();
-
-    if(!ctx){
-        perror("EVP_SIPHER_CTX_new() failed");
-        exit(-1);
-    }
-    if (!EVP_EncryptInit_ex(ctx, EVP_aes_128_ecb(), NULL, key, NULL)){
-        perror("EVP_EncryptInit_ex() failed");
-        exit(-1);
-    }
-    if (!EVP_EncryptUpdate(ctx, cipher, &len, message, message_len)){
-        perror("EVP_EncryptUpdate() failed");
-        exit(-1);
-    }
-    cipher_len += len;
-    if (!EVP_EncryptFinal_ex(ctx, cipher + len, &len)){
-        perror("EVP_EnryptFinal_ex() failed");
-        exit(-1);
-    }
-    cipher_len += len;
-    EVP_CIPHER_CTX_free(ctx);
-    return cipher_len;
-}
-
-void RESSIoTNodeMac::finishCurrentTransmission()
-{
-    deleteCurrentTxFrame();
-    if (isClassS)
-        return;
-
-    bdw = simTime()+ waitDelay1Time;
-    scheduleAt(simTime() + waitDelay1Time, endDelay_1);
-    scheduleAt(simTime() + waitDelay1Time + listening1Time, endListening_1);
-    scheduleAt(simTime() + waitDelay1Time + listening1Time + waitDelay2Time, endDelay_2);
-    scheduleAt(simTime() + waitDelay1Time + listening1Time + waitDelay2Time + listening2Time, endListening_2);
-}
-
-Packet *RESSIoTNodeMac::getCurrentTransmission()
-{
-    ASSERT(currentTxFrame != nullptr);
-    return currentTxFrame;
-}
-/*Packet *LoRaMac::getCurrentReception()
-{
-    ASSERT(currentRxFrame != nullptr);
-    return currentRxFrame;
-}*/
-
-bool RESSIoTNodeMac::isReceiving()
-{
-    return radio->getReceptionState() == IRadio::RECEPTION_STATE_RECEIVING;
-}
-
-bool RESSIoTNodeMac::isAck(const Ptr<const LoRaMacFrame> &frame)
-{
-    return false;//dynamic_cast<LoRaMacFrame *>(frame);
-}
-
-bool RESSIoTNodeMac::isBeacon(const Ptr<const LoRaMacFrame> &frame)
-{
-    return frame->getPktType() == BEACON;
-}
-
-bool RESSIoTNodeMac::isDownlink(const Ptr<const LoRaMacFrame> &frame)
-{
-    return frame->getPktType() == DOWNLINK;
-}
-
-bool RESSIoTNodeMac::isBroadcast(const Ptr<const LoRaMacFrame> &frame)
-{
-    return frame->getReceiverAddress().isBroadcast();
-}
-
-bool RESSIoTNodeMac::isForUs(const Ptr<const LoRaMacFrame> &frame)
-{
-    return frame->getReceiverAddress() == address;
-}
-
-// possible implementation of an uplink transmission policy
-bool RESSIoTNodeMac::timeToTrasmit()
-{
-    // if it holds FSA Game condition
-    if (FSAGame && dblrand()>a)
-        return false;
-
-    // if not in beacon guard period and
-    // if there is a queued message and
-    if (!beaconGuard && !txQueue->isEmpty())
-    {
-        popTxQueue();
-        return true;
-    }
-
-    return false;
-}
-
-void RESSIoTNodeMac::turnOnTransmitter()
-{
-    LoRaRadio *loraRadio;
-    loraRadio = check_and_cast<LoRaRadio *>(radio);
-    loraRadio->setRadioMode(IRadio::RADIO_MODE_TRANSMITTER);
-}
-
-void RESSIoTNodeMac::turnOnReceiver()
-{
-    LoRaRadio *loraRadio;
-    loraRadio = check_and_cast<LoRaRadio *>(radio);
-    loraRadio->setRadioMode(IRadio::RADIO_MODE_RECEIVER);
-}
-
-void RESSIoTNodeMac::turnOffReceiver()
-{
-    LoRaRadio *loraRadio;
-    loraRadio = check_and_cast<LoRaRadio *>(radio);
-    loraRadio->setRadioMode(IRadio::RADIO_MODE_SLEEP);
-}
-
-MacAddress RESSIoTNodeMac::getAddress()
-{
+MacAddress RESSIoTNodeMac::getAddress() {
     return address;
 }
 
-} // namespace inet
+}

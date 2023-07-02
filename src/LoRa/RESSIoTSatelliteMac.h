@@ -40,6 +40,7 @@ namespace flora {
     class RESSIoTSatelliteMac: public MacProtocolBase {
     public:
 
+        virtual ~RESSIoTSatelliteMac();
         virtual void initialize(int stage) override;
         virtual void finish() override;
 
@@ -67,32 +68,18 @@ namespace flora {
 
         State state;
 
-        std::vector<RESSIoTFrame> rtsFrames;
+        std::vector<MacAddress> rtsNodeIds;
 
         int outGate = -1;
         MacAddress address;
 
         int satIndex;
 
-        int beaconSF;
-        int beaconCR = -1;
-        double beaconTP;
-        double beaconCF;
-        double beaconBW;
-
-        int beaconNumber = -1;
-        int attemptedReceptionsPerSlot = 0;
-        int successfulReceptionsPerSlot = 0;
-        int belowSensitivityReceptions = 0;
-
-        simtime_t beaconStart = -1;
-        simtime_t beaconGuardTime = -1;
-        simtime_t beaconReservedTime = -1;
-        double beaconPeriodTime = -1;
-
-        simtime_t maxToA = -1;
-        simtime_t clockThreshold = -1;
-        simtime_t classSslotTime = -1;
+        int LoRaSF;
+        int LoRaCR = -1;
+        double LoRaTP;
+        double LoRaCF;
+        double LoRaBW;
 
         IRadio *radio = nullptr;
         IRadio::TransmissionState transmissionState = IRadio::TRANSMISSION_STATE_UNDEFINED;
@@ -103,6 +90,7 @@ namespace flora {
 
         void sendBeacon();
         void sendVCTS();
+        void receiveRTS(cMessage *msg);
     };
 }
 

@@ -30,14 +30,7 @@ class RESSIoTFrame extends inet::FieldsChunk {
 	
 	int pktKind @enum(FrameType);
 	
-	inet::MacAddress CTSAddresses[];
-	
-	double length;
-	simtime_t backOffTime;
-	
-	int numRTS = 0;
-	
-	simtime_t frameDuration;
+	inet::MacAddress clearToSendIds[];
 	
 	double LoRaTP;
     inet::Hz LoRaCF;
@@ -48,8 +41,8 @@ class RESSIoTFrame extends inet::FieldsChunk {
 }
 
 enum FrameType {
-    BEACONN = 0;
-    RTS = 1;
-    VCTS = 2;
-    DATAA = 3;
+    RESSIOT_BEACON = 0;
+    RESSIOT_RTS = 1;
+    RESSIOT_VCTS = 2;
+    RESSIOT_DATA = 3;
 }

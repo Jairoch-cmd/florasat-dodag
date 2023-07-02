@@ -1,5 +1,5 @@
-#ifndef __LORAMAC_H
-#define __LORAMAC_H
+#ifndef __RESSIOTNODEMAC_H
+#define __RESSIOTNODEMAC_H
 
 #include "inet/physicallayer/wireless/common/contract/packetlevel/IRadio.h"
 #include "inet/linklayer/contract/IMacProtocol.h"
@@ -16,14 +16,8 @@
 
 namespace flora {
 
-/**
- * Based on CSMA class
- */
-
-class RESSIoTNodeMac : public MacProtocolBase
-{
+class RESSIoTNodeMac : public MacProtocolBase {
   private:
-    // Signal
     simsignal_t macDPAD;
     simsignal_t macDPADOwnTraffic;
 
@@ -31,6 +25,8 @@ class RESSIoTNodeMac : public MacProtocolBase
     // FSM Events
     cMessage *eventListenBeacon = new cMessage("Listen_Beacon");
     cMessage *eventListenVCTS = new cMessage("Listen_VCTS");
+
+    cMessage *eventSleep = new cMessage("Sleep");
 
     cMessage *eventSleepWrxEnd = new cMessage("Sleep_Wrx_End");
     cMessage *eventSleepTrxEnd = new cMessage("Sleep_Trx_End");
@@ -41,314 +37,44 @@ class RESSIoTNodeMac : public MacProtocolBase
     cMessage *eventSleepDataEnd = new cMessage("Sleep_Data_End");
     cMessage *eventSendData = new cMessage("Send_Data");
 
-    enum Statee {
+    cMessage *eventReserve = new cMessage("Reserve");
+
+    enum State {
         LISTENING,
         RESERVING,
         SLEEPING,
         TRANSMITTING,
     };
 
-    Statee state;
+    State state;
 
+    MacAddress address;
     MacAddress satelliteAddr;
 
-    /**
-     * @name Configuration parameters
-     */
-    //@{
-    MacAddress address;
-    omnetpp::SimTime bdw;
-    omnetpp::SimTime DPAD;
-    bool useAck = true;
     double bitrate = NaN;
     int headerLength = -1;
-    int ackLength = -1;
-
-    simtime_t ackTimeout = -1;
-    simtime_t slotTime = -1;
-    simtime_t sifsTime = -1;
-    simtime_t difsTime = -1;
-    simtime_t waitDelay1Time = -1;
-    simtime_t listening1Time = -1;
-    simtime_t waitDelay2Time = -1;
-    simtime_t listening2Time = -1;
-
-    int maxQueueSize = -1;
-    int retryLimit = -1;
-    int cwMin = -1;
-    int cwMax = -1;
-    int cwMulticast = -1;
-    int sequenceNumber = 0;
-
-    bool isClassA = true;
-    bool isClassB = false;
-    bool isClassS = false;
-    bool iGotBeacon = false;
-    bool beaconGuard = false;
-
-    simtime_t beaconStart = 1;
-    simtime_t beaconGuardTime = -1;
-    simtime_t beaconReservedTime = -1;
-    simtime_t beaconPeriodTime = -1;
-
-    simtime_t timeToNextSlot = -1;
-    simtime_t classBslotTime = -1;
-    int pingOffset = -1;
-
-    simtime_t maxToA = -1;
-    simtime_t clockThreshold = -1;
-    simtime_t classSslotTime = -1;
-    int targetClassSslot = 1;
-    int maxClassSslots = 1;
-
-    cOutVector slotSelectionData;
-    //cOutVector slotBeginTimes;
-
-    // FSA Game parameters
-    double a = 1;
-    int realNodeNumber = 0;
-    bool FSAGame = false;
-
-    std::list<double> estimations{7.424162031962352,
-        17.67163037584245,
-        28.6461281367357,
-        39.72117849956681,
-        51.40789858652185,
-        62.767063055130954,
-        73.5546355419076,
-        85.18146776403111,
-        96.73695714142808,
-        107.37868043862703,
-        119.33875575508631,
-        129.71839072230995,
-        140.9577463078945,
-        151.2212421017844,
-        161.72302113166765,
-        171.7055895594676,
-        182.08056890613832,
-        192.43965964373857,
-        201.36466465116501,
-        210.93100516205615,
-        221.52202574453852,
-        231.77170094921988,
-        243.30995940646793,
-        254.68129319480485,
-        262.9530967120655,
-        272.1272809410178,
-        283.98972018804227,
-        292.7617151654865,
-        301.2892713253599,
-        316.11740104839333,
-        319.09792392966216,
-        325.62319802065707,
-        352.0784712882294,
-        362.2506178114338,
-        353.94743100030354,
-        370.8011376765634,
-        388.10734169281926,
-        399.618853983959,
-        409.9197253787451,
-        417.18363471398453,
-        425.25500775973126,
-        432.863832059581,
-        452.5304454285594,
-        459.56996936405136,
-        488.10091674236116,
-        469.8990859641252,
-        488.10091674236116,
-        497.9191014970447,
-        498.18072583991125,
-        499.2289057782406,
-        512.2901144027647};
-
-    //@}
-
-
-    /**
-     * @name CsmaCaMac state variables
-     * Various state information checked and modified according to the state machine.
-     */
-    //@{
-    enum State {
-        IDLE,
-        TRANSMIT,
-        BEACON_RECEPTION,
-        WAIT_DELAY,
-        PING_SLOT,
-        RECEIVING_BEACON,
-        RECEIVING,
-        WAIT_DELAY_1,
-        LISTENING_1,
-        RECEIVING_1,
-        WAIT_DELAY_2,
-        LISTENING_2,
-        RECEIVING_2,
-        UPLINK_SLOT,
-    };
 
     IRadio *radio = nullptr;
     IRadio::TransmissionState transmissionState = IRadio::TRANSMISSION_STATE_UNDEFINED;
     IRadio::ReceptionState receptionState = IRadio::RECEPTION_STATE_UNDEFINED;
 
-    cFSM fsm;
-
-    /** Remaining backoff period in seconds */
-    simtime_t backoffPeriod = -1;
-
-    /** Number of frame retransmission attempts. */
-    int retryCounter = -1;
-
-    /** Messages received from upper layer and to be transmitted later */
-    cPacketQueue transmissionQueue;
-
-    /** Passive queue module to request messages from */
-    cPacketQueue *queueModule = nullptr;
-    //@}
-
-    /** @name Timer messages */
-    //@{
-    /** End of the Short Inter-Frame Time period */
-    cMessage *endSifs = nullptr;
-
-    /** End of the Data Inter-Frame Time period */
-    cMessage *endDifs = nullptr;
-
-    /** End of the backoff period */
-    cMessage *endBackoff = nullptr;
-
-    /** End of the ack timeout */
-    cMessage *endAckTimeout = nullptr;
-
-    /** Timeout after the transmission of a Data frame */
-    cMessage *endTransmission = nullptr;
-
-    /** Timeout after the reception of a Data frame */
-    cMessage *endReception = nullptr;
-
-    /** Timeout after the reception of a Data frame */
-    cMessage *droppedPacket = nullptr;
-
-    /** End of the Delay_1 */
-    cMessage *endDelay_1 = nullptr;
-
-    /** End of the Listening_1 */
-    cMessage *endListening_1 = nullptr;
-
-    /** End of the Delay_2 */
-    cMessage *endDelay_2 = nullptr;
-
-    /** End of the Listening_2 */
-    cMessage *endListening_2 = nullptr;
-
-    /** Radio state change self message. Currently this is optimized away and sent directly */
-    cMessage *mediumStateChange = nullptr;
-
-    /** End of the ping slot period. Start new downlink listening slot */
-    cMessage *pingPeriod = nullptr;
-
-    /** End of downlink listening slot */
-    cMessage *endPingSlot = nullptr;
-
-    /** End of the beacon period. Start new beacon listening slot */
-    cMessage *beaconPeriod = nullptr;
-
-    /** End of the beacon listening slot */
-    cMessage *beaconReservedEnd = nullptr;
-
-    /** Start of the beacon guard period */
-    cMessage *beaconGuardStart = nullptr;
-
-    /** End of the beacon guard period */
-    cMessage *beaconGuardEnd = nullptr;
-
-    /** Start of uplink transmission slot */
-    cMessage *beginTXslot= nullptr;
-
-    ///////////////////////////////
-    //@}
-
-    /** @name Statistics */
-    //@{
-    long numRetry;
-    long numSentWithoutRetry;
-    long numGivenUp;
-    long numCollision;
-    long numSent;
-    long numReceived;
-    long numSentBroadcast;
-    long numReceivedBroadcast;
-    long numReceivedBeacons;
-    //@}
-
-    const char beaconReceivedText[17] = "Beacon received!";
-
-
   public:
-    /**
-     * @name Construction functions
-     */
-    //@{
+
     virtual ~RESSIoTNodeMac();
-    //@}
+
     virtual MacAddress getAddress();
 
   protected:
-    /**
-     * @name Initialization functions
-     */
-    //@{
-    /** @brief Initialization of the module and its variables */
+
     virtual void initialize(int stage) override;
     virtual void finish() override;
     virtual void configureNetworkInterface() override;
-    //@}
 
-    /**
-     * @name Message handing functions
-     * @brief Functions called from other classes to notify about state changes and to handle messages.
-     */
-    //@{
     virtual void handleSelfMessage(cMessage *msg) override;
     virtual void handleUpperMessage(cMessage *msg) override;
     virtual void handleLowerMessage(cMessage *msg) override;
 
     virtual void receiveSignal(cComponent *source, simsignal_t signalID, intval_t value, cObject *details) override;
-
-    virtual Packet *encapsulate(Packet *msg);
-//    virtual Packet *decapsulate(Packet *frame);
-    //@}
-
-    /**
-     * @name Utility functions
-     */
-    //@{
-    virtual void finishCurrentTransmission();
-    virtual Packet *getCurrentTransmission();
-
-    virtual bool isReceiving();
-    virtual bool isAck(const Ptr<const LoRaMacFrame> &frame);
-    virtual bool isBroadcast(const Ptr<const LoRaMacFrame> & msg);
-    virtual bool isForUs(const Ptr<const LoRaMacFrame> &msg);
-
-    void turnOnTransmitter(void);
-    void turnOnReceiver(void);
-    void turnOffReceiver(void);
-
-    virtual void calculatePingPeriod(const Ptr<const LoRaMacFrame> &frame);
-    virtual void schedulePingPeriod();
-    virtual int aesEncrypt(unsigned char *message, int message_len, unsigned char *key, unsigned char *cipher);
-
-    virtual bool isBeacon(const Ptr<const LoRaMacFrame> &frame);
-    virtual bool isDownlink(const Ptr<const LoRaMacFrame> &frame);
-
-    virtual bool timeToTrasmit();
-    virtual void scheduleULslots();
-
-    virtual void beaconScheduling();
-    virtual void increaseBeaconTime();
-    //virtual Packet *getCurrentReception();
-
-    //@}
 
     void sendRTS();
     void sendData();
@@ -356,8 +82,9 @@ class RESSIoTNodeMac : public MacProtocolBase
     void receiveVCTS(cMessage *msg);
     void reserve();
 
+    virtual Packet *encapsulate(Packet *msg);
 };
 
 } // namespace inet
 
-#endif // ifndef __LORAMAC_H
+#endif // ifndef __RESSIOTNODEMAC_H

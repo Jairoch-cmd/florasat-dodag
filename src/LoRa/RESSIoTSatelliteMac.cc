@@ -37,232 +37,252 @@ using namespace std;
 
 namespace flora {
 
-    Define_Module(RESSIoTSatelliteMac);
+Define_Module(RESSIoTSatelliteMac);
 
-    void RESSIoTSatelliteMac::initialize(int stage) {
-        MacProtocolBase::initialize(stage);
-        if (stage == INITSTAGE_LOCAL) {
-            outGate = findGate("upperMgmtOut");
+RESSIoTSatelliteMac::~RESSIoTSatelliteMac() {
+    cancelAndDelete(eventBroadcastBeacon);
+    cancelAndDelete(eventBroadcastVCTS);
+    cancelAndDelete(eventListenRTSEnd);
+    cancelAndDelete(eventListenDataEnd);
+    cancelAndDelete(eventReceiveRTS);
+    cancelAndDelete(eventReceiveData);
+}
 
-            // subscribe for the information of the carrier sense
-            cModule *radioModule = getModuleFromPar<cModule>(par("radioModule"), this);
-            radioModule->subscribe(IRadio::transmissionStateChangedSignal, this);
 
-            // subscribe at LoRaGWNIC module level, which contains this module and radio
-            // module, the latter is where the signal origins within receiver submodule
-            getParentModule()->subscribe("belowSensitivityReception", this);
+void RESSIoTSatelliteMac::initialize(int stage) {
+    MacProtocolBase::initialize(stage);
+    if (stage == INITSTAGE_LOCAL) {
+        outGate = findGate("upperMgmtOut");
 
-            // subscribe at system module level, all signal received, i.e. all gateways
-            // (precisely, all LoRaGWRadio modules, source of the signal)
-            getSimulation()->getSystemModule()->subscribe("LoRaGWRadioReceptionStarted", this);
-            getSimulation()->getSystemModule()->subscribe("LoRaGWRadioReceptionFinishedCorrect", this);
+        // subscribe for the information of the carrier sense
+        cModule *radioModule = getModuleFromPar<cModule>(par("radioModule"), this);
+        radioModule->subscribe(IRadio::transmissionStateChangedSignal, this);
 
-            radio = check_and_cast<IRadio *>(radioModule);
+        // subscribe at LoRaGWNIC module level, which contains this module and radio
+        // module, the latter is where the signal origins within receiver submodule
+        getParentModule()->subscribe("belowSensitivityReception", this);
 
-            satIndex = par("satIndex");
+        // subscribe at system module level, all signal received, i.e. all gateways
+        // (precisely, all LoRaGWRadio modules, source of the signal)
+        getSimulation()->getSystemModule()->subscribe("LoRaGWRadioReceptionStarted", this);
+        getSimulation()->getSystemModule()->subscribe("LoRaGWRadioReceptionFinishedCorrect", this);
 
-            // lora parameters for beacon
-            beaconSF = par("beaconSF");
-            beaconTP = par("beaconTP");
-            beaconCF = par("beaconCF");
-            beaconBW = par("beaconBW");
-            beaconCR = par("beaconCR");
+        radio = check_and_cast<IRadio *>(radioModule);
 
-            const char *addressString = par("address");
-            if (!strcmp(addressString, "auto")) {
-                // assign automatic address
-                address = MacAddress::generateAutoAddress();
-                // change module parameter from "auto" to concrete address
-                par("address").setStringValue(address.str().c_str());
-            }
-            else {
-                address.setAddress(addressString);
-            }
+        satIndex = par("satIndex");
 
-            this->state = BROADCASTING;
-            scheduleAt(simTime(), this->eventBroadcastBeacon);
+        // lora parameters for beacon
+        LoRaSF = par("LoRaSF");
+        LoRaTP = par("LoRaTP");
+        LoRaCF = par("LoRaCF");
+        LoRaBW = par("LoRaBW");
+        LoRaCR = par("LoRaCR");
+
+        const char *addressString = par("address");
+        if (!strcmp(addressString, "auto")) {
+            // assign automatic address
+            address = MacAddress::generateAutoAddress();
+            // change module parameter from "auto" to concrete address
+            par("address").setStringValue(address.str().c_str());
         }
-        else if (stage == INITSTAGE_LINK_LAYER) {
-            radio->setRadioMode(IRadio::RADIO_MODE_TRANSCEIVER);
+        else {
+            address.setAddress(addressString);
         }
+
+        this->state = BROADCASTING;
+        scheduleAt(simTime(), this->eventBroadcastBeacon);
     }
-
-    void RESSIoTSatelliteMac::finish() {}
-
-    void RESSIoTSatelliteMac::configureNetworkInterface() {
-
-        MacAddress address = parseMacAddressParameter(par("address"));
-
-        // generate a link-layer address to be used as interface token for IPv6
-        networkInterface->setMacAddress(address);
-
-        // capabilities
-        networkInterface->setMtu(par("mtu"));
-        networkInterface->setMulticast(true);
-        networkInterface->setBroadcast(true);
-        networkInterface->setPointToPoint(false);
+    else if (stage == INITSTAGE_LINK_LAYER) {
+        radio->setRadioMode(IRadio::RADIO_MODE_TRANSCEIVER);
     }
+}
 
-    void RESSIoTSatelliteMac::handleSelfMessage(cMessage *msg) {
-        switch (this->state) {
-            case BROADCASTING:
-                if (msg == this->eventBroadcastBeacon) {
-                    this->sendBeacon();
-                } else if (msg == this->eventBroadcastVCTS) {
-                    this->sendVCTS();
-                } else {
-                    EV << "Unknown message received in state " << this->state << endl;
-                }
-                break;
-            case LISTENING:
-                if (msg == this->eventListenRTSEnd) {
-                    this->state = BROADCASTING;
-                    scheduleAt(simTime(), this->eventBroadcastVCTS);
-                } else if (msg == this->eventListenDataEnd) {
-                    this->state = BROADCASTING;
-                    scheduleAt(simTime(), this->eventBroadcastBeacon);
-                } else {
-                    const auto &frame = check_and_cast<Packet *>(msg)->peekAtFront<RESSIoTFrame>();
+void RESSIoTSatelliteMac::finish() {}
 
-                    switch (frame->getPktKind()) {
-                        case RTS:
-                            EV << "RECEIVED RTS from: " << frame->getTransmitterAddress() << endl;
-                            this->rtsFrames.push_back(*frame);
-                            break;
-                        case DATAA:
-                            EV << "RECEIVED DATA from: " << frame->getTransmitterAddress() << endl;
-                            delete msg;
-                            break;
-                        default:
-                            EV << "Unknown message received in state " << this->state << endl;
+void RESSIoTSatelliteMac::configureNetworkInterface() {
+
+    MacAddress address = parseMacAddressParameter(par("address"));
+
+    // generate a link-layer address to be used as interface token for IPv6
+    networkInterface->setMacAddress(address);
+
+    // capabilities
+    networkInterface->setMtu(par("mtu"));
+    networkInterface->setMulticast(true);
+    networkInterface->setBroadcast(true);
+    networkInterface->setPointToPoint(false);
+}
+
+void RESSIoTSatelliteMac::handleSelfMessage(cMessage *msg) {
+    EV << "Current state: " << this->state << endl;
+
+    switch (this->state) {
+        case BROADCASTING: {
+            if (msg == this->eventBroadcastBeacon) {
+                this->sendBeacon();
+            } else if (msg == this->eventBroadcastVCTS) {
+                this->sendVCTS();
+            }
+            break;
+        }
+        case LISTENING: {
+            if (msg == this->eventListenRTSEnd) {
+                this->state = BROADCASTING;
+                scheduleAt(simTime(), this->eventBroadcastVCTS);
+            } else if (msg == this->eventListenDataEnd) {
+                this->state = BROADCASTING;
+                scheduleAt(simTime(), this->eventBroadcastBeacon);
+            } else {
+                const auto &frame = check_and_cast<Packet *>(msg)->peekAtFront<RESSIoTFrame>();
+
+                switch (frame->getPktKind()) {
+                    case RESSIOT_RTS: {
+                        this->receiveRTS(msg);
+                        break;
+                    }
+                    case RESSIOT_DATA: {
+                        if (hasGUI())
+                            getParentModule()->getParentModule()->bubble("RECEIVED DATA FRAME");
+
+                        delete msg;
+                        break;
                     }
                 }
-                break;
+            }
+            break;
         }
     }
+}
 
-    void RESSIoTSatelliteMac::handleUpperMessage(cMessage *msg) {}
+void RESSIoTSatelliteMac::handleUpperMessage(cMessage *msg) {}
 
-    void RESSIoTSatelliteMac::handleLowerMessage(cMessage *msg) {
-        auto pkt = check_and_cast<Packet *>(msg);
-        pkt->popAtFront<LoRaPhyPreamble>();
-        const auto &frame = pkt->peekAtFront<RESSIoTFrame>();
+void RESSIoTSatelliteMac::handleLowerMessage(cMessage *msg) {
+    auto pkt = check_and_cast<Packet *>(msg);
+    pkt->popAtFront<LoRaPhyPreamble>();
+    const auto &frame = pkt->peekAtFront<RESSIoTFrame>();
 
-        if (frame->getReceiverAddress() != address) {
-            delete msg;
-            return;
-        }
-
-        scheduleAt(simTime(), msg);
+    if (frame->getReceiverAddress() != address) {
+        delete msg;
+        return;
     }
 
-    void RESSIoTSatelliteMac::sendBeacon() {
-        auto beacon = new Packet("Beacon");
+    scheduleAt(simTime(), msg);
+}
 
-        auto frame = makeShared<RESSIoTFrame>();
-        frame->setPktKind(BEACONN);
-        frame->setReceiverAddress(MacAddress::BROADCAST_ADDRESS);
-        frame->setTransmitterAddress(this->getAddress());
-        frame->setChunkLength(B(par("headerLength").intValue()));
-        auto tag = beacon->addTagIfAbsent<MacAddressReq>();
-        tag->setDestAddress(MacAddress::BROADCAST_ADDRESS);
-        tag->setSrcAddress(this->getAddress());
-        beacon->addTagIfAbsent<PacketProtocolTag>()->setProtocol(&Protocol::apskPhy);
+void RESSIoTSatelliteMac::sendBeacon() {
+    // Build beacon frame
+    auto packet = new Packet("Beacon");
 
-        frame->setLoRaSF(beaconSF);
-        frame->setLoRaTP(beaconTP);
-        frame->setLoRaBW(inet::units::values::Hz(beaconBW));
-        frame->setLoRaCF(inet::units::values::Hz(beaconCF));
+    auto frame = makeShared<RESSIoTFrame>();
+    frame->setPktKind(RESSIOT_BEACON);
+    frame->setReceiverAddress(MacAddress::BROADCAST_ADDRESS);
+    frame->setTransmitterAddress(this->getAddress());
+    frame->setLoRaSF(LoRaSF);
+    frame->setLoRaTP(LoRaTP);
+    frame->setLoRaCR(LoRaCR);
+    frame->setLoRaBW(inet::units::values::Hz(LoRaBW));
+    frame->setLoRaCF(inet::units::values::Hz(LoRaCF));
+    frame->setChunkLength(B(par("headerLength").intValue()));
 
-        beacon->insertAtFront(frame);
-        sendDown(beacon);
-        if (hasGUI())
-            getParentModule()->getParentModule()->bubble("SENT BEACON");
+    auto reqTag = packet->addTagIfAbsent<MacAddressReq>();
+    reqTag->setDestAddress(MacAddress::BROADCAST_ADDRESS);
+    reqTag->setSrcAddress(this->getAddress());
 
-        this->state = LISTENING;
-        int guard = 5;
-        int wrx = 60;
-        scheduleAt(simTime() + wrx + guard, this->eventListenRTSEnd);
+    auto protocolTag = packet->addTagIfAbsent<PacketProtocolTag>();
+    protocolTag->setProtocol(&Protocol::apskPhy);
+
+    packet->insertAtFront(frame);
+
+    // Broadcast beacon packet to nodes
+    sendDown(packet);
+
+    if (hasGUI())
+        getParentModule()->getParentModule()->bubble("SENT BEACON");
+
+    // State transition to start listening for nodes sending RTS packets
+    this->state = LISTENING;
+    int guard = 5;
+    int wrx = 60;
+    scheduleAt(simTime() + wrx + guard, this->eventListenRTSEnd);
+}
+
+void RESSIoTSatelliteMac::sendVCTS() {
+    // If no nodes sent a RTS frame to the satellite then immediately start another reservation phase
+    // by broadcasting a new beacon
+    if (this->rtsNodeIds.empty()) {
+        this->state = BROADCASTING;
+        scheduleAt(simTime(), this->eventBroadcastBeacon);
+        return;
     }
 
-    void RESSIoTSatelliteMac::sendVCTS() {
-        // Check count of RTS frames received
-        if (this->rtsFrames.size() == 0) {
-            this->state = BROADCASTING;
-            scheduleAt(simTime(), this->eventBroadcastBeacon);
-            return;
-        }
+    // Build VCTS frame
+    auto packet = new Packet("VCTS");
 
-        EV << "RTS frames received below:\n" << endl;
-        for (auto frame : this->rtsFrames) {
-            EV << frame << endl;
-        }
+    auto frame = makeShared<RESSIoTFrame>();
+    frame->setPktKind(RESSIOT_VCTS);
+    frame->setReceiverAddress(MacAddress::BROADCAST_ADDRESS);
+    frame->setTransmitterAddress(this->getAddress());
+    frame->setLoRaSF(LoRaSF);
+    frame->setLoRaTP(LoRaTP);
+    frame->setLoRaCR(LoRaCR);
+    frame->setLoRaBW(inet::units::values::Hz(LoRaBW));
+    frame->setLoRaCF(inet::units::values::Hz(LoRaCF));
+    frame->setChunkLength(B(par("headerLength").intValue()));
 
-        // Create and broadcast VCTS frame
-        auto vctsPacket = new Packet("VCTS");
-
-        auto frame = makeShared<RESSIoTFrame>();
-        frame->setPktKind(VCTS);
-        frame->setReceiverAddress(MacAddress::BROADCAST_ADDRESS);
-        frame->setTransmitterAddress(this->getAddress());
-        frame->setChunkLength(B(par("headerLength").intValue()));
-        for (auto rtsFrame : this->rtsFrames) {
-            frame->appendCTSAddresses(rtsFrame.getTransmitterAddress());
-        }
-
-        auto tag = vctsPacket->addTagIfAbsent<MacAddressReq>();
-        tag->setDestAddress(MacAddress::BROADCAST_ADDRESS);
-        tag->setSrcAddress(this->getAddress());
-        vctsPacket->addTagIfAbsent<PacketProtocolTag>()->setProtocol(&Protocol::apskPhy);
-
-        units::values::Hz loRaBW = inet::units::values::Hz(beaconBW);
-        units::values::Hz loRaCF = inet::units::values::Hz(beaconCF);
-
-        frame->setLoRaSF(beaconSF);
-        frame->setLoRaTP(beaconTP);
-        frame->setLoRaBW(loRaBW);
-        frame->setLoRaCF(loRaCF);
-
-        vctsPacket->insertAtFront(frame);
-        sendDown(vctsPacket);
-        if (hasGUI())
-            getParentModule()->getParentModule()->bubble("VCTS FRAME SENT");
-
-        this->rtsFrames.clear();
-
-        this->state = LISTENING;
-        int guard = 5;
-        int drx = 60;
-        scheduleAt(simTime() + drx + guard, this->eventListenDataEnd);
+    for (auto id : this->rtsNodeIds) {
+        frame->appendClearToSendIds(id);
     }
 
-    void RESSIoTSatelliteMac::receiveSignal(cComponent *source, simsignal_t signalID, intval_t value, cObject *details) {
-        Enter_Method_Silent();
-        if (signalID == IRadio::transmissionStateChangedSignal)
-        {
-            IRadio::TransmissionState newRadioTransmissionState = (IRadio::TransmissionState)value;
+    auto reqTag = packet->addTagIfAbsent<MacAddressReq>();
+    reqTag->setDestAddress(MacAddress::BROADCAST_ADDRESS);
+    reqTag->setSrcAddress(this->getAddress());
+
+    auto protocolTag = packet->addTagIfAbsent<PacketProtocolTag>();
+    protocolTag->setProtocol(&Protocol::apskPhy);
+
+    packet->insertAtFront(frame);
+
+    // Broadcast VCTS packet to nodes
+    sendDown(packet);
+
+    if (hasGUI())
+        getParentModule()->getParentModule()->bubble("SENT VCTS FRAME");
+
+    // Empty out list of RTS node ids after they have all been added to the VCTS frame
+    this->rtsNodeIds.clear();
+
+    // State transition to start listening for nodes sending data packets
+    this->state = LISTENING;
+    int guard = 5;
+    int drx = 60;
+    scheduleAt(simTime() + drx + guard, this->eventListenDataEnd);
+}
+
+void RESSIoTSatelliteMac::receiveRTS(cMessage *msg) {
+    if (hasGUI())
+        getParentModule()->getParentModule()->bubble("RECEIVED RTS FRAME");
+
+    const auto &frame = check_and_cast<Packet *>(msg)->peekAtFront<RESSIoTFrame>();
+
+    auto nodeAddress = frame->getTransmitterAddress();
+    this->rtsNodeIds.push_back(nodeAddress);
+}
+
+void RESSIoTSatelliteMac::receiveSignal(cComponent *source, simsignal_t signalID, intval_t value, cObject *details) {
+    Enter_Method_Silent();
+    if (signalID == IRadio::transmissionStateChangedSignal)
+    {
+        IRadio::TransmissionState newRadioTransmissionState = (IRadio::TransmissionState)value;
 
 //            if (transmissionState == IRadio::TRANSMISSION_STATE_TRANSMITTING && newRadioTransmissionState == IRadio::TRANSMISSION_STATE_IDLE)
 //                radio->setRadioMode(IRadio::RADIO_MODE_RECEIVER);
 
-            transmissionState = newRadioTransmissionState;
-        }
-
-        if (simTime() >= getSimulation()->getWarmupPeriod())
-        {
-            signalName = getSignalName(signalID);
-            if (strcmp(signalName, "LoRaGWRadioReceptionStarted")==0 && (int)value==satIndex)
-                attemptedReceptionsPerSlot++;
-
-            if (strcmp(signalName, "LoRaGWRadioReceptionFinishedCorrect")==0 && (int)value==satIndex)
-                successfulReceptionsPerSlot++;
-
-            if (strcmp(signalName, "belowSensitivityReception")==0 && (int)value==satIndex)
-                belowSensitivityReceptions++;
-        }
+        transmissionState = newRadioTransmissionState;
     }
+}
 
-    MacAddress RESSIoTSatelliteMac::getAddress() {
-        return address;
-    }
+MacAddress RESSIoTSatelliteMac::getAddress() {
+    return address;
+}
+
 }
