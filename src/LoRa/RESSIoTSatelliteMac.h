@@ -73,8 +73,6 @@ class RESSIoTSatelliteMac: public MacProtocolBase {
         int outGate = -1;
         MacAddress address;
 
-        int satIndex;
-
         int LoRaSF;
         int LoRaCR = -1;
         double LoRaTP;

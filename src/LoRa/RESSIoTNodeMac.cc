@@ -59,7 +59,7 @@ RESSIoTNodeMac::~RESSIoTNodeMac() {
     cancelAndDelete(eventListenVCTS);
     cancelAndDelete(eventSleep);
     cancelAndDelete(eventSleepWrxEnd);
-    cancelAndDelete(eventSleepTrxEnd);
+    cancelAndDelete(eventSleepDrxEnd);
     cancelAndDelete(eventSleepRTSEnd);
     cancelAndDelete(eventSendRTS);
     cancelAndDelete(eventSleepDataEnd);
@@ -102,7 +102,6 @@ void RESSIoTNodeMac::configureNetworkInterface() {
 
     // capabilities
     networkInterface->setMtu(par("mtu"));
-//    networkInterface->setMtu(std::numeric_limits<int>::quiet_NaN());
     networkInterface->setMulticast(true);
     networkInterface->setBroadcast(true);
     networkInterface->setPointToPoint(false);
@@ -142,7 +141,7 @@ void RESSIoTNodeMac::handleSelfMessage(cMessage *msg) {
             if (msg == this->eventSleepWrxEnd) {
                 this->state = LISTENING;
                 scheduleAt(simTime(), this->eventListenVCTS);
-            } else if(msg == this->eventSleepTrxEnd) {
+            } else if(msg == this->eventSleepDrxEnd) {
                 this->state = LISTENING;
                 scheduleAt(simTime(), this->eventListenBeacon);
             } else if(msg == this->eventSleepRTSEnd) {
@@ -193,20 +192,24 @@ void RESSIoTNodeMac::handleLowerMessage(cMessage *msg)
 }
 
 void RESSIoTNodeMac::reserve() {
-    int wrx = 60;
-
-    // Select time slot, TODO use a reverse exponential probability distribution, whose mean u is calculated by u = a x Tw
-    int timeSlot = uniform(0, wrx-5);
-
     // Go to sleep until time slot for RTS
     this->state = SLEEPING;
     scheduleAt(simTime(), this->eventSleep);
 
-    // Wake up at time slot to send RTS
+
+//    TODO use a reverse exponential probability distribution, whose mean u is calculated by u = a x Tw
+//    int alpha = 0.12;
+//    int timeWindow = 0.062;
+//    int timeSlot = exponential(alpha * timeWindow);
+//    timeSlot = min(timeSlot, guardedWrx);
+//    timeSlot = guardedWrx - timeSlot;
+    // Select time slot and wake up at time slot to send RTS
+    int guardedWrx = par("wrx").intValue() - par("wrxGuard").intValue();
+    int timeSlot = uniform(0, guardedWrx);
     scheduleAt(simTime() + timeSlot, this->eventSleepRTSEnd);
 
     // Wake up at end of Wrx time period
-    scheduleAt(simTime() + wrx, this->eventSleepWrxEnd);
+    scheduleAt(simTime() + par("wrx"), this->eventSleepWrxEnd);
 }
 
 void RESSIoTNodeMac::receiveBeacon(cMessage *msg) {
@@ -219,11 +222,9 @@ void RESSIoTNodeMac::receiveBeacon(cMessage *msg) {
     this->satelliteAddr = frame->getTransmitterAddress();
 
     if (this->txQueue->isEmpty()) {
-        int wrx = 60;
-
         this->state = SLEEPING;
         scheduleAt(simTime(), this->eventSleep);
-        scheduleAt(simTime() + wrx, this->eventSleepWrxEnd);
+        scheduleAt(simTime() + par("wrx"), this->eventSleepWrxEnd);
     } else {
         this->state = RESERVING;
         scheduleAt(simTime(), this->eventReserve);
@@ -253,24 +254,22 @@ void RESSIoTNodeMac::receiveVCTS(cMessage *msg) {
         }
     }
 
-    int guard = 1;
-    int propDelay = 3;
     if (inFrame) {
         this->state = SLEEPING;
         scheduleAt(simTime(), this->eventSleep);
 
         // Wake up when its our turn to send data
-        int timeSlot = pos * (propDelay + guard);
+        int timeSlot = pos * (par("propagationDelay").intValue() + par("propagationDelayGuard").intValue());
         scheduleAt(simTime() + timeSlot, this->eventSleepDataEnd);
 
         // Wake up at end of transmission phase
-        scheduleAt(simTime() + (ctsCount * (propDelay + guard)), this->eventSleepTrxEnd);
+        scheduleAt(simTime() + (ctsCount * (par("propagationDelay").intValue() + par("propagationDelayGuard").intValue())), this->eventSleepDrxEnd);
     } else {
         this->state = SLEEPING;
         scheduleAt(simTime(), this->eventSleep);
 
         // Wake up at end of transmission phase
-        scheduleAt(simTime() + (ctsCount * (propDelay + guard)), this->eventSleepTrxEnd);
+        scheduleAt(simTime() + (ctsCount * (par("propagationDelay").intValue() + par("propagationDelayGuard").intValue())), this->eventSleepDrxEnd);
     }
 
     delete msg;
@@ -315,10 +314,12 @@ void RESSIoTNodeMac::sendData() {
     frame->setReceiverAddress(this->satelliteAddr);
     currentTxFrame->insertAtFront(frame);
 
-    sendDown(currentTxFrame);
+    sendDown(currentTxFrame->dup());
 
     if (hasGUI())
         getParentModule()->getParentModule()->bubble("SENT DATA FRAME");
+
+    currentTxFrame = nullptr;
 }
 
 void RESSIoTNodeMac::receiveSignal(cComponent *source, simsignal_t signalID, intval_t value, cObject *details)

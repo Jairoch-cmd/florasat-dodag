@@ -69,8 +69,6 @@ void RESSIoTSatelliteMac::initialize(int stage) {
 
         radio = check_and_cast<IRadio *>(radioModule);
 
-        satIndex = par("satIndex");
-
         // lora parameters for beacon
         LoRaSF = par("LoRaSF");
         LoRaTP = par("LoRaTP");
@@ -100,7 +98,6 @@ void RESSIoTSatelliteMac::initialize(int stage) {
 void RESSIoTSatelliteMac::finish() {}
 
 void RESSIoTSatelliteMac::configureNetworkInterface() {
-
     MacAddress address = parseMacAddressParameter(par("address"));
 
     // generate a link-layer address to be used as interface token for IPv6
@@ -201,9 +198,8 @@ void RESSIoTSatelliteMac::sendBeacon() {
 
     // State transition to start listening for nodes sending RTS packets
     this->state = LISTENING;
-    int guard = 5;
-    int wrx = 60;
-    scheduleAt(simTime() + wrx + guard, this->eventListenRTSEnd);
+    int wrx = par("wrx").intValue() + par("wrxGuard").intValue();
+    scheduleAt(simTime() + wrx, this->eventListenRTSEnd);
 }
 
 void RESSIoTSatelliteMac::sendVCTS() {
@@ -230,6 +226,7 @@ void RESSIoTSatelliteMac::sendVCTS() {
     frame->setChunkLength(B(par("headerLength").intValue()));
 
     for (auto id : this->rtsNodeIds) {
+//        EV << id << endl;
         frame->appendClearToSendIds(id);
     }
 
@@ -248,14 +245,15 @@ void RESSIoTSatelliteMac::sendVCTS() {
     if (hasGUI())
         getParentModule()->getParentModule()->bubble("SENT VCTS FRAME");
 
-    // Empty out list of RTS node ids after they have all been added to the VCTS frame
-    this->rtsNodeIds.clear();
-
     // State transition to start listening for nodes sending data packets
     this->state = LISTENING;
-    int guard = 5;
-    int drx = 60;
-    scheduleAt(simTime() + drx + guard, this->eventListenDataEnd);
+    int drx = (this->rtsNodeIds.size()
+            * (par("propagationDelay").intValue() + par("propagationDelayGuard").intValue()))
+            + par("drxGuard").intValue();
+    scheduleAt(simTime() + drx, this->eventListenDataEnd);
+
+    // Empty out list of RTS node ids after they have all been added to the VCTS frame
+    this->rtsNodeIds.clear();
 }
 
 void RESSIoTSatelliteMac::receiveRTS(cMessage *msg) {

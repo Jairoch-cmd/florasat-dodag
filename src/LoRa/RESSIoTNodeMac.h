@@ -30,7 +30,7 @@ class RESSIoTNodeMac : public MacProtocolBase {
         cMessage *eventSleep = new cMessage("Sleep");
 
         cMessage *eventSleepWrxEnd = new cMessage("Sleep_Wrx_End");
-        cMessage *eventSleepTrxEnd = new cMessage("Sleep_Trx_End");
+        cMessage *eventSleepDrxEnd = new cMessage("Sleep_Drx_End");
 
         cMessage *eventSleepRTSEnd = new cMessage("Sleep_RTS_End");
         cMessage *eventSendRTS = new cMessage("Send_RTS");

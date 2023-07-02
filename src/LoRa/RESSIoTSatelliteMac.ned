@@ -42,6 +42,13 @@ module RESSIoTSatelliteMac extends MacProtocolBase like IMacProtocol
         double LoRaCF= default(868000000);
         double LoRaBW = default(125000);
         int LoRaCR = default(1);
+        
+        int wrx = default(60);
+        int wrxGuard = default(5);
+        
+	    int propagationDelay = default(2);
+	    int propagationDelayGuard = default(1);
+	    int drxGuard = default(1);
             
     gates:
         input upperMgmtIn;
