@@ -28,15 +28,29 @@ class RESSIoTNodeMac : public MacProtocolBase
     simsignal_t macDPADOwnTraffic;
 
   protected:
+    // FSM Events
+    cMessage *eventListenBeacon = new cMessage("Listen_Beacon");
+    cMessage *eventListenVCTS = new cMessage("Listen_VCTS");
+
+    cMessage *eventSleepWrxEnd = new cMessage("Sleep_Wrx_End");
+    cMessage *eventSleepTrxEnd = new cMessage("Sleep_Trx_End");
+
+    cMessage *eventSleepRTSEnd = new cMessage("Sleep_RTS_End");
+    cMessage *eventSendRTS = new cMessage("Send_RTS");
+
+    cMessage *eventSleepDataEnd = new cMessage("Sleep_Data_End");
+    cMessage *eventSendData = new cMessage("Send_Data");
+
     enum Statee {
         LISTENING,
         RESERVING,
-        TRANSMITTING_RTS,
         SLEEPING,
         TRANSMITTING,
     };
 
     Statee state;
+
+    MacAddress satelliteAddr;
 
     /**
      * @name Configuration parameters
@@ -251,7 +265,6 @@ class RESSIoTNodeMac : public MacProtocolBase
     cMessage *beginTXslot= nullptr;
 
     ///////////////////////////////
-    cMessage *endWrx= nullptr;
     //@}
 
     /** @name Statistics */
@@ -337,11 +350,12 @@ class RESSIoTNodeMac : public MacProtocolBase
 
     //@}
 
-    void listen();
+    void sendRTS();
+    void sendData();
+    void receiveBeacon(cMessage *msg);
+    void receiveVCTS(cMessage *msg);
     void reserve();
-    void sendRTS(cMessage *msg);
-    void sleep();
-    void sendData(cMessage *msg);
+
 };
 
 } // namespace inet
