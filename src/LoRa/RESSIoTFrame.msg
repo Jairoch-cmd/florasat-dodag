@@ -24,14 +24,16 @@ cplusplus {{
 	using namespace inet;
 }}
 
-class RESSIoTFrame extends inet::FieldsChunk {
-    inet::MacAddress transmitterAddress;
-	inet::MacAddress receiverAddress;
-	
+class RESSIoTFrame extends inet::FieldsChunk {   
+	int srcId;
 	int pktKind @enum(FrameType);
 	
-	inet::MacAddress clearToSendIds[];
+	int ctsCount;
+	int clearToSendIds[10];
 	
+	// Required for LoRa physical layer
+	inet::MacAddress transmitterAddress;
+    inet::MacAddress receiverAddress;
 	double LoRaTP;
     inet::Hz LoRaCF;
     int LoRaSF;

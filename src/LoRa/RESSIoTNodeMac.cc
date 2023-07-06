@@ -183,7 +183,8 @@ void RESSIoTNodeMac::handleLowerMessage(cMessage *msg)
     auto pkt = check_and_cast<Packet *>(msg);
     const auto &frame = pkt->peekAtFront<RESSIoTFrame>();
 
-    if (frame->getReceiverAddress() != address && frame->getReceiverAddress() != MacAddress::BROADCAST_ADDRESS) {
+    // The node will only receive BEACON and VCTS packets from the satellite, all other packets are discarded
+    if (frame->getPktKind() != RESSIOT_BEACON && frame->getPktKind() != RESSIOT_VCTS) {
         delete msg;
         return;
     }
@@ -196,7 +197,6 @@ void RESSIoTNodeMac::reserve() {
     this->state = SLEEPING;
     scheduleAt(simTime(), this->eventSleep);
 
-
 //    TODO use a reverse exponential probability distribution, whose mean u is calculated by u = a x Tw
 //    int alpha = 0.12;
 //    int timeWindow = 0.062;
@@ -204,7 +204,9 @@ void RESSIoTNodeMac::reserve() {
 //    timeSlot = min(timeSlot, guardedWrx);
 //    timeSlot = guardedWrx - timeSlot;
     // Select time slot and wake up at time slot to send RTS
-    int guardedWrx = par("wrx").intValue() - par("wrxGuard").intValue();
+    // The guarded time is defined by the Wrx period minus the time it takes for a node to send an RTS frame to the satellite
+    // which would be the propagation delay plus the guard time to account for variable distances
+    int guardedWrx = par("wrx").intValue() - (par("propagationDelay").intValue() + par("propagationDelayGuard").intValue());
     int timeSlot = uniform(0, guardedWrx);
     scheduleAt(simTime() + timeSlot, this->eventSleepRTSEnd);
 
@@ -241,13 +243,13 @@ void RESSIoTNodeMac::receiveVCTS(cMessage *msg) {
 
     const auto &frame = check_and_cast<Packet *>(msg)->peekAtFront<RESSIoTFrame>();
 
-    int ctsCount = frame->getClearToSendIdsArraySize();
-    // Check if the current satellite MAC address is found in the VCTS frame and record its position if
+    int ctsCount = frame->getCtsCount();
+    // Check if the current nodes id is found in the VCTS frame and record its position if
     // it is there. The position will be used to decide its order to transmit its data frame
     bool inFrame = false;
     int pos = -1;
     for (int i = 0; i < ctsCount; i++) {
-        if (frame->getClearToSendIds(i) == this->getAddress()) {
+        if (frame->getClearToSendIds(i) == this->getId()) {
             inFrame = true;
             pos = i;
             break;
@@ -263,13 +265,15 @@ void RESSIoTNodeMac::receiveVCTS(cMessage *msg) {
         scheduleAt(simTime() + timeSlot, this->eventSleepDataEnd);
 
         // Wake up at end of transmission phase
-        scheduleAt(simTime() + (ctsCount * (par("propagationDelay").intValue() + par("propagationDelayGuard").intValue())), this->eventSleepDrxEnd);
+        int drx = ctsCount * (par("propagationDelay").intValue() + par("propagationDelayGuard").intValue());
+        scheduleAt(simTime() + drx, this->eventSleepDrxEnd);
     } else {
         this->state = SLEEPING;
         scheduleAt(simTime(), this->eventSleep);
 
         // Wake up at end of transmission phase
-        scheduleAt(simTime() + (ctsCount * (par("propagationDelay").intValue() + par("propagationDelayGuard").intValue())), this->eventSleepDrxEnd);
+        int drx = ctsCount * (par("propagationDelay").intValue() + par("propagationDelayGuard").intValue());
+        scheduleAt(simTime() + drx, this->eventSleepDrxEnd);
     }
 
     delete msg;
@@ -282,15 +286,14 @@ void RESSIoTNodeMac::sendRTS() {
     auto rtsPacket = new Packet("RTS");
     auto frame = makeShared<RESSIoTFrame>();
     frame->setPktKind(RESSIOT_RTS);
+    frame->setSrcId(this->getId());
+
     frame->setReceiverAddress(this->satelliteAddr);
     frame->setTransmitterAddress(this->getAddress());
+
     frame->setChunkLength(B(par("headerLength").intValue()));
 
     // Set frame tags
-    auto reqTag = rtsPacket->addTagIfAbsent<MacAddressReq>();
-    reqTag->setDestAddress(this->satelliteAddr);
-    reqTag->setSrcAddress(this->getAddress());
-
     auto protocolTag = rtsPacket->addTagIfAbsent<PacketProtocolTag>();
     protocolTag->setProtocol(&Protocol::apskPhy);
 
@@ -307,6 +310,7 @@ void RESSIoTNodeMac::sendRTS() {
 void RESSIoTNodeMac::sendData() {
     this->radio->setRadioMode(IRadio::RADIO_MODE_TRANSMITTER);
 
+    currentTxFrame = nullptr;
     this->popTxQueue();
 
     // Update frame to use current satellite MAC address
@@ -314,12 +318,10 @@ void RESSIoTNodeMac::sendData() {
     frame->setReceiverAddress(this->satelliteAddr);
     currentTxFrame->insertAtFront(frame);
 
-    sendDown(currentTxFrame->dup());
+    sendDown(currentTxFrame);
 
     if (hasGUI())
         getParentModule()->getParentModule()->bubble("SENT DATA FRAME");
-
-    currentTxFrame = nullptr;
 }
 
 void RESSIoTNodeMac::receiveSignal(cComponent *source, simsignal_t signalID, intval_t value, cObject *details)
@@ -339,10 +341,14 @@ Packet *RESSIoTNodeMac::encapsulate(Packet *msg) {
     msg->setArrival(msg->getArrivalModuleId(), msg->getArrivalGateId());
 
     auto frame = makeShared<RESSIoTFrame>();
-    frame->setChunkLength(B(par("headerLength").intValue()));
     frame->setPktKind(RESSIOT_DATA);
+    frame->setSrcId(this->getId());
+
+    // The receiver address is defined layer when the packet is being sent out in case the satellite overhead
+    // changes while the packet is in the queue
     frame->setTransmitterAddress(address);
-    frame->setReceiverAddress(MacAddress::BROADCAST_ADDRESS);
+
+    frame->setChunkLength(B(par("headerLength").intValue()));
 
     msg->insertAtFront(frame);
 

@@ -68,7 +68,7 @@ class RESSIoTSatelliteMac: public MacProtocolBase {
 
         State state;
 
-        std::vector<MacAddress> rtsNodeIds;
+        std::vector<int> rtsNodeIds;
 
         int outGate = -1;
         MacAddress address;

@@ -158,7 +158,9 @@ void RESSIoTSatelliteMac::handleLowerMessage(cMessage *msg) {
     pkt->popAtFront<LoRaPhyPreamble>();
     const auto &frame = pkt->peekAtFront<RESSIoTFrame>();
 
-    if (frame->getReceiverAddress() != address) {
+    // The satellite will only receive RTS and DATA packets from the nodes, all other packets are discarded
+    // Note: The two other types of packets are only sent from the satellite anyways so the condition will always be false
+    if (frame->getPktKind() != RESSIOT_RTS && frame->getPktKind() != RESSIOT_DATA) {
         delete msg;
         return;
     }
@@ -172,6 +174,7 @@ void RESSIoTSatelliteMac::sendBeacon() {
 
     auto frame = makeShared<RESSIoTFrame>();
     frame->setPktKind(RESSIOT_BEACON);
+
     frame->setReceiverAddress(MacAddress::BROADCAST_ADDRESS);
     frame->setTransmitterAddress(this->getAddress());
     frame->setLoRaSF(LoRaSF);
@@ -179,6 +182,7 @@ void RESSIoTSatelliteMac::sendBeacon() {
     frame->setLoRaCR(LoRaCR);
     frame->setLoRaBW(inet::units::values::Hz(LoRaBW));
     frame->setLoRaCF(inet::units::values::Hz(LoRaCF));
+
     frame->setChunkLength(B(par("headerLength").intValue()));
 
     auto reqTag = packet->addTagIfAbsent<MacAddressReq>();
@@ -198,8 +202,8 @@ void RESSIoTSatelliteMac::sendBeacon() {
 
     // State transition to start listening for nodes sending RTS packets
     this->state = LISTENING;
-    int wrx = par("wrx").intValue() + par("wrxGuard").intValue();
-    scheduleAt(simTime() + wrx, this->eventListenRTSEnd);
+    int guardedWrx = par("wrx").intValue() + par("wrxGuard").intValue();
+    scheduleAt(simTime() + guardedWrx, this->eventListenRTSEnd);
 }
 
 void RESSIoTSatelliteMac::sendVCTS() {
@@ -216,6 +220,11 @@ void RESSIoTSatelliteMac::sendVCTS() {
 
     auto frame = makeShared<RESSIoTFrame>();
     frame->setPktKind(RESSIOT_VCTS);
+    frame->setCtsCount(this->rtsNodeIds.size());
+    for (int i = 0; i < this->rtsNodeIds.size(); i++) {
+        frame->setClearToSendIds(i, this->rtsNodeIds[i]);
+    }
+
     frame->setReceiverAddress(MacAddress::BROADCAST_ADDRESS);
     frame->setTransmitterAddress(this->getAddress());
     frame->setLoRaSF(LoRaSF);
@@ -223,12 +232,8 @@ void RESSIoTSatelliteMac::sendVCTS() {
     frame->setLoRaCR(LoRaCR);
     frame->setLoRaBW(inet::units::values::Hz(LoRaBW));
     frame->setLoRaCF(inet::units::values::Hz(LoRaCF));
-    frame->setChunkLength(B(par("headerLength").intValue()));
 
-    for (auto id : this->rtsNodeIds) {
-//        EV << id << endl;
-        frame->appendClearToSendIds(id);
-    }
+    frame->setChunkLength(B(par("headerLength").intValue()));
 
     auto reqTag = packet->addTagIfAbsent<MacAddressReq>();
     reqTag->setDestAddress(MacAddress::BROADCAST_ADDRESS);
@@ -247,10 +252,8 @@ void RESSIoTSatelliteMac::sendVCTS() {
 
     // State transition to start listening for nodes sending data packets
     this->state = LISTENING;
-    int drx = (this->rtsNodeIds.size()
-            * (par("propagationDelay").intValue() + par("propagationDelayGuard").intValue()))
-            + par("drxGuard").intValue();
-    scheduleAt(simTime() + drx, this->eventListenDataEnd);
+    int guardedDrx = (this->rtsNodeIds.size() * (par("propagationDelay").intValue() + par("propagationDelayGuard").intValue())) + par("drxGuard").intValue();
+    scheduleAt(simTime() + guardedDrx, this->eventListenDataEnd);
 
     // Empty out list of RTS node ids after they have all been added to the VCTS frame
     this->rtsNodeIds.clear();
@@ -262,8 +265,8 @@ void RESSIoTSatelliteMac::receiveRTS(cMessage *msg) {
 
     const auto &frame = check_and_cast<Packet *>(msg)->peekAtFront<RESSIoTFrame>();
 
-    auto nodeAddress = frame->getTransmitterAddress();
-    this->rtsNodeIds.push_back(nodeAddress);
+    int nodeId = frame->getSrcId();
+    this->rtsNodeIds.push_back(nodeId);
 }
 
 void RESSIoTSatelliteMac::receiveSignal(cComponent *source, simsignal_t signalID, intval_t value, cObject *details) {

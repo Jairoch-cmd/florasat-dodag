@@ -33,7 +33,6 @@ module RESSIoTNodeMac extends MacProtocolBase like IMacProtocol
     	int mtu = default(1500);
     	
     	int wrx = default(60);
-    	int wrxGuard = default(5);
     	
 	    int propagationDelay = default(2);
 	    int propagationDelayGuard = default(1);
