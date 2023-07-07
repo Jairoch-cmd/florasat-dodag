@@ -88,6 +88,9 @@ void RESSIoTNodeMac::initialize(int stage) {
 
         txQueue = check_and_cast<queueing::IPacketQueue *>(getSubmodule("queue"));
 
+        this->propDelayRTS = this->computePropagationDelay(900, 10);
+        this->propDelayData = this->computePropagationDelay(900, 10);
+
         this->state = LISTENING;
         scheduleAt(simTime(), this->eventListenBeacon);
     } else if (stage == INITSTAGE_LINK_LAYER) {
@@ -197,21 +200,30 @@ void RESSIoTNodeMac::reserve() {
     this->state = SLEEPING;
     scheduleAt(simTime(), this->eventSleep);
 
-//    TODO use a reverse exponential probability distribution, whose mean u is calculated by u = a x Tw
-//    int alpha = 0.12;
-//    int timeWindow = 0.062;
-//    int timeSlot = exponential(alpha * timeWindow);
-//    timeSlot = min(timeSlot, guardedWrx);
-//    timeSlot = guardedWrx - timeSlot;
     // Select time slot and wake up at time slot to send RTS
+
+    double maxBackOff = par("wrx").doubleValue();
+    // alpha : {0.4 -> 19, 0.5 -> 26, 0.55 -> 26, 0.6 -> 27, 0.65 -> 26, 0.7 -> 27, 0.75 -> 27, 0.8 -> 20}
+    double mediaExp = 0.6;
+    double iaTime = exponential(maxBackOff * mediaExp);
+    iaTime = min(iaTime, maxBackOff);
+    iaTime = maxBackOff - iaTime;
+    double fraction_RTS = 0.1;
+    double slotTime = (this->propDelayRTS * 1.5) * fraction_RTS;
+    // backOffTime
+    double timeSlot = slotTime * round(iaTime / slotTime);
+    EV << "time slot: " << timeSlot << endl;
+
     // The guarded time is defined by the Wrx period minus the time it takes for a node to send an RTS frame to the satellite
     // which would be the propagation delay plus the guard time to account for variable distances
-    int guardedWrx = par("wrx").intValue() - (par("propagationDelay").intValue() + par("propagationDelayGuard").intValue());
-    int timeSlot = uniform(0, guardedWrx);
+//    int guardedWrx = par("wrx").intValue() - (par("propagationDelay").intValue() + par("propagationDelayGuard").intValue());
+//    int timeSlot = uniform(0, guardedWrx);
+
     scheduleAt(simTime() + timeSlot, this->eventSleepRTSEnd);
 
+    EV << "slot time: " << slotTime << endl;
     // Wake up at end of Wrx time period
-    scheduleAt(simTime() + par("wrx"), this->eventSleepWrxEnd);
+    scheduleAt(simTime() + par("wrx") + 1, this->eventSleepWrxEnd);
 }
 
 void RESSIoTNodeMac::receiveBeacon(cMessage *msg) {
@@ -226,7 +238,7 @@ void RESSIoTNodeMac::receiveBeacon(cMessage *msg) {
     if (this->txQueue->isEmpty()) {
         this->state = SLEEPING;
         scheduleAt(simTime(), this->eventSleep);
-        scheduleAt(simTime() + par("wrx"), this->eventSleepWrxEnd);
+        scheduleAt(simTime() + par("wrx") + 1, this->eventSleepWrxEnd);
     } else {
         this->state = RESERVING;
         scheduleAt(simTime(), this->eventReserve);
@@ -256,23 +268,24 @@ void RESSIoTNodeMac::receiveVCTS(cMessage *msg) {
         }
     }
 
+    int guardedPropDelayData = this->propDelayData * 1.2;
     if (inFrame) {
         this->state = SLEEPING;
         scheduleAt(simTime(), this->eventSleep);
 
         // Wake up when its our turn to send data
-        int timeSlot = pos * (par("propagationDelay").intValue() + par("propagationDelayGuard").intValue());
+        double timeSlot = pos * guardedPropDelayData;
         scheduleAt(simTime() + timeSlot, this->eventSleepDataEnd);
 
         // Wake up at end of transmission phase
-        int drx = ctsCount * (par("propagationDelay").intValue() + par("propagationDelayGuard").intValue());
+        double drx = ctsCount * guardedPropDelayData;
         scheduleAt(simTime() + drx, this->eventSleepDrxEnd);
     } else {
         this->state = SLEEPING;
         scheduleAt(simTime(), this->eventSleep);
 
         // Wake up at end of transmission phase
-        int drx = ctsCount * (par("propagationDelay").intValue() + par("propagationDelayGuard").intValue());
+        double drx = ctsCount * guardedPropDelayData;
         scheduleAt(simTime() + drx, this->eventSleepDrxEnd);
     }
 
@@ -301,6 +314,7 @@ void RESSIoTNodeMac::sendRTS() {
 
     // Transmit packet
     rtsPacket->insertAtFront(frame);
+
     sendDown(rtsPacket);
 
     if (hasGUI())
@@ -353,6 +367,51 @@ Packet *RESSIoTNodeMac::encapsulate(Packet *msg) {
     msg->insertAtFront(frame);
 
     return msg;
+}
+
+double RESSIoTNodeMac::computePropagationDelay(double packetLenBits, int SF) {
+    double PL = packetLenBits / 8;       // Packect Length of PHYpayload [bytes]  //64;//uniform(24, 65);
+    int num_channelOrthogonal = SF - 7;  // Orthogonal channel representing SF
+
+    const int BW = 125e3;               // Bandwith of operation [Hz]
+    const double CR = 1;                // Coding Rate ( CodingRate = 4/5 )
+
+    const int n_preamble = 8;           // Programmed preamble length ( n_preamble = 8 symbols por default para EU y US en [3] )
+    const bool IH = 0;                  // IH = 1 when Implicit Header mode is enabled, and IH = 0( uplink[3,1], downlink[3] ) when Explicit Header mode is used [2].
+    const bool CRC = 1;                 // CRC indicates the presence of the payload, CRC = 1( uplink[3,1]) when ON and CRC = 0 ( downlink[3] ) when OFF.
+    const int SW = 8;                   // SW is the length of synchronization word ( SW = 8 bits por default para EU y US en [3,1] ).
+
+    bool DE = 0;                     // DE set to 1 indicates the use of the low data rate optimization, 0 when disabled
+    if( BW == 125e3 )                // Low Data Rate Optimization [5,6]
+    {
+       if( SF == 11 or SF == 12)
+       {
+          DE = 1;
+       }
+    }
+    else if( BW == 250e3 and SF == 12)
+    {
+       DE = 1;
+    }
+
+
+    // ******  Computed values [2] ******
+
+    double T_sym = pow(2,SF) / BW;    // Symbol time
+
+    double CodingRate = 4 /(CR + 4);  // Coding Rate
+
+    double N = 8*PL - 4*SF + 28 + 16*CRC - 20*IH;   // N = (-4*SF + 28 - 20*IH) + 8*PL + 16*CRC = NO_se_sabe + bits_PHYPayload + bits_PayloadCRC
+    double D = 4*(SF - 2*DE);
+    double value_cmp_1 = ceil( N/D )*(CR + 4);      // N/D -> Conversión de bits a símbolos porque se divide entre SF con DE = 0. // Multiplicar por (nCR + 4) -> Codificación de los symbolos del payload conformado por los bits_PHYPayload + bits_CRC
+    double value_cmp_2 = 0;
+    double numSymbols_Header_codedPHYPayload_codedPayloadCRC = 8 + max(value_cmp_1, value_cmp_2); // Number of symbols from coded payload plus 8 symbols from Header
+    double numSymbols_Preamble = (n_preamble + 4.25);                                             // El "n_preamble" para LoRa es el número de símbolos que representa el preambulo.
+
+    double T_Header_codedPHYPayload_codedPayloadCRC = numSymbols_Header_codedPHYPayload_codedPayloadCRC * T_sym;
+    double T_Preamble = numSymbols_Preamble * T_sym;                                              // Preamble duration
+
+    return T_Preamble + T_Header_codedPHYPayload_codedPayloadCRC;                                  // Time on air of frame LoRa for current transmission [seg]
 }
 
 MacAddress RESSIoTNodeMac::getAddress() {

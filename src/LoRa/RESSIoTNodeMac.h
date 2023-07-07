@@ -52,6 +52,9 @@ class RESSIoTNodeMac : public MacProtocolBase {
         MacAddress address;
         MacAddress satelliteAddr;
 
+        double propDelayRTS;
+        double propDelayData;
+
         IRadio *radio = nullptr;
         IRadio::TransmissionState transmissionState = IRadio::TRANSMISSION_STATE_UNDEFINED;
 
@@ -73,6 +76,7 @@ class RESSIoTNodeMac : public MacProtocolBase {
 
         virtual Packet *encapsulate(Packet *msg);
 
+        double computePropagationDelay(double packetLenBits, int SF);
 };
 
 } // namespace inet

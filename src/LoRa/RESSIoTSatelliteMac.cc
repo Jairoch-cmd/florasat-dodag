@@ -87,6 +87,9 @@ void RESSIoTSatelliteMac::initialize(int stage) {
             address.setAddress(addressString);
         }
 
+        this->propDelayData = this->computePropagationDelay(900, 10);
+        EV << propDelayData << endl;
+
         this->state = BROADCASTING;
         scheduleAt(simTime(), this->eventBroadcastBeacon);
     }
@@ -111,6 +114,8 @@ void RESSIoTSatelliteMac::configureNetworkInterface() {
 }
 
 void RESSIoTSatelliteMac::handleSelfMessage(cMessage *msg) {
+    EV << count << endl;
+
     EV << "Current state: " << this->state << endl;
 
     switch (this->state) {
@@ -141,6 +146,7 @@ void RESSIoTSatelliteMac::handleSelfMessage(cMessage *msg) {
                         if (hasGUI())
                             getParentModule()->getParentModule()->bubble("RECEIVED DATA FRAME");
 
+                        count++;
                         delete msg;
                         break;
                     }
@@ -202,7 +208,7 @@ void RESSIoTSatelliteMac::sendBeacon() {
 
     // State transition to start listening for nodes sending RTS packets
     this->state = LISTENING;
-    int guardedWrx = par("wrx").intValue() + par("wrxGuard").intValue();
+    double guardedWrx = par("wrx").doubleValue() + par("wrxGuard").doubleValue();
     scheduleAt(simTime() + guardedWrx, this->eventListenRTSEnd);
 }
 
@@ -252,7 +258,8 @@ void RESSIoTSatelliteMac::sendVCTS() {
 
     // State transition to start listening for nodes sending data packets
     this->state = LISTENING;
-    int guardedDrx = (this->rtsNodeIds.size() * (par("propagationDelay").intValue() + par("propagationDelayGuard").intValue())) + par("drxGuard").intValue();
+    int guardedPropDelayData = this->propDelayData * 1.2;
+    double guardedDrx = (this->rtsNodeIds.size() * guardedPropDelayData) + par("drxGuard").doubleValue();
     scheduleAt(simTime() + guardedDrx, this->eventListenDataEnd);
 
     // Empty out list of RTS node ids after they have all been added to the VCTS frame
@@ -276,6 +283,52 @@ void RESSIoTSatelliteMac::receiveSignal(cComponent *source, simsignal_t signalID
         transmissionState = newRadioTransmissionState;
     }
 }
+
+double RESSIoTSatelliteMac::computePropagationDelay(double packetLenBits, int SF) {
+    double PL = packetLenBits / 8;       // Packect Length of PHYpayload [bytes]  //64;//uniform(24, 65);
+    int num_channelOrthogonal = SF - 7;  // Orthogonal channel representing SF
+
+    const int BW = 125e3;               // Bandwith of operation [Hz]
+    const double CR = 1;                // Coding Rate ( CodingRate = 4/5 )
+
+    const int n_preamble = 8;           // Programmed preamble length ( n_preamble = 8 symbols por default para EU y US en [3] )
+    const bool IH = 0;                  // IH = 1 when Implicit Header mode is enabled, and IH = 0( uplink[3,1], downlink[3] ) when Explicit Header mode is used [2].
+    const bool CRC = 1;                 // CRC indicates the presence of the payload, CRC = 1( uplink[3,1]) when ON and CRC = 0 ( downlink[3] ) when OFF.
+    const int SW = 8;                   // SW is the length of synchronization word ( SW = 8 bits por default para EU y US en [3,1] ).
+
+    bool DE = 0;                     // DE set to 1 indicates the use of the low data rate optimization, 0 when disabled
+    if( BW == 125e3 )                // Low Data Rate Optimization [5,6]
+    {
+       if( SF == 11 or SF == 12)
+       {
+          DE = 1;
+       }
+    }
+    else if( BW == 250e3 and SF == 12)
+    {
+       DE = 1;
+    }
+
+
+    // ******  Computed values [2] ******
+
+    double T_sym = pow(2,SF) / BW;    // Symbol time
+
+    double CodingRate = 4 /(CR + 4);  // Coding Rate
+
+    double N = 8*PL - 4*SF + 28 + 16*CRC - 20*IH;   // N = (-4*SF + 28 - 20*IH) + 8*PL + 16*CRC = NO_se_sabe + bits_PHYPayload + bits_PayloadCRC
+    double D = 4*(SF - 2*DE);
+    double value_cmp_1 = ceil( N/D )*(CR + 4);      // N/D -> Conversión de bits a símbolos porque se divide entre SF con DE = 0. // Multiplicar por (nCR + 4) -> Codificación de los symbolos del payload conformado por los bits_PHYPayload + bits_CRC
+    double value_cmp_2 = 0;
+    double numSymbols_Header_codedPHYPayload_codedPayloadCRC = 8 + max(value_cmp_1, value_cmp_2); // Number of symbols from coded payload plus 8 symbols from Header
+    double numSymbols_Preamble = (n_preamble + 4.25);                                             // El "n_preamble" para LoRa es el número de símbolos que representa el preambulo.
+
+    double T_Header_codedPHYPayload_codedPayloadCRC = numSymbols_Header_codedPHYPayload_codedPayloadCRC * T_sym;
+    double T_Preamble = numSymbols_Preamble * T_sym;                                              // Preamble duration
+
+    return T_Preamble + T_Header_codedPHYPayload_codedPayloadCRC;                                  // Time on air of frame LoRa for current transmission [seg]
+}
+
 
 MacAddress RESSIoTSatelliteMac::getAddress() {
     return address;

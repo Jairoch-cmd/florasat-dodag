@@ -40,6 +40,8 @@ using namespace inet::physicallayer;
 class RESSIoTSatelliteMac: public MacProtocolBase {
     public:
 
+        int count = 0;
+
         virtual ~RESSIoTSatelliteMac();
         virtual void initialize(int stage) override;
         virtual void finish() override;
@@ -73,6 +75,8 @@ class RESSIoTSatelliteMac: public MacProtocolBase {
         int outGate = -1;
         MacAddress address;
 
+        double propDelayData;
+
         int LoRaSF;
         int LoRaCR = -1;
         double LoRaTP;
@@ -89,6 +93,8 @@ class RESSIoTSatelliteMac: public MacProtocolBase {
         void sendBeacon();
         void sendVCTS();
         void receiveRTS(cMessage *msg);
+
+        double computePropagationDelay(double packetLenBits, int SF);
 };
 
 }
