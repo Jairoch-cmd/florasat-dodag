@@ -87,7 +87,7 @@ void RESSIoTSatelliteMac::initialize(int stage) {
             address.setAddress(addressString);
         }
 
-        this->propDelayData = this->computePropagationDelay(900, 10);
+        this->propDelayData = this->computePropagationDelay(par("dataPacketLengthBits"), par("LoRaSF"));
 
         this->state = BROADCASTING;
         scheduleAt(simTime(), this->eventBroadcastBeacon);
@@ -107,30 +107,6 @@ void RESSIoTSatelliteMac::finish() {
     }
 
     recordScalar("avgDataPacketsPerRound", (double) numDataPacketsReceived / numBeaconPacketsSent);
-
-    // Compute Jain's Fairness Index
-    double n = 10;
-    double individualNodeSum = 0;
-    for (auto const& entry : this->numDataPacketsReceivedByNodeId) {
-        individualNodeSum += pow(entry.second, 2);
-    }
-    double denominator = n * individualNodeSum;
-    double numerator = pow(numDataPacketsReceived, 2);
-
-    double jfi = numerator / denominator;
-    recordScalar("jainsFairnessIndex", jfi);
-
-    // Compute throughput b/s (bits per second)
-    double deltaTimeSeconds = simTime().dbl();
-    double bitsPerDataPacket = 63.0;
-    double throughputBitsPerSeconds = (numDataPacketsReceived * bitsPerDataPacket) / deltaTimeSeconds;
-    recordScalar("throughputBitsPerSeconds", throughputBitsPerSeconds);
-
-    // Compute throughput kb/hr (kilobits per hour)
-    double deltaTimeHours = simTime().dbl() / 60.0 / 60.0;
-    double kilobitsPerDataPacket = 63.0 / 1000.0;
-    double throughputKilobitsPerHour = (numDataPacketsReceived * kilobitsPerDataPacket) / deltaTimeHours;
-    recordScalar("throughputKilobitsPerHour", throughputKilobitsPerHour);
 }
 
 void RESSIoTSatelliteMac::configureNetworkInterface() {
@@ -321,8 +297,8 @@ void RESSIoTSatelliteMac::receiveSignal(cComponent *source, simsignal_t signalID
     }
 }
 
-double RESSIoTSatelliteMac::computePropagationDelay(double packetLenBits, int SF) {
-    double PL = packetLenBits / 8;       // Packect Length of PHYpayload [bytes]  //64;//uniform(24, 65);
+double RESSIoTSatelliteMac::computePropagationDelay(int packetLenBits, int SF) {
+    double PL = (double) packetLenBits / 8;       // Packect Length of PHYpayload [bytes]  //64;//uniform(24, 65);
     int num_channelOrthogonal = SF - 7;  // Orthogonal channel representing SF
 
     const int BW = 125e3;               // Bandwith of operation [Hz]

@@ -76,7 +76,7 @@ class RESSIoTNodeMac : public MacProtocolBase {
 
         virtual Packet *encapsulate(Packet *msg);
 
-        double computePropagationDelay(double packetLenBits, int SF);
+        double computePropagationDelay(int packetLenBits, int SF);
 
     private:
 

@@ -93,7 +93,7 @@ class RESSIoTSatelliteMac: public MacProtocolBase {
         void sendVCTS();
         void receiveRTS(cMessage *msg);
 
-        double computePropagationDelay(double packetLenBits, int SF);
+        double computePropagationDelay(int packetLenBits, int SF);
 
     private:
 

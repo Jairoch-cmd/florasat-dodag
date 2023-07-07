@@ -88,8 +88,8 @@ void RESSIoTNodeMac::initialize(int stage) {
 
         txQueue = check_and_cast<queueing::IPacketQueue *>(getSubmodule("queue"));
 
-        this->propDelayRTS = this->computePropagationDelay(900, 10);
-        this->propDelayData = this->computePropagationDelay(900, 10);
+        this->propDelayRTS = this->computePropagationDelay(par("rtsPacketLengthBits"), par("spreadFactorLoRa"));
+        this->propDelayData = this->computePropagationDelay(par("dataPacketLengthBits"), par("spreadFactorLoRa"));
 
         this->state = LISTENING;
         scheduleAt(simTime(), this->eventListenBeacon);
@@ -368,8 +368,8 @@ Packet *RESSIoTNodeMac::encapsulate(Packet *msg) {
     return msg;
 }
 
-double RESSIoTNodeMac::computePropagationDelay(double packetLenBits, int SF) {
-    double PL = packetLenBits / 8;
+double RESSIoTNodeMac::computePropagationDelay(int packetLenBits, int SF) {
+    double PL = (double) packetLenBits / 8;
     int num_channelOrthogonal = SF - 7;
 
     const int BW = 125e3;
