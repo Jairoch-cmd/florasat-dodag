@@ -88,7 +88,6 @@ void RESSIoTSatelliteMac::initialize(int stage) {
         }
 
         this->propDelayData = this->computePropagationDelay(900, 10);
-        EV << propDelayData << endl;
 
         this->state = BROADCASTING;
         scheduleAt(simTime(), this->eventBroadcastBeacon);
@@ -98,7 +97,13 @@ void RESSIoTSatelliteMac::initialize(int stage) {
     }
 }
 
-void RESSIoTSatelliteMac::finish() {}
+void RESSIoTSatelliteMac::finish() {
+    recordScalar("numDataPacketsReceived", numDataPacketsReceived);
+    for (auto const& entry : this->numDataPacketsReceivedByNodeId) {
+        string label = std::string("numDataPacketsReceivedByNodeId[") + std::to_string(entry.first) + std::string("]");
+        recordScalar(label.c_str(), entry.second);
+    }
+}
 
 void RESSIoTSatelliteMac::configureNetworkInterface() {
     MacAddress address = parseMacAddressParameter(par("address"));
@@ -114,8 +119,6 @@ void RESSIoTSatelliteMac::configureNetworkInterface() {
 }
 
 void RESSIoTSatelliteMac::handleSelfMessage(cMessage *msg) {
-    EV << count << endl;
-
     EV << "Current state: " << this->state << endl;
 
     switch (this->state) {
@@ -146,7 +149,9 @@ void RESSIoTSatelliteMac::handleSelfMessage(cMessage *msg) {
                         if (hasGUI())
                             getParentModule()->getParentModule()->bubble("RECEIVED DATA FRAME");
 
-                        count++;
+                        this->numDataPacketsReceived++;
+                        this->numDataPacketsReceivedByNodeId[frame->getSrcId()]++;
+
                         delete msg;
                         break;
                     }
@@ -274,6 +279,8 @@ void RESSIoTSatelliteMac::receiveRTS(cMessage *msg) {
 
     int nodeId = frame->getSrcId();
     this->rtsNodeIds.push_back(nodeId);
+
+    delete msg;
 }
 
 void RESSIoTSatelliteMac::receiveSignal(cComponent *source, simsignal_t signalID, intval_t value, cObject *details) {

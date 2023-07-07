@@ -202,8 +202,7 @@ void RESSIoTNodeMac::reserve() {
 
     // Select time slot and wake up at time slot to send RTS
 
-    double maxBackOff = par("wrx").doubleValue();
-    // alpha : {0.4 -> 19, 0.5 -> 26, 0.55 -> 26, 0.6 -> 27, 0.65 -> 26, 0.7 -> 27, 0.75 -> 27, 0.8 -> 20}
+    double maxBackOff = par("wrx").doubleValue() - (this->propDelayRTS * 1.5);
     double mediaExp = 0.6;
     double iaTime = exponential(maxBackOff * mediaExp);
     iaTime = min(iaTime, maxBackOff);
@@ -223,7 +222,7 @@ void RESSIoTNodeMac::reserve() {
 
     EV << "slot time: " << slotTime << endl;
     // Wake up at end of Wrx time period
-    scheduleAt(simTime() + par("wrx") + 1, this->eventSleepWrxEnd);
+    scheduleAt(simTime() + par("wrx"), this->eventSleepWrxEnd);
 }
 
 void RESSIoTNodeMac::receiveBeacon(cMessage *msg) {
@@ -238,7 +237,7 @@ void RESSIoTNodeMac::receiveBeacon(cMessage *msg) {
     if (this->txQueue->isEmpty()) {
         this->state = SLEEPING;
         scheduleAt(simTime(), this->eventSleep);
-        scheduleAt(simTime() + par("wrx") + 1, this->eventSleepWrxEnd);
+        scheduleAt(simTime() + par("wrx"), this->eventSleepWrxEnd);
     } else {
         this->state = RESERVING;
         scheduleAt(simTime(), this->eventReserve);
@@ -324,18 +323,20 @@ void RESSIoTNodeMac::sendRTS() {
 void RESSIoTNodeMac::sendData() {
     this->radio->setRadioMode(IRadio::RADIO_MODE_TRANSMITTER);
 
-    currentTxFrame = nullptr;
     this->popTxQueue();
 
     // Update frame to use current satellite MAC address
-    auto frame = currentTxFrame->removeAtFront<RESSIoTFrame>();
-    frame->setReceiverAddress(this->satelliteAddr);
-    currentTxFrame->insertAtFront(frame);
+    auto frameCopy = currentTxFrame->dup();
+    auto framePart = frameCopy->removeAtFront<RESSIoTFrame>();
+    framePart->setReceiverAddress(this->satelliteAddr);
+    frameCopy->insertAtFront(framePart);
 
-    sendDown(currentTxFrame);
+    sendDown(frameCopy);
 
     if (hasGUI())
         getParentModule()->getParentModule()->bubble("SENT DATA FRAME");
+
+    this->deleteCurrentTxFrame();
 }
 
 void RESSIoTNodeMac::receiveSignal(cComponent *source, simsignal_t signalID, intval_t value, cObject *details)

@@ -44,7 +44,7 @@ module RESSIoTSatelliteMac extends MacProtocolBase like IMacProtocol
         int LoRaCR = default(1);
         
         double wrx = default(10);
-        double wrxGuard = default(1.5); // Allows time for nodes to switch their radios to receiving before VCTS frame is broadcast
+        double wrxGuard = default(0.5); // Allows time for nodes to switch their radios to receiving before VCTS frame is broadcast
         
 	    double drxGuard = default(0.5); // Allows time for nodes to switch their radios to receiving before Beacon frame is broadcast
             

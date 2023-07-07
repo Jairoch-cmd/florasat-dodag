@@ -26,6 +26,7 @@
 #include "LoRaMacControlInfo_m.h"
 #include "RESSIoTFrame_m.h"
 
+#include <unordered_map>
 #include <vector>
 
 #if INET_VERSION < 0x0403 || ( INET_VERSION == 0x0403 && INET_PATCH_LEVEL == 0x00 )
@@ -39,8 +40,6 @@ using namespace inet::physicallayer;
 
 class RESSIoTSatelliteMac: public MacProtocolBase {
     public:
-
-        int count = 0;
 
         virtual ~RESSIoTSatelliteMac();
         virtual void initialize(int stage) override;
@@ -95,6 +94,12 @@ class RESSIoTSatelliteMac: public MacProtocolBase {
         void receiveRTS(cMessage *msg);
 
         double computePropagationDelay(double packetLenBits, int SF);
+
+    private:
+
+        // Statistics
+        long numDataPacketsReceived = 0;
+        std::unordered_map<int, long> numDataPacketsReceivedByNodeId;
 };
 
 }
