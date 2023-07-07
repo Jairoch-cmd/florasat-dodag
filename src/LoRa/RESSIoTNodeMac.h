@@ -77,6 +77,11 @@ class RESSIoTNodeMac : public MacProtocolBase {
         virtual Packet *encapsulate(Packet *msg);
 
         double computePropagationDelay(double packetLenBits, int SF);
+
+    private:
+
+        // Statistics
+        long numRTSPacketsSent = 0;
 };
 
 } // namespace inet

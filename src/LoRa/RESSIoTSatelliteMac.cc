@@ -98,11 +98,39 @@ void RESSIoTSatelliteMac::initialize(int stage) {
 }
 
 void RESSIoTSatelliteMac::finish() {
+    recordScalar("numBeaconPacketsSent", numBeaconPacketsSent);
+    recordScalar("numVCTSPacketsSent", numVCTSPacketsSent);
     recordScalar("numDataPacketsReceived", numDataPacketsReceived);
     for (auto const& entry : this->numDataPacketsReceivedByNodeId) {
         string label = std::string("numDataPacketsReceivedByNodeId[") + std::to_string(entry.first) + std::string("]");
         recordScalar(label.c_str(), entry.second);
     }
+
+    recordScalar("avgDataPacketsPerRound", (double) numDataPacketsReceived / numBeaconPacketsSent);
+
+    // Compute Jain's Fairness Index
+    double n = 10;
+    double individualNodeSum = 0;
+    for (auto const& entry : this->numDataPacketsReceivedByNodeId) {
+        individualNodeSum += pow(entry.second, 2);
+    }
+    double denominator = n * individualNodeSum;
+    double numerator = pow(numDataPacketsReceived, 2);
+
+    double jfi = numerator / denominator;
+    recordScalar("jainsFairnessIndex", jfi);
+
+    // Compute throughput b/s (bits per second)
+    double deltaTimeSeconds = simTime().dbl();
+    double bitsPerDataPacket = 63.0;
+    double throughputBitsPerSeconds = (numDataPacketsReceived * bitsPerDataPacket) / deltaTimeSeconds;
+    recordScalar("throughputBitsPerSeconds", throughputBitsPerSeconds);
+
+    // Compute throughput kb/hr (kilobits per hour)
+    double deltaTimeHours = simTime().dbl() / 60.0 / 60.0;
+    double kilobitsPerDataPacket = 63.0 / 1000.0;
+    double throughputKilobitsPerHour = (numDataPacketsReceived * kilobitsPerDataPacket) / deltaTimeHours;
+    recordScalar("throughputKilobitsPerHour", throughputKilobitsPerHour);
 }
 
 void RESSIoTSatelliteMac::configureNetworkInterface() {
@@ -208,6 +236,7 @@ void RESSIoTSatelliteMac::sendBeacon() {
     // Broadcast beacon packet to nodes
     sendDown(packet);
 
+    this->numBeaconPacketsSent++;
     if (hasGUI())
         getParentModule()->getParentModule()->bubble("SENT BEACON");
 
@@ -258,6 +287,7 @@ void RESSIoTSatelliteMac::sendVCTS() {
     // Broadcast VCTS packet to nodes
     sendDown(packet);
 
+    this->numVCTSPacketsSent++;
     if (hasGUI())
         getParentModule()->getParentModule()->bubble("SENT VCTS FRAME");
 

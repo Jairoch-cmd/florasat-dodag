@@ -98,6 +98,8 @@ class RESSIoTSatelliteMac: public MacProtocolBase {
     private:
 
         // Statistics
+        long numBeaconPacketsSent = 0;
+        long numVCTSPacketsSent = 0;
         long numDataPacketsReceived = 0;
         std::unordered_map<int, long> numDataPacketsReceivedByNodeId;
 };
