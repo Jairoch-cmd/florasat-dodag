@@ -24,6 +24,7 @@
 #include "inet/linklayer/common/MacAddressTag_m.h"
 #include "inet/common/ModuleAccess.h"
 //#include "inet/transportlayer/contract/udp/UdpSocket.h"
+#include "LoRaMacBase.h"
 
 #include "LoRaMacControlInfo_m.h"
 #include "LoRaMacFrame_m.h"
@@ -37,7 +38,7 @@ namespace flora {
 using namespace inet;
 using namespace inet::physicallayer;
 
-class LoRaGWMac: public MacProtocolBase {
+class LoRaGWMac: public LoRaMacBase {
 public:
 
     virtual void initialize(int stage) override;

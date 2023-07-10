@@ -78,7 +78,7 @@ void LoRaGWRadio::handleTransmissionTimer(cMessage *message)
 
 void LoRaGWRadio::handleUpperPacket(Packet *packet)
 {
-    const auto &frame = packet->peekAtFront<RESSIoTFrame>();
+    const auto &frame = packet->peekAtFront<LoRaMacFrameBase>();
     //if(frame->getPktType()==ACK){
     emit(packetReceivedFromUpperSignal, packet);
 

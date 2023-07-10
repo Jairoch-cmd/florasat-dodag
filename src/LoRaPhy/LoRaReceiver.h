@@ -30,9 +30,10 @@
 #include "LoRaBandListening.h"
 #include "LoRa/LoRaRadio.h"
 #include "LoRaApp/SimpleLoRaApp.h"
-//#include "LoRa/LoRaMac.h"
-#include "LoRa/RESSIoTNodeMac.h"
-#include "LoRa/RESSIoTSatelliteMac.h"
+//#include "LoRa/RESSIoTNodeMac.h"
+//#include "LoRa/RESSIoTSatelliteMac.h"
+#include "LoRa/LoRaMacBase.h"
+#include "LoRa/LoRaMacFrameBase_m.h"
 
 #include "LoRaRadioControlInfo_m.h"
 

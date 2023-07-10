@@ -21,6 +21,7 @@ import inet.common.INETDefs;
 import inet.common.Units;
 import inet.linklayer.common.MacAddress;
 import inet.common.packet.chunk.Chunk;
+import LoRaMacFrameBase;
 
 cplusplus {{
 using namespace inet;
@@ -36,19 +37,10 @@ enum MacFrameType
     DOWNLINK = 4;
 }
 
-class LoRaMacFrame extends inet::FieldsChunk {
-    inet::MacAddress transmitterAddress;
-    inet::MacAddress receiverAddress;
-
+class LoRaMacFrame extends LoRaMacFrameBase {
     int pktType @enum(MacFrameType);
 
     int sequenceNumber;
-    double LoRaTP;
-    inet::Hz LoRaCF;
-    int LoRaSF;
-    inet::Hz LoRaBW;
-    int LoRaCR;
-    bool LoRaUseHeader;
     double RSSI;
     double SNIR;
     

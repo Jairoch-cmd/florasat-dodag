@@ -17,6 +17,7 @@ import inet.common.INETDefs;
 import inet.common.Units;
 import inet.common.packet.chunk.Chunk;
 import inet.linklayer.common.MacAddress;
+import LoRaMacFrameBase;
 
 namespace flora;
 
@@ -24,22 +25,12 @@ cplusplus {{
 	using namespace inet;
 }}
 
-class RESSIoTFrame extends inet::FieldsChunk {   
+class RESSIoTFrame extends LoRaMacFrameBase {
 	int srcId;
 	int pktKind @enum(FrameType);
 	
 	int ctsCount;
 	int clearToSendIds[10];
-	
-	// Required for LoRa physical layer
-	inet::MacAddress transmitterAddress;
-    inet::MacAddress receiverAddress;
-	double LoRaTP;
-    inet::Hz LoRaCF;
-    int LoRaSF;
-    inet::Hz LoRaBW;
-    int LoRaCR;
-    bool LoRaUseHeader;
 }
 
 enum FrameType {

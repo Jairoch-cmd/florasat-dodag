@@ -261,7 +261,6 @@ void LoRaGWMac::handleUpperMessage(cMessage *msg)
 
 void LoRaGWMac::handleLowerMessage(cMessage *msg)
 {
-    EV << "this not good" << endl;
     auto pkt = check_and_cast<Packet *>(msg);
     auto header = pkt->popAtFront<LoRaPhyPreamble>();
     const auto &frame = pkt->peekAtFront<LoRaMacFrame>();

@@ -26,6 +26,7 @@
 #include "LoRaMacControlInfo_m.h"
 #include "RESSIoTFrame_m.h"
 
+#include "LoRaMacBase.h"
 #include <unordered_map>
 #include <vector>
 
@@ -38,7 +39,7 @@ namespace flora {
 using namespace inet;
 using namespace inet::physicallayer;
 
-class RESSIoTSatelliteMac: public MacProtocolBase {
+class RESSIoTSatelliteMac: public LoRaMacBase {
     public:
 
         virtual ~RESSIoTSatelliteMac();
@@ -50,7 +51,7 @@ class RESSIoTSatelliteMac: public MacProtocolBase {
         virtual void handleLowerMessage(cMessage *msg) override;
         virtual void handleSelfMessage(cMessage *message) override;
 
-        virtual MacAddress getAddress();
+        MacAddress getAddress();
 
     protected:
 

@@ -10,7 +10,7 @@
 #include "LoRaMacFrame_m.h"
 #include "inet/common/Protocol.h"
 #include <list>
-
+#include "LoRaMacBase.h"
 #include "LoRaRadio.h"
 
 namespace flora {
@@ -19,7 +19,7 @@ namespace flora {
  * Based on CSMA class
  */
 
-class LoRaMac : public MacProtocolBase
+class LoRaMac : public LoRaMacBase
 {
   private:
     // Signal

@@ -3,24 +3,24 @@
 
 #include "inet/physicallayer/wireless/common/contract/packetlevel/IRadio.h"
 #include "inet/linklayer/contract/IMacProtocol.h"
-#include "inet/linklayer/base/MacProtocolBase.h"
+//#include "inet/linklayer/base/MacProtocolBase.h"
 #include "inet/common/FSMA.h"
 #include "inet/queueing/contract/IPacketQueue.h"
 #include "LoRaMacControlInfo_m.h"
 #include "RESSIoTFrame_m.h"
 #include "inet/common/Protocol.h"
 #include <list>
-#include "LoRaMacFrame_m.h"
 
+#include "LoRaMacBase.h"
 #include "LoRaRadio.h"
 
 namespace flora {
 
-class RESSIoTNodeMac : public MacProtocolBase {
+class RESSIoTNodeMac : public LoRaMacBase {
     public:
         virtual ~RESSIoTNodeMac();
 
-        virtual MacAddress getAddress();
+        MacAddress getAddress();
 
     protected:
         // FSM Events
