@@ -204,14 +204,15 @@ void RESSIoTNodeMac::reserve() {
 
     // Select time slot and schedule wake up to send RTS packet based on an inverse exponential distribution
     // then cap value to a maximum and finally clamp the time to the nearest slot
-    double maxBackOff = par("wrx").doubleValue() - (this->propDelayRTS * 1.5);
-    double mediaExp = 0.6;
+    double maxBackOff = par("wrx").doubleValue();
+    double mediaExp = 0.2;
     double iaTime = exponential(maxBackOff * mediaExp);
     iaTime = min(iaTime, maxBackOff);
     iaTime = maxBackOff - iaTime;
-    double fraction_RTS = 0.1;
+    double fraction_RTS = 1;
     double slotTime = (this->propDelayRTS * 1.5) * fraction_RTS;
     double timeSlot = slotTime * round(iaTime / slotTime); // backOffTime
+    timeSlot = min(timeSlot, par("wrx").doubleValue() - (this->propDelayRTS * 1.5));
     scheduleAt(simTime() + timeSlot, this->eventSleepRTSEnd);
 
     // Wake up at end of Wrx time period to start listening for VCTS frame
