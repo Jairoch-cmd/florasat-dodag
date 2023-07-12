@@ -63,6 +63,7 @@ public:
     long LoRaGWRadioReceptionFinishedCorrect_counter;
     simsignal_t LoRaGWRadioReceptionStarted;
     simsignal_t LoRaGWRadioReceptionFinishedCorrect;
+    simsignal_t LoRaGWRadioReceptionFinishedIgnoring;
 };
 
 }

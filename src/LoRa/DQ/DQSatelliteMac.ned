@@ -1,0 +1,58 @@
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Lesser General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+// 
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU Lesser General Public License for more details.
+// 
+// You should have received a copy of the GNU Lesser General Public License
+// along with this program.  If not, see http://www.gnu.org/licenses/.
+// 
+
+package flora.LoRa.DQ;
+
+import inet.linklayer.base.MacProtocolBase;
+import inet.linklayer.contract.IMacProtocol;
+
+
+module DQSatelliteMac extends MacProtocolBase like IMacProtocol
+{
+    parameters:
+        @class(DQSatelliteMac);
+        
+        // Protocol specific
+        int numContentionSlots = default(3);
+        
+	    int lengthARSBits = default(1500);
+        double arsPropDelayGuard = default(0.25);
+        
+    	// LoRa parameters
+        int LoRaSF = default(10);
+        double LoRaTP = default(25);
+        double LoRaCF= default(868000000);
+        double LoRaBW = default(125000);
+        int LoRaCR = default(1);
+        	    
+        // Setup
+        string radioModule = default("^.radio"); // The path to the Radio module  //FIXME remove default value
+        string address @mutable = default("auto"); 
+        string queueModule = default(""); // name of optional external queue module
+        int maxQueueSize = default(-1); // maximum queue length in frames; only used if queueModule==""
+        int headerLength @unit(B) = default(8B);
+        int mtu = default(1500);
+        int satIndex = default(0);
+            
+    gates:
+        input upperMgmtIn;
+        output upperMgmtOut;
+        inout left;
+        inout right;
+        inout up;
+        inout down;
+    
+    connections allowunconnected:
+}
