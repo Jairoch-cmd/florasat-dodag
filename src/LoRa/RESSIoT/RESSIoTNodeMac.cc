@@ -15,6 +15,8 @@
 // along with this program; if not, see <http://www.gnu.org/licenses/>.
 //
 
+#include "RESSIoTNodeMac.h"
+
 #include <iostream>
 #include <cstring>
 #include <fstream>
@@ -27,6 +29,7 @@
 #include <stdint.h>
 #include <inttypes.h>
 #include <cmath>
+
 #include "inet/common/ModuleAccess.h"
 #include "inet/linklayer/common/Ieee802Ctrl.h"
 #include "inet/linklayer/common/UserPriority.h"
@@ -42,13 +45,8 @@
 #include "inet/applications/base/ApplicationPacket_m.h"
 #include "inet/networklayer/common/L3Tools.h"
 #include "inet/networklayer/ipv4/Ipv4Header_m.h"
+#include "LoRa/LoRaTagInfo_m.h"
 
-#include "RESSIoTNodeMac.h"
-#include "LoRaTagInfo_m.h"
-#include "LoRaMacFrame_m.h"
-
-
-using namespace std;
 
 namespace flora {
 
@@ -207,12 +205,12 @@ void RESSIoTNodeMac::reserve() {
     double maxBackOff = par("wrx").doubleValue();
     double mediaExp = 0.2;
     double iaTime = exponential(maxBackOff * mediaExp);
-    iaTime = min(iaTime, maxBackOff);
+    iaTime = std::min(iaTime, maxBackOff);
     iaTime = maxBackOff - iaTime;
     double fraction_RTS = 1;
     double slotTime = (this->propDelayRTS * 1.5) * fraction_RTS;
     double timeSlot = slotTime * round(iaTime / slotTime); // backOffTime
-    timeSlot = min(timeSlot, par("wrx").doubleValue() - (this->propDelayRTS * 1.5));
+    timeSlot = std::min(timeSlot, par("wrx").doubleValue() - (this->propDelayRTS * 1.5));
     scheduleAt(simTime() + timeSlot, this->eventSleepRTSEnd);
 
     // Wake up at end of Wrx time period to start listening for VCTS frame
@@ -403,7 +401,7 @@ double RESSIoTNodeMac::computePropagationDelay(int packetLenBits, int SF) {
     double D = 4*(SF - 2*DE);
     double value_cmp_1 = ceil( N/D )*(CR + 4);
     double value_cmp_2 = 0;
-    double numSymbols_Header_codedPHYPayload_codedPayloadCRC = 8 + max(value_cmp_1, value_cmp_2);
+    double numSymbols_Header_codedPHYPayload_codedPayloadCRC = 8 + std::max(value_cmp_1, value_cmp_2);
     double numSymbols_Preamble = (n_preamble + 4.25);
 
     double T_Header_codedPHYPayload_codedPayloadCRC = numSymbols_Header_codedPHYPayload_codedPayloadCRC * T_sym;

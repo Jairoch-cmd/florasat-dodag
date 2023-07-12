@@ -3,16 +3,12 @@
 
 #include "inet/physicallayer/wireless/common/contract/packetlevel/IRadio.h"
 #include "inet/linklayer/contract/IMacProtocol.h"
-//#include "inet/linklayer/base/MacProtocolBase.h"
 #include "inet/common/FSMA.h"
 #include "inet/queueing/contract/IPacketQueue.h"
-#include "LoRaMacControlInfo_m.h"
-#include "RESSIoTFrame_m.h"
 #include "inet/common/Protocol.h"
-#include <list>
-
-#include "LoRaMacBase.h"
-#include "LoRaRadio.h"
+#include "RESSIoTFrame_m.h"
+#include "LoRa/LoRaMacBase.h"
+#include "LoRa/LoRaRadio.h"
 
 namespace flora {
 
@@ -84,6 +80,6 @@ class RESSIoTNodeMac : public LoRaMacBase {
         long numRTSPacketsSent = 0;
 };
 
-} // namespace inet
+} // namespace flora
 
 #endif // ifndef __RESSIOTNODEMAC_H

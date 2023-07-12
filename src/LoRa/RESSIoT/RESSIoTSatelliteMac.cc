@@ -25,15 +25,12 @@
 #include <stdint.h>
 #include <inttypes.h>
 
-#include "LoRaGWRadio.h"
-#include "LoRaPhy/LoRaPhyPreamble_m.h"
-#include "LoRaApp/SimpleLoRaApp.h"
-
 #include "inet/common/ModuleAccess.h"
 #include "inet/common/ProtocolTag_m.h"
 #include "inet/physicallayer/wireless/common/contract/packetlevel/IRadio.h"
+#include "LoRaPhy/LoRaPhyPreamble_m.h"
+#include "LoRaApp/SimpleLoRaApp.h"
 
-using namespace std;
 
 namespace flora {
 
@@ -54,22 +51,10 @@ void RESSIoTSatelliteMac::initialize(int stage) {
     if (stage == INITSTAGE_LOCAL) {
         outGate = findGate("upperMgmtOut");
 
-        // subscribe for the information of the carrier sense
         cModule *radioModule = getModuleFromPar<cModule>(par("radioModule"), this);
-        radioModule->subscribe(IRadio::transmissionStateChangedSignal, this);
+        radio = check_and_cast<inet::physicallayer::IRadio *>(radioModule);
 
-        // subscribe at LoRaGWNIC module level, which contains this module and radio
-        // module, the latter is where the signal origins within receiver submodule
-        getParentModule()->subscribe("belowSensitivityReception", this);
-
-        // subscribe at system module level, all signal received, i.e. all gateways
-        // (precisely, all LoRaGWRadio modules, source of the signal)
-        getSimulation()->getSystemModule()->subscribe("LoRaGWRadioReceptionStarted", this);
-        getSimulation()->getSystemModule()->subscribe("LoRaGWRadioReceptionFinishedCorrect", this);
-
-        radio = check_and_cast<IRadio *>(radioModule);
-
-        // lora parameters for beacon
+        // LoRa parameters for beacon
         LoRaSF = par("LoRaSF");
         LoRaTP = par("LoRaTP");
         LoRaCF = par("LoRaCF");
@@ -93,7 +78,7 @@ void RESSIoTSatelliteMac::initialize(int stage) {
         scheduleAt(simTime(), this->eventBroadcastBeacon);
     }
     else if (stage == INITSTAGE_LINK_LAYER) {
-        radio->setRadioMode(IRadio::RADIO_MODE_TRANSCEIVER);
+        radio->setRadioMode(inet::physicallayer::IRadio::RADIO_MODE_TRANSCEIVER);
     }
 }
 
@@ -102,7 +87,7 @@ void RESSIoTSatelliteMac::finish() {
     recordScalar("numVCTSPacketsSent", numVCTSPacketsSent);
     recordScalar("numDataPacketsReceived", numDataPacketsReceived);
     for (auto const& entry : this->numDataPacketsReceivedByNodeId) {
-        string label = std::string("numDataPacketsReceivedByNodeId[") + std::to_string(entry.first) + std::string("]");
+        std::string label = std::string("numDataPacketsReceivedByNodeId[") + std::to_string(entry.first) + std::string("]");
         recordScalar(label.c_str(), entry.second);
     }
 
@@ -291,10 +276,6 @@ void RESSIoTSatelliteMac::receiveRTS(cMessage *msg) {
 
 void RESSIoTSatelliteMac::receiveSignal(cComponent *source, simsignal_t signalID, intval_t value, cObject *details) {
     Enter_Method_Silent();
-    if (signalID == IRadio::transmissionStateChangedSignal) {
-        IRadio::TransmissionState newRadioTransmissionState = (IRadio::TransmissionState)value;
-        transmissionState = newRadioTransmissionState;
-    }
 }
 
 double RESSIoTSatelliteMac::computePropagationDelay(int packetLenBits, int SF) {
@@ -333,7 +314,7 @@ double RESSIoTSatelliteMac::computePropagationDelay(int packetLenBits, int SF) {
     double D = 4*(SF - 2*DE);
     double value_cmp_1 = ceil( N/D )*(CR + 4);      // N/D -> Conversión de bits a símbolos porque se divide entre SF con DE = 0. // Multiplicar por (nCR + 4) -> Codificación de los symbolos del payload conformado por los bits_PHYPayload + bits_CRC
     double value_cmp_2 = 0;
-    double numSymbols_Header_codedPHYPayload_codedPayloadCRC = 8 + max(value_cmp_1, value_cmp_2); // Number of symbols from coded payload plus 8 symbols from Header
+    double numSymbols_Header_codedPHYPayload_codedPayloadCRC = 8 + std::max(value_cmp_1, value_cmp_2); // Number of symbols from coded payload plus 8 symbols from Header
     double numSymbols_Preamble = (n_preamble + 4.25);                                             // El "n_preamble" para LoRa es el número de símbolos que representa el preambulo.
 
     double T_Header_codedPHYPayload_codedPayloadCRC = numSymbols_Header_codedPHYPayload_codedPayloadCRC * T_sym;

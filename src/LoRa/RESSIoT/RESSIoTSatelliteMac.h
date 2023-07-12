@@ -16,6 +16,9 @@
 #ifndef LORA_RESSIOTSATELLITEMAC_H_
 #define LORA_RESSIOTSATELLITEMAC_H_
 
+#include <unordered_map>
+#include <vector>
+
 #include "inet/common/INETDefs.h"
 #include "inet/physicallayer/wireless/common/contract/packetlevel/IRadio.h"
 #include "inet/linklayer/contract/IMacProtocol.h"
@@ -23,21 +26,10 @@
 #include "inet/linklayer/common/InterfaceTag_m.h"
 #include "inet/linklayer/common/MacAddressTag_m.h"
 #include "inet/common/ModuleAccess.h"
-#include "LoRaMacControlInfo_m.h"
 #include "RESSIoTFrame_m.h"
-
-#include "LoRaMacBase.h"
-#include <unordered_map>
-#include <vector>
-
-#if INET_VERSION < 0x0403 || ( INET_VERSION == 0x0403 && INET_PATCH_LEVEL == 0x00 )
-#  error At least INET 4.3.1 is required. Please update your INET dependency and fully rebuild the project.
-#endif
+#include "LoRa/LoRaMacBase.h"
 
 namespace flora {
-
-using namespace inet;
-using namespace inet::physicallayer;
 
 class RESSIoTSatelliteMac: public LoRaMacBase {
     public:
@@ -51,7 +43,7 @@ class RESSIoTSatelliteMac: public LoRaMacBase {
         virtual void handleLowerMessage(cMessage *msg) override;
         virtual void handleSelfMessage(cMessage *message) override;
 
-        MacAddress getAddress();
+        MacAddress getAddress() override;
 
     protected:
 
@@ -83,10 +75,7 @@ class RESSIoTSatelliteMac: public LoRaMacBase {
         double LoRaCF;
         double LoRaBW;
 
-        IRadio *radio = nullptr;
-        IRadio::TransmissionState transmissionState = IRadio::TRANSMISSION_STATE_UNDEFINED;
-
-        const char *signalName;
+        inet::physicallayer::IRadio *radio = nullptr;
 
         virtual void receiveSignal(cComponent *source, simsignal_t signalID, intval_t value, cObject *details) override;
 

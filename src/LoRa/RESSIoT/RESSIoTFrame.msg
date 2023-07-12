@@ -17,7 +17,7 @@ import inet.common.INETDefs;
 import inet.common.Units;
 import inet.common.packet.chunk.Chunk;
 import inet.linklayer.common.MacAddress;
-import LoRaMacFrameBase;
+import LoRa.LoRaMacFrameBase;
 
 namespace flora;
 
