@@ -33,21 +33,9 @@ class DQNodeMac : public LoRaMacBase {
         cMessage *eventReserveSlot = new cMessage("Reserve_Slot");
         cMessage *eventTransmitARS = new cMessage("Transmit_ARS");
 
-//        cMessage *eventListenBeacon = new cMessage("Listen_Beacon");
-//        cMessage *eventListenVCTS = new cMessage("Listen_VCTS");
-//
-//        cMessage *eventSleep = new cMessage("Sleep");
-//
-//        cMessage *eventSleepWrxEnd = new cMessage("Sleep_Wrx_End");
-//        cMessage *eventSleepDrxEnd = new cMessage("Sleep_Drx_End");
-//
-//        cMessage *eventSleepRTSEnd = new cMessage("Sleep_RTS_End");
-//        cMessage *eventSendRTS = new cMessage("Send_RTS");
-//
-//        cMessage *eventSleepDataEnd = new cMessage("Sleep_Data_End");
-//        cMessage *eventSendData = new cMessage("Send_Data");
-//
-//        cMessage *eventReserve = new cMessage("Reserve");
+        cMessage *eventTransmitData = new cMessage("Transmit_Data");
+
+        cMessage *eventListenFBP = new cMessage("Transmit_FBP");
 
         enum State {
             IDLE,
@@ -59,9 +47,19 @@ class DQNodeMac : public LoRaMacBase {
 
         State state;
 
+        int contentionSlot = -1;
+
+        int dtqLen = 0;
+        int dtqPos = -1;
+
+        int crqLen = 0;
+        int crqPos = -1;
+
         MacAddress address;
 
         double propDelayARS;
+        double propDelayData;
+        double propDelayFBP;
 
         IRadio *radio = nullptr;
         IRadio::TransmissionState transmissionState = IRadio::TRANSMISSION_STATE_UNDEFINED;

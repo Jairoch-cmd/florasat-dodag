@@ -37,6 +37,13 @@ namespace flora {
 Define_Module(DQSatelliteMac);
 
 DQSatelliteMac::~DQSatelliteMac() {
+    cancelAndDelete(eventListenARSStart);
+    cancelAndDelete(eventListenARSEnd);
+    cancelAndDelete(eventARSSuccess);
+    cancelAndDelete(eventARSCollision);
+    cancelAndDelete(eventListenDataStart);
+    cancelAndDelete(eventListenDataEnd);
+    cancelAndDelete(eventBroadcastFBP);
 }
 
 void DQSatelliteMac::initialize(int stage) {
@@ -61,6 +68,8 @@ void DQSatelliteMac::initialize(int stage) {
         }
 
         this->propDelayARS = this->computePropagationDelay(par("lengthARSBits"), par("LoRaSF"));
+        this->propDelayData = this->computePropagationDelay(par("lengthDataBits"), par("LoRaSF"));
+        this->propDelayFBP = this->computePropagationDelay(par("lengthFBPBits"), par("LoRaSF"));
 
         this->state = LISTENING_ARS;
         scheduleAt(simTime(), this->eventListenARSStart);
@@ -70,7 +79,9 @@ void DQSatelliteMac::initialize(int stage) {
     }
 }
 
-void DQSatelliteMac::finish() {}
+void DQSatelliteMac::finish() {
+    recordScalar("numDataPacketsReceived", numDataPacketsReceived);
+}
 
 void DQSatelliteMac::configureNetworkInterface() {
     MacAddress address = parseMacAddressParameter(par("address"));
@@ -96,8 +107,8 @@ void DQSatelliteMac::handleSelfMessage(cMessage *msg) {
                 // was sent in
                 this->listenARSStartTime = simTime();
 
-                double endARSListeningTime = par("numContentionSlots").intValue() * (propDelayARS + par("arsPropDelayGuard").doubleValue());
-                scheduleAt(simTime() + endARSListeningTime, this->eventListenARSEnd);
+                double listenARSEndTime = par("numContentionSlots").intValue() * (propDelayARS + par("arsPropDelayGuard").doubleValue());
+                scheduleAt(simTime() + listenARSEndTime, this->eventListenARSEnd);
 
                 // Instantiate FBP
                 auto frame = makeShared<DQFrame>();
@@ -109,14 +120,28 @@ void DQSatelliteMac::handleSelfMessage(cMessage *msg) {
                 frame->setLoRaCR(par("LoRaCR"));
                 frame->setLoRaBW(inet::units::values::Hz(par("LoRaBW")));
                 frame->setLoRaCF(inet::units::values::Hz(par("LoRaCF")));
+                frame->setChunkLength(B(par("headerLength").intValue()));
 
                 this->currentFBP = frame;
             } else if (msg == this->eventListenARSEnd) {
-                // if len dtq > 0 then listen for data
-                // else broadcast FBP
                 // TODO testing
                 for (int i = 0; i < this->currentFBP->getContentionSlotsArraySize(); i++) {
                     EV << "Slot " << i << ": " << this->currentFBP->getContentionSlots(i) << endl;
+                }
+
+                // If there are any nodes in the data transmission queue we will listen to the next one, otherwise we can
+                // skip that part of the frame and immediately broadcast the feedback packet
+                if (this->dtqLen > 0) {
+                    this->state = LISTENING_DATA;
+
+                    scheduleAt(simTime(), this->eventListenDataStart);
+
+                    double listenDataEndTime = this->propDelayData + par("dataPropDelayGuard").doubleValue();
+                    scheduleAt(simTime() + listenDataEndTime, this->eventListenDataEnd);
+                } else {
+                    this->state = BROADCASTING_FBP;
+
+                    scheduleAt(simTime() + par("ifsGuard").doubleValue(), this->eventBroadcastFBP);
                 }
             } else if (msg == this->eventARSSuccess || msg == this->eventARSCollision) {
                 // Compute current contention slot by converting elapsed time to slot index
@@ -125,16 +150,84 @@ void DQSatelliteMac::handleSelfMessage(cMessage *msg) {
                 int slot = std::floor(relativeElapsedTime / slotDuration);
 
                 // Compute contention slot kind from event
-                SlotKind slotKind = DQ_EMPTY;
+                SlotKind slotKind;
                 if (msg == this->eventARSSuccess) slotKind = DQ_SUCCESS;
                 if (msg == this->eventARSCollision) slotKind = DQ_COLLISION;
+                delete msg;
 
                 // Update feedback packet
                 this->currentFBP->setContentionSlots(slot, slotKind);
             } else {
                 // We assume any other message send in this state is a packet from the node
-                // TODO might as well delete this earlier
+                // TODO might as well delete this earlier, unless its used for analytics
                 delete msg;
+            }
+
+            break;
+        }
+        case LISTENING_DATA: {
+            if (msg == this->eventListenDataStart) {
+                radio->setRadioMode(inet::physicallayer::IRadio::RADIO_MODE_RECEIVER);
+            } else if (msg == this->eventListenDataEnd) {
+                this->state = BROADCASTING_FBP;
+
+                scheduleAt(simTime() + par("ifsGuard").doubleValue(), this->eventBroadcastFBP);
+            } else {
+                // This will be a data packet coming from a node during the collision-free data slot
+                if (hasGUI()) getParentModule()->getParentModule()->bubble("RECEIVED DATA FRAME");
+                this->numDataPacketsReceived++;
+                delete msg;
+            }
+
+            break;
+        }
+        case BROADCASTING_FBP: {
+            if (msg == this->eventBroadcastFBP) {
+                radio->setRadioMode(inet::physicallayer::IRadio::RADIO_MODE_TRANSMITTER);
+
+                // Broadcast FBP packet from memory
+                auto packet = new Packet("FBP");
+
+                auto reqTag = packet->addTagIfAbsent<MacAddressReq>();
+                reqTag->setDestAddress(MacAddress::BROADCAST_ADDRESS);
+                reqTag->setSrcAddress(this->getAddress());
+
+                auto protocolTag = packet->addTagIfAbsent<PacketProtocolTag>();
+                protocolTag->setProtocol(&Protocol::apskPhy);
+
+                packet->insertAtFront(this->currentFBP);
+
+                sendDown(packet);
+
+                if (hasGUI())
+                    getParentModule()->getParentModule()->bubble("SENT FBP");
+
+                // Decrement DTQ and CRQ lengths
+                this->dtqLen = std::max(this->dtqLen - 1, 0);
+                this->crqLen = std::max(this->crqLen - 1, 0);
+
+                // Compute new DTQ length
+                int numSuccessSlots = 0;
+                for (int i = 0; i < this->currentFBP->getContentionSlotsArraySize(); i++) {
+                    if (this->currentFBP->getContentionSlots(i) == DQ_SUCCESS) {
+                        numSuccessSlots++;
+                    }
+                }
+                this->dtqLen += numSuccessSlots;
+
+                // Compute new CRQ length
+                int numCollisionSlots = 0;
+                for (int i = 0; i < this->currentFBP->getContentionSlotsArraySize(); i++) {
+                    if (this->currentFBP->getContentionSlots(i) == DQ_COLLISION) {
+                        numCollisionSlots++;
+                    }
+                }
+                this->crqLen += numCollisionSlots;
+
+                this->state = LISTENING_ARS;
+
+                double listenARSStartTime = this->propDelayFBP + par("fbpPropDelayGuard").doubleValue();
+                scheduleAt(simTime() + listenARSStartTime, this->eventListenARSStart);
             }
 
             break;
@@ -150,6 +243,7 @@ void DQSatelliteMac::handleLowerMessage(cMessage *msg) {
     const auto &frame = pkt->peekAtFront<DQFrame>();
 
     if (frame->getKind() == DQ_ARS || frame->getKind() == DQ_DATA) {
+        EV << this->state << endl;
         scheduleAt(simTime(), msg);
     } else {
         delete msg;
@@ -158,7 +252,10 @@ void DQSatelliteMac::handleLowerMessage(cMessage *msg) {
 
 void DQSatelliteMac::receiveSignal(cComponent *source, simsignal_t signalID, intval_t value, cObject *details) {
     Enter_Method_Silent();
-    if (simTime() >= getSimulation()->getWarmupPeriod()) {
+
+    double listenARSEndTime = par("numContentionSlots").intValue() * (propDelayARS + par("arsPropDelayGuard").doubleValue());
+    bool isContentionSlot = simTime() < this->listenARSStartTime + listenARSEndTime;
+    if (isContentionSlot) {
         const char *signalName = getSignalName(signalID);
         if (strcmp(signalName, "LoRaGWRadioReceptionFinishedCorrect") ==0 && (int)value == par("satIndex").intValue()) {
             scheduleAt(simTime(), this->eventARSSuccess);

@@ -53,6 +53,11 @@ namespace flora {
 Define_Module(DQNodeMac);
 
 DQNodeMac::~DQNodeMac() {
+    cancelAndDelete(eventFrameStart);
+    cancelAndDelete(eventReserveSlot);
+    cancelAndDelete(eventTransmitARS);
+    cancelAndDelete(eventTransmitData);
+    cancelAndDelete(eventListenFBP);
 }
 
 void DQNodeMac::initialize(int stage) {
@@ -77,11 +82,13 @@ void DQNodeMac::initialize(int stage) {
         txQueue = check_and_cast<queueing::IPacketQueue *>(getSubmodule("queue"));
 
         this->propDelayARS = this->computePropagationDelay(par("lengthARSBits"), par("LoRaSF"));
+        this->propDelayData = this->computePropagationDelay(par("lengthDataBits"), par("LoRaSF"));
+        this->propDelayFBP = this->computePropagationDelay(par("lengthFBPBits"), par("LoRaSF"));
 
         this->state = IDLE;
         scheduleAt(simTime(), this->eventFrameStart);
     } else if (stage == INITSTAGE_LINK_LAYER) {
-        this->radio->setRadioMode(IRadio::RADIO_MODE_RECEIVER);
+        this->radio->setRadioMode(IRadio::RADIO_MODE_SLEEP);
     }
 }
 
@@ -101,9 +108,24 @@ void DQNodeMac::handleSelfMessage(cMessage *msg) {
     switch (this->state) {
         case IDLE: {
             if (msg == this->eventFrameStart) {
-                // TODO for now we will assume there is data to send and so we will reserve
-                this->state = RESERVING;
-                scheduleAt(simTime(), this->eventReserveSlot);
+                // In all cases schedule the bound for the listening period for the FBP
+                double transmitARSEndTime = par("numContentionSlots").intValue() * (propDelayARS + par("arsPropDelayGuard").doubleValue());
+                double transmitDataEndTime = this->dtqLen > 0 ? this->propDelayData + par("dataPropDelayGuard").doubleValue() : 0;
+                double listenFBPStartTime = transmitARSEndTime + transmitDataEndTime;
+                scheduleAt(simTime() + listenFBPStartTime, this->eventListenFBP);
+
+                double frameEndTime = listenFBPStartTime + this->propDelayFBP + par("fbpPropDelayGuard").doubleValue() + par("ifsGuard").doubleValue();
+                scheduleAt(simTime() + frameEndTime, this->eventFrameStart);
+
+                if (this->dtqPos == 0) {
+                    this->state = TRANSMITTING_DATA;
+                    scheduleAt(simTime() + transmitARSEndTime, this->eventTransmitData);
+                } else if (!this->txQueue->isEmpty() && (this->crqPos == -1 || this->crqPos == 0) && this->dtqPos == -1) {
+                    this->state = RESERVING;
+                    scheduleAt(simTime(), this->eventReserveSlot);
+                } else {
+                    this->state = LISTENING_FBP;
+                }
             }
 
             break;
@@ -118,6 +140,11 @@ void DQNodeMac::handleSelfMessage(cMessage *msg) {
         case TRANSMITTING_ARS: {
             if (msg == this->eventTransmitARS) {
                 this->radio->setRadioMode(IRadio::RADIO_MODE_TRANSMITTER);
+
+                // The position can either be -1 if it was never in the CRQ or 0 if it is in the queue
+                // now that it has sent the ARS packet in either case it won't be in the queue and so
+                // we can set its position to -1
+                this->crqPos = -1;
 
                 // Build ARS frame
                 auto packet = new Packet("ARS");
@@ -140,6 +167,112 @@ void DQNodeMac::handleSelfMessage(cMessage *msg) {
                 sendDown(packet);
 
                 if (hasGUI()) getParentModule()->getParentModule()->bubble("SENT ARS FRAME");
+
+                this->state = LISTENING_FBP;
+            }
+
+            break;
+        }
+        case TRANSMITTING_DATA: {
+            if (msg == this->eventTransmitData) {
+                this->radio->setRadioMode(IRadio::RADIO_MODE_TRANSMITTER);
+
+                this->popTxQueue();
+
+                auto frameCopy = currentTxFrame->dup();
+                sendDown(frameCopy);
+
+                if (hasGUI()) getParentModule()->getParentModule()->bubble("SENT DATA FRAME");
+
+                this->deleteCurrentTxFrame();
+
+                // Since we are sending the data packet we can now take this node out of the transmission queue
+                this->dtqPos = -1;
+
+                this->state = LISTENING_FBP;
+            }
+
+            break;
+        }
+        case LISTENING_FBP: {
+            if (msg == this->eventListenFBP) {
+                this->radio->setRadioMode(IRadio::RADIO_MODE_RECEIVER);
+            } else {
+                this->radio->setRadioMode(IRadio::RADIO_MODE_SLEEP);
+
+                // Decrement DTQ and CRQ lengths
+                this->dtqLen = std::max(this->dtqLen - 1, 0);
+                this->crqLen = std::max(this->crqLen - 1, 0);
+
+                auto pkt = check_and_cast<Packet *>(msg);
+                const auto &frame = pkt->peekAtFront<DQFrame>();
+
+                // The contention slot will be -1 if no ARS packet was sent during this frame
+                bool sentARS = this->contentionSlot != -1;
+                if (sentARS) {
+                    auto slotKind = frame->getContentionSlots(this->contentionSlot);
+
+                    switch (slotKind) {
+                    case DQ_SUCCESS: {
+                        // Compute number of success slots before you
+                        int numSuccessSlotsBefore = 0;
+                        for (int i = 0; i < this->contentionSlot; i++) {
+                            if (frame->getContentionSlots(i) == DQ_SUCCESS) {
+                                numSuccessSlotsBefore++;
+                            }
+                        }
+
+                        // Set queue position after the DTQ length for this frame has been decremented
+                        this->dtqPos = this->dtqLen + numSuccessSlotsBefore;
+
+                        break;
+                    }
+                    case DQ_COLLISION: {
+                        // Compute number of collision slots before you
+                        int numCollisionSlotsBefore = 0;
+                        for (int i = 0; i < this->contentionSlot; i++) {
+                            if (frame->getContentionSlots(i) == DQ_COLLISION) {
+                                numCollisionSlotsBefore++;
+                            }
+                        }
+
+                        this->crqPos = this->crqLen + numCollisionSlotsBefore;
+
+                        break;
+                    }
+                    case DQ_EMPTY: {
+                        // error
+                        break;
+                    }
+                    }
+                } else if (this->dtqPos != -1) {
+                    this->dtqPos -= 1;
+                } else if (this->crqPos != -1) {
+                    this->crqPos -= 1;
+                }
+
+                // Compute new DTQ length
+                int numSuccessSlots = 0;
+                for (int i = 0; i < frame->getContentionSlotsArraySize(); i++) {
+                    if (frame->getContentionSlots(i) == DQ_SUCCESS) {
+                        numSuccessSlots++;
+                    }
+                }
+                this->dtqLen += numSuccessSlots;
+
+                // Compute new CRQ length
+                int numCollisionSlots = 0;
+                for (int i = 0; i < frame->getContentionSlotsArraySize(); i++) {
+                    if (frame->getContentionSlots(i) == DQ_COLLISION) {
+                        numCollisionSlots++;
+                    }
+                }
+                this->crqLen += numCollisionSlots;
+
+                this->contentionSlot = -1;
+
+                this->state = IDLE;
+                delete msg;
             }
 
             break;
@@ -169,7 +302,8 @@ void DQNodeMac::handleLowerMessage(cMessage *msg) {
 
 void DQNodeMac::reserveSlot() {
     int contentionSlot = intuniform(0, par("numContentionSlots").intValue() - 1);
-    EV << contentionSlot << endl;
+    this->contentionSlot = contentionSlot;
+
     double slotDuration = propDelayARS + par("arsPropDelayGuard").doubleValue();
     double contentionSlotOffset = contentionSlot * slotDuration;
 
@@ -182,9 +316,9 @@ void DQNodeMac::receiveSignal(cComponent *source, simsignal_t signalID, intval_t
     Enter_Method_Silent();
     if (signalID == IRadio::transmissionStateChangedSignal) {
         IRadio::TransmissionState newRadioTransmissionState = (IRadio::TransmissionState)value;
-//        if (transmissionState == IRadio::TRANSMISSION_STATE_TRANSMITTING && newRadioTransmissionState == IRadio::TRANSMISSION_STATE_IDLE) {
-//            this->radio->setRadioMode(IRadio::RADIO_MODE_SLEEP);
-//        }
+        if (transmissionState == IRadio::TRANSMISSION_STATE_TRANSMITTING && newRadioTransmissionState == IRadio::TRANSMISSION_STATE_IDLE) {
+            this->radio->setRadioMode(IRadio::RADIO_MODE_SLEEP);
+        }
         transmissionState = newRadioTransmissionState;
     }
 }
@@ -194,7 +328,7 @@ Packet *DQNodeMac::encapsulate(Packet *msg) {
 
     auto frame = makeShared<DQFrame>();
     frame->setKind(DQ_DATA);
-    frame->setTransmitterAddress(address);
+    frame->setTransmitterAddress(this->getAddress());
     frame->setReceiverAddress(MacAddress::BROADCAST_ADDRESS);
     frame->setChunkLength(B(par("headerLength").intValue()));
 

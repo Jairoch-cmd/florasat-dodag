@@ -50,6 +50,11 @@ class DQSatelliteMac: public LoRaMacBase {
         cMessage *eventARSSuccess = new cMessage("ARS_Success");
         cMessage *eventARSCollision = new cMessage("ARS_Collision");
 
+        cMessage *eventListenDataStart = new cMessage("Listen_Data_Start");
+        cMessage *eventListenDataEnd = new cMessage("Listen_Data_End");
+
+        cMessage *eventBroadcastFBP = new cMessage("Broadcast_FBP");
+
         MacAddress address;
 
         int outGate = -1;
@@ -62,11 +67,16 @@ class DQSatelliteMac: public LoRaMacBase {
 
         State state;
 
+        int dtqLen = 0;
+        int crqLen = 0;
+
         Ptr<DQFrame> currentFBP;
 
         simtime_t listenARSStartTime;
 
         double propDelayARS;
+        double propDelayData;
+        double propDelayFBP;
 
         inet::physicallayer::IRadio *radio = nullptr;
 
@@ -77,6 +87,11 @@ class DQSatelliteMac: public LoRaMacBase {
         void receiveRTS(cMessage *msg);
 
         double computePropagationDelay(int packetLenBits, int SF);
+
+    private:
+
+        // Statistics
+        long numDataPacketsReceived = 0;
 };
 
 }
