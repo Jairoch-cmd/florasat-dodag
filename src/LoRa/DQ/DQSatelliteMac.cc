@@ -67,9 +67,9 @@ void DQSatelliteMac::initialize(int stage) {
             address.setAddress(addressString);
         }
 
-        this->propDelayARS = this->computePropagationDelay(par("lengthARSBits"), par("LoRaSF"));
-        this->propDelayData = this->computePropagationDelay(par("lengthDataBits"), par("LoRaSF"));
-        this->propDelayFBP = this->computePropagationDelay(par("lengthFBPBits"), par("LoRaSF"));
+        this->propDelayARS = this->computePropagationDelay(par("arsPacketLengthBits"), par("LoRaSF"));
+        this->propDelayData = this->computePropagationDelay(par("dataPacketLengthBits"), par("LoRaSF"));
+        this->propDelayFBP = this->computePropagationDelay(par("fbpPacketLengthBits"), par("LoRaSF"));
 
         this->state = LISTENING_ARS;
         scheduleAt(simTime(), this->eventListenARSStart);
@@ -80,7 +80,13 @@ void DQSatelliteMac::initialize(int stage) {
 }
 
 void DQSatelliteMac::finish() {
+    recordScalar("numFBPPacketsSent", numFBPPacketsSent);
+
     recordScalar("numDataPacketsReceived", numDataPacketsReceived);
+    for (auto const& entry : this->numDataPacketsReceivedByNodeId) {
+        std::string label = std::string("numDataPacketsReceivedByNodeId[") + entry.first + std::string("]");
+        recordScalar(label.c_str(), entry.second);
+    }
 }
 
 void DQSatelliteMac::configureNetworkInterface() {
@@ -153,7 +159,6 @@ void DQSatelliteMac::handleSelfMessage(cMessage *msg) {
                 SlotKind slotKind;
                 if (msg == this->eventARSSuccess) slotKind = DQ_SUCCESS;
                 if (msg == this->eventARSCollision) slotKind = DQ_COLLISION;
-                delete msg;
 
                 // Update feedback packet
                 this->currentFBP->setContentionSlots(slot, slotKind);
@@ -176,6 +181,11 @@ void DQSatelliteMac::handleSelfMessage(cMessage *msg) {
                 // This will be a data packet coming from a node during the collision-free data slot
                 if (hasGUI()) getParentModule()->getParentModule()->bubble("RECEIVED DATA FRAME");
                 this->numDataPacketsReceived++;
+
+                auto pkt = check_and_cast<Packet *>(msg);
+                const auto &frame = pkt->peekAtFront<DQFrame>();
+                this->numDataPacketsReceivedByNodeId[frame->getTransmitterAddress().str()]++;
+
                 delete msg;
             }
 
@@ -199,6 +209,7 @@ void DQSatelliteMac::handleSelfMessage(cMessage *msg) {
 
                 sendDown(packet);
 
+                this->numFBPPacketsSent++;
                 if (hasGUI())
                     getParentModule()->getParentModule()->bubble("SENT FBP");
 

@@ -16,6 +16,8 @@
 #ifndef LORA_DQSATELLITEMAC_H_
 #define LORA_DQSATELLITEMAC_H_
 
+#include <unordered_map>
+
 #include "inet/common/INETDefs.h"
 #include "inet/physicallayer/wireless/common/contract/packetlevel/IRadio.h"
 #include "inet/linklayer/contract/IMacProtocol.h"
@@ -91,7 +93,9 @@ class DQSatelliteMac: public LoRaMacBase {
     private:
 
         // Statistics
+        long numFBPPacketsSent = 0;
         long numDataPacketsReceived = 0;
+        std::unordered_map<std::string, long> numDataPacketsReceivedByNodeId;
 };
 
 }

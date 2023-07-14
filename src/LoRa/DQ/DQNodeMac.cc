@@ -81,9 +81,9 @@ void DQNodeMac::initialize(int stage) {
 
         txQueue = check_and_cast<queueing::IPacketQueue *>(getSubmodule("queue"));
 
-        this->propDelayARS = this->computePropagationDelay(par("lengthARSBits"), par("LoRaSF"));
-        this->propDelayData = this->computePropagationDelay(par("lengthDataBits"), par("LoRaSF"));
-        this->propDelayFBP = this->computePropagationDelay(par("lengthFBPBits"), par("LoRaSF"));
+        this->propDelayARS = this->computePropagationDelay(par("arsPacketLengthBits"), par("LoRaSF"));
+        this->propDelayData = this->computePropagationDelay(par("dataPacketLengthBits"), par("LoRaSF"));
+        this->propDelayFBP = this->computePropagationDelay(par("fbpPacketLengthBits"), par("LoRaSF"));
 
         this->state = IDLE;
         scheduleAt(simTime(), this->eventFrameStart);
@@ -92,7 +92,9 @@ void DQNodeMac::initialize(int stage) {
     }
 }
 
-void DQNodeMac::finish() {}
+void DQNodeMac::finish() {
+    recordScalar("numARSPacketsSent", numARSPacketsSent);
+}
 
 void DQNodeMac::configureNetworkInterface() {
     networkInterface->setMacAddress(address);
@@ -166,6 +168,7 @@ void DQNodeMac::handleSelfMessage(cMessage *msg) {
 
                 sendDown(packet);
 
+                this->numARSPacketsSent++;
                 if (hasGUI()) getParentModule()->getParentModule()->bubble("SENT ARS FRAME");
 
                 this->state = LISTENING_FBP;

@@ -27,15 +27,15 @@ module DQNodeMac extends MacProtocolBase like IMacProtocol
         // Protocol specific
         int numContentionSlots = default(3);
         
-	    int lengthARSBits = default(1500);
+	    int arsPacketLengthBits = default(1500);
         double arsPropDelayGuard = default(0.25);
         
-	    int lengthDataBits = default(1500);
+	    int dataPacketLengthBits = default(1500);
         double dataPropDelayGuard = default(0.25);
         
         double ifsGuard = default(0.25);
         
-	    int lengthFBPBits = default(1500);
+	    int fbpPacketLengthBits = default(1500);
         double fbpPropDelayGuard = default(0.25);
         
         // LoRa parameters
