@@ -22,14 +22,6 @@ void DDRARouting::initialize(int stage) {
         timeSliceInterval = par("timeSliceLength").doubleValue();
         timeSliceTimer = new ClockEvent("TimeSliceTimer");
         scheduleClockEventAfter(timeSliceInterval, timeSliceTimer);
-    } else if (stage == INITSTAGE_ROUTING_PROTOCOLS) {
-        // init state map
-        int constellationSize = topologyControl->getNumberOfSatellites();
-        state = std::unordered_map<int, SatelliteState>();
-        state.reserve(constellationSize);
-        for (size_t i = 0; i < constellationSize; i++) {
-            state[i] = SatelliteState{};
-        }
     }
 }
 
@@ -37,36 +29,32 @@ void DDRARouting::handleMessage(cMessage *msg) {
     if (msg == timeSliceTimer) {
         int constellationSize = topologyControl->getNumberOfSatellites();
         auto costMatrix = core::dspa::buildShortestPathCostMatrix(constellationSize, topologyControl->getSatellites());
-        for (size_t satId = 0; satId < constellationSize; satId++) {
-            SatelliteState &satState = state.at(satId);
-            satState.congestedSats.clear();
-            satState.congestedMsgSent = false;
-            satState.leftDrops = 0;
-            satState.upDrops = 0;
-            satState.rightDrops = 0;
-            satState.downDrops = 0;
-            calculateRoutingTable(costMatrix, satId);
-        }
+        congestedSats.clear();
+        congestedMsgSent = false;
+        leftDrops = 0;
+        upDrops = 0;
+        rightDrops = 0;
+        downDrops = 0;
+        calculateRoutingTable(costMatrix);
         scheduleClockEventAfter(timeSliceInterval, timeSliceTimer);
     }
 }
 
 void DDRARouting::handleTopologyChange() {
     Enter_Method("handleTopologyChange");
-    int constellationSize = topologyControl->getNumberOfSatellites();
-    auto costMatrix = core::dspa::buildShortestPathCostMatrix(constellationSize, topologyControl->getSatellites());
 
-    for (size_t satId = 0; satId < constellationSize; satId++) {
-        calculateRoutingTable(costMatrix, satId);
-    }
+    auto costMatrix = core::dspa::buildShortestPathCostMatrix(topologyControl->getNumberOfSatellites(), topologyControl->getSatellites());
+
+    calculateRoutingTable(costMatrix);
 }
 
-void DDRARouting::calculateRoutingTable(std::vector<std::vector<int>> &costMatrix, int satId) {
-    auto sat = topologyControl->getSatellite(satId);
+void DDRARouting::calculateRoutingTable(std::vector<std::vector<int>> &costMatrix) {
     auto forwardingTable = static_cast<ForwardingTable *>(sat->getSubmodule("forwardingTable"));
     forwardingTable->clearRoutes();
+
     // run dijkstra to get shortest path to all satellites
-    core::dspa::DijkstraResultFull dijkstraResultFull = core::dspa::runDijkstraFull(costMatrix, satId);
+    int sId = sat->getId();
+    core::dspa::DijkstraResultFull dijkstraResultFull = core::dspa::runDijkstraFull(costMatrix, sat->getId());
     for (size_t gsId = 0; gsId < topologyControl->getNumberOfGroundstations(); gsId++) {
         auto gs = topologyControl->getGroundstationInfo(gsId);
 
@@ -79,7 +67,7 @@ void DDRARouting::calculateRoutingTable(std::vector<std::vector<int>> &costMatri
         }
 
         // update forwarding table accordingly
-        if (nearestSat == satId) {
+        if (nearestSat == sId) {
             forwardingTable->setRoute(gsId, isldirection::GROUNDLINK);
         } else {
             int nextSatId = core::dspa::reconstructPath(dijkstraResultFull, nearestSat)[1];
@@ -101,79 +89,76 @@ void DDRARouting::calculateRoutingTable(std::vector<std::vector<int>> &costMatri
 #endif
 }
 
-ISLDirection DDRARouting::routePacket(inet::Ptr<const RoutingHeader> rh, SatelliteRouting *callerSat) {
+ISLDirection DDRARouting::routePacket(inet::Ptr<const RoutingHeader> rh) {
     Enter_Method("routePacket");
-    auto forwardingTable = static_cast<ForwardingTable *>(callerSat->getSubmodule("forwardingTable"));
+    auto forwardingTable = static_cast<ForwardingTable *>(sat->getSubmodule("forwardingTable"));
     return forwardingTable->getNextHop(rh->getDstGs());
 }
 
-void DDRARouting::handleMessage(inet::Packet *pkt, SatelliteRouting *callerSat) {
+void DDRARouting::handleMessage(satellite::PacketSender* sender, inet::Packet *pkt) {
     Enter_Method("handleMessage");
+    int satId = sat->getId();
+
+    auto costMatrix = core::dspa::buildShortestPathCostMatrix(topologyControl->getNumberOfSatellites(), topologyControl->getSatellites());
+
     if (strcmp(pkt->getName(), "DDRA-CONGESTED") == 0) {
         // update state of satellite
-        int satId = callerSat->getId();
-        SatelliteState &satState = state.at(satId);
         int congestedSatId = pkt->peekAtFront<RoutingHeader>()->getSrcSat();
         EV << "Satellite " << satId << " received congested notification from " << congestedSatId << endl;
-        satState.congestedSats.emplace(congestedSatId);
-        EV << " -> " << satId << "'s known congested sats: " << flora::core::utils::set::toString(satState.congestedSats.begin(), satState.congestedSats.end()) << endl;
+        congestedSats.emplace(congestedSatId);
+        EV << " -> " << satId << "'s known congested sats: " << flora::core::utils::set::toString(congestedSats.begin(), congestedSats.end()) << endl;
 
         // update routing table
-        int constellationSize = topologyControl->getNumberOfSatellites();
-        auto costMatrix = core::dspa::buildShortestPathCostMatrix(constellationSize, topologyControl->getSatellites());
-        for (int id : satState.congestedSats) {
+        for (int id : congestedSats) {
             costMatrix[satId][id] = INT_MAX;
         }
-        calculateRoutingTable(costMatrix, satId);
+        calculateRoutingTable(costMatrix);
     } else if (strcmp(pkt->getName(), "DDRA-LINK-FAILURE") == 0) {
-        int satId = callerSat->getId();
         auto tag = pkt->getTag<DDRAProtocolTag>();
         int src = tag->getSrc();
         int dst = tag->getDst();
 
         EV << satId << " received that " << src << " has no longer a connection to " << dst << endl;
 
-        int constellationSize = topologyControl->getNumberOfSatellites();
-        auto costMatrix = core::dspa::buildShortestPathCostMatrix(constellationSize, topologyControl->getSatellites());
+        // update routing table
         costMatrix[src][dst] = INT_MAX;
-        calculateRoutingTable(costMatrix, satId);
+        calculateRoutingTable(costMatrix);
     } else {
         error("unhandled message");
     }
 }
 
-inet::Packet *DDRARouting::handlePacketDrop(const Packet *pkt, SatelliteRouting *callerSat, PacketDropReason reason) {
+void DDRARouting::handlePacketDrop(satellite::PacketSender* sender, const Packet *pkt, PacketDropReason reason) {
     Enter_Method("handlePacketDrop");
-    int satId = callerSat->getId();
-    SatelliteState &satState = state.at(satId);
+    int satId = sat->getId();
     if (reason != PacketDropReason::INTERFACE_DOWN) {
-        return nullptr;
+        return;
     }
     ISLDirection direction = pkt->getTag<SendOnTag>()->getDir();
     int dropId = -1;
     switch (direction) {
         case ISLDirection::LEFT: {
-            satState.leftDrops += 1;
-            if (satState.leftDrops == 3 && callerSat->hasLeftSat()) {
-                dropId = callerSat->getLeftSatId();
+            leftDrops += 1;
+            if (leftDrops == 3 && sat->hasLeftSat()) {
+                dropId = sat->getLeftSatId();
             }
         } break;
         case ISLDirection::UP: {
-            satState.upDrops += 1;
-            if (satState.upDrops == 3 && callerSat->hasUpSat()) {
-                dropId = callerSat->getUpSatId();
+            upDrops += 1;
+            if (upDrops == 3 && sat->hasUpSat()) {
+                dropId = sat->getUpSatId();
             }
         } break;
         case ISLDirection::RIGHT: {
-            satState.rightDrops += 1;
-            if (satState.rightDrops == 3 && callerSat->hasRightSat()) {
-                dropId = callerSat->getRightSatId();
+            rightDrops += 1;
+            if (rightDrops == 3 && sat->hasRightSat()) {
+                dropId = sat->getRightSatId();
             }
         } break;
         case ISLDirection::DOWN: {
-            satState.downDrops += 1;
-            if (satState.downDrops == 3 && callerSat->hasDownSat()) {
-                dropId = callerSat->getDownSatId();
+            downDrops += 1;
+            if (downDrops == 3 && sat->hasDownSat()) {
+                dropId = sat->getDownSatId();
             }
         } break;
         case ISLDirection::GROUNDLINK: {
@@ -188,34 +173,30 @@ inet::Packet *DDRARouting::handlePacketDrop(const Packet *pkt, SatelliteRouting 
         int constellationSize = topologyControl->getNumberOfSatellites();
         auto costMatrix = core::dspa::buildShortestPathCostMatrix(constellationSize, topologyControl->getSatellites());
         costMatrix[satId][dropId] = INT_MAX;
-        calculateRoutingTable(costMatrix, satId);
+        calculateRoutingTable(costMatrix);
 
-        inet::Packet *pkt = createTransportPacket(satId, "DDRA-LINK-FAILURE");
+        inet::Packet *pkt = createTransportPacket("DDRA-LINK-FAILURE");
         auto tag = pkt->addTag<DDRAProtocolTag>();
         tag->setSrc(satId);
         tag->setDst(dropId);
-        return pkt;
+        sender->sendMessage(pkt);
     }
-
-    return nullptr;
 }
 
-inet::Packet *DDRARouting::handleQueueSize(SatelliteRouting *callerSat, int queueSize, int maxQueueSize) {
+void DDRARouting::handleQueueSize(satellite::PacketSender* sender, int queueSize, int maxQueueSize) {
     Enter_Method("handleQueueSize");
-    int satId = callerSat->getId();
-    SatelliteState &satState = state.at(satId);
+    int satId = sat->getId();
 
-    if (queueSize > queueThreshold && !satState.congestedMsgSent) {
-        satState.congestedMsgSent = true;
-        inet::Packet *transportPacket = createTransportPacket(satId, "DDRA-CONGESTED");
-        return transportPacket;
-    } else if (queueSize < queueThreshold && satState.congestedMsgSent) {
-        satState.congestedMsgSent = false;
+    if (queueSize > queueThreshold && !congestedMsgSent) {
+        congestedMsgSent = true;
+        inet::Packet *transportPacket = createTransportPacket("DDRA-CONGESTED");
+        sender->sendMessage(transportPacket);
+    } else if (queueSize < queueThreshold && congestedMsgSent) {
+        congestedMsgSent = false;
     }
-    return nullptr;
 }
 
-inet::Packet *DDRARouting::createTransportPacket(int srcId, const char *name) {
+inet::Packet *DDRARouting::createTransportPacket(const char *name) {
     // create header for pkt
     auto data = makeShared<ByteCountChunk>(B(1000));
     auto dataPacket = new Packet(name, data);  // create new packet with data
@@ -227,7 +208,7 @@ inet::Packet *DDRARouting::createTransportPacket(int srcId, const char *name) {
     header->setTTL(1);
     header->setSrcGs(-1);
     header->setDstGs(-1);
-    header->setSrcSat(srcId);
+    header->setSrcSat(sat->getId());
     header->setDstSat(-1);
     header->setChunkLength(B(20));
     header->setTotalLength(dataPacket->getTotalLength() + B(20));

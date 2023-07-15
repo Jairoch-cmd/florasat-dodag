@@ -1,4 +1,4 @@
-package flora.simulations.routing.ddrarouting.iridium;
+package flora.simulations.routing;
 
 import inet.node.inet.Router;
 import inet.node.inet.StandardHost;
@@ -12,6 +12,7 @@ import inet.networklayer.configurator.ipv4.Ipv4NetworkConfigurator;
 import inet.visualizer.common.IntegratedVisualizer;
 import inet.visualizer.canvas.integrated.IntegratedCanvasVisualizer;
 import inet.physicallayer.wireless.unitdisk.UnitDiskRadioMedium;
+import inet.networklayer.configurator.ipv4.Ipv4NetworkConfigurator;
 
 import flora.LoRaPhy.LoRaMedium;
 import flora.LoRa.LoRaNode;
@@ -19,14 +20,14 @@ import flora.ground.GroundStationRouting;
 import flora.satellite.SatelliteRouting;
 import flora.constellation.ConstellationCreator;
 import flora.topologycontrol.ConstellationTopologyControl;
-import flora.routing.ddra.DDRARouting;
+import flora.routing.disco.DiscoRouting;
 import flora.mobility.SatMobilityOrchestrator;
 import flora.networklayer.ConstellationRoutingTable;
 import flora.events.EventManager;
 
 
 @license(LGPL);
-network DDRARoutingIridium
+network Routing
 {
     parameters:
         @display("bgb=2160,1080;bgi=background_earth,s");
@@ -64,7 +65,6 @@ network DDRARoutingIridium
         eventManager: EventManager {
             @display("p=25,973.375");
         }
-
 
     connections allowunconnected:
         

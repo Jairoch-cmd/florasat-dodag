@@ -19,6 +19,7 @@
 #include "routing/core/UnroutableException.h"
 #include "satellite/SatelliteRouting.h"
 #include "topologycontrol/TopologyControlBase.h"
+#include "satellite/PacketSender.h"
 
 namespace flora {
 namespace routing {
@@ -30,10 +31,11 @@ using namespace isldirection;
 class RoutingBase : public cSimpleModule {
    protected:
     topologycontrol::TopologyControlBase *topologyControl = nullptr;
+    SatelliteRouting *sat = nullptr;
 
    public:
     /**
-     * Handler that is called on all preplannable topology changes.
+     * Handler that is called on all pre-plannable topology changes.
      * E.g., is not called if ISL connection does no longer work.
      * Can be used to simulate preplanned data.
      *
@@ -48,16 +50,16 @@ class RoutingBase : public cSimpleModule {
 
     /**
      * Most important method for routing modules, must be implemented by all subclasses.
-     * Given a pointer to a RoutingHeader and the caller satellite, decides the next direction.
+     * Given a pointer to a RoutingHeader decides the next direction.
      */
-    virtual ISLDirection routePacket(inet::Ptr<const RoutingHeader> rh, SatelliteRouting *callerSat) = 0;
+    virtual ISLDirection routePacket(inet::Ptr<const RoutingHeader> rh) = 0;
 
     /**
-     * Handler for messages exchanged between satellites to organize congestion controll, etc.
+     * Handler for messages exchanged between satellites to organize congestion control, etc.
      *
      * -> Base implementation is intentionally blank, as not all algorithms are dynamic.
      */
-    virtual void handleMessage(inet::Packet *pkt, SatelliteRouting *callerSat){};
+    virtual void handleMessage(satellite::PacketSender* sender, inet::Packet *pkt){};
 
     /**
      * Handler for omnetpp self messages.
@@ -71,13 +73,13 @@ class RoutingBase : public cSimpleModule {
     };
 
     /**
-     * Handler called if the packet handler dropps a packet.
+     * Handler called if the packet handler drops a packet.
      * Returns a pointer to a packet that is broadcasted afterwards.
      * Will do nothing if nullptr is returned.
      *
      * -> Base implementation is intentionally blank, as not all algorithms are dynamic.
      */
-    virtual inet::Packet *handlePacketDrop(const inet::Packet *pkt, SatelliteRouting *callerSat, inet::PacketDropReason reason) { return nullptr; };
+    virtual void handlePacketDrop(satellite::PacketSender* sender, const inet::Packet *pkt, inet::PacketDropReason reason){};
 
     /**
      * Handler called if satellites enqueues a packet. Is called with the current queueSize.
@@ -86,7 +88,7 @@ class RoutingBase : public cSimpleModule {
      *
      * -> Base implementation is intentionally blank, as not all algorithms are dynamic.
      */
-    virtual inet::Packet *handleQueueSize(SatelliteRouting *callerSat, int queueSize, int maxQueueSize) { return nullptr; };
+    virtual void handleQueueSize(satellite::PacketSender* sender, int queueSize, int maxQueueSize){};
 
     /** @brief Returns the index of a groundlink inside the groundlink gate vector.*/
     int getGroundlinkIndex(int satelliteId, int groundstationId);

@@ -27,70 +27,67 @@ void DiscoRouting::handleTopologyChange() {
     // auto res = core::minHops(srcSat->getMnAnomaly(), srcSat->getRAAN(), dstSat->getMnAnomaly(), dstSat->getRAAN(), raanDelta, phaseDiff, phaseOffset);
     // discoRouteA2D(res, topologyControl, srcSat->getId(), dstSat->getId());
 
-    for (size_t src = 0; src < topologyControl->getNumberOfSatellites(); src++) {
-        // get src sat related data
-        auto srcSat = topologyControl->getSatellite(src);
-        auto srcAsc = srcSat->isAscending();
-        auto forwardingTable = static_cast<ForwardingTable*>(srcSat->getSubmodule("forwardingTable"));
-        forwardingTable->clearRoutes();
+    // get src sat related data
+    auto srcAsc = sat->isAscending();
+    auto forwardingTable = static_cast<ForwardingTable*>(sat->getSubmodule("forwardingTable"));
+    forwardingTable->clearRoutes();
 
-        // iterate over all groundstations
-        for (size_t gsId = 0; gsId < topologyControl->getNumberOfGroundstations(); gsId++) {
-            auto gs = topologyControl->getGroundstationInfo(gsId);
+    // iterate over all groundstations
+    for (size_t gsId = 0; gsId < topologyControl->getNumberOfGroundstations(); gsId++) {
+        auto gs = topologyControl->getGroundstationInfo(gsId);
 
-            SatelliteRoutingBase* nearestSat = nullptr;
-            core::MinHopsRes minHops;
-            int smallestHopCount = INT_MAX;
+        SatelliteRoutingBase* nearestSat = nullptr;
+        core::MinHopsRes minHops;
+        int smallestHopCount = INT_MAX;
 
-            for (auto pLastSat : gs->getSatellites()) {
-                auto dstSat = topologyControl->getSatellite(pLastSat);
-                auto res = core::minHops(srcSat->getMnAnomaly(), srcSat->getRAAN(), dstSat->getMnAnomaly(), dstSat->getRAAN(), raanDelta, phaseDiff, phaseOffset);
-                if (res.minHops < smallestHopCount) {
-                    nearestSat = dstSat;
-                    minHops = res;
-                    smallestHopCount = res.minHops;
-                }
+        for (auto pLastSat : gs->getSatellites()) {
+            auto dstSat = topologyControl->getSatellite(pLastSat);
+            auto res = core::minHops(sat->getMnAnomaly(), sat->getRAAN(), dstSat->getMnAnomaly(), dstSat->getRAAN(), raanDelta, phaseDiff, phaseOffset);
+            if (res.minHops < smallestHopCount) {
+                nearestSat = dstSat;
+                minHops = res;
+                smallestHopCount = res.minHops;
+            }
+        }
+
+        VALIDATE(nearestSat != nullptr);
+
+        // update forwarding table accordingly
+        if (nearestSat->getId() == sat->getId()) {
+            forwardingTable->setRoute(gsId, isldirection::GROUNDLINK);
+        } else {
+            int nextSatId;
+
+            if (srcAsc == nearestSat->isAscending()) {
+                nextSatId = discoRouteA2A(minHops, topologyControl, sat->getId(), nearestSat->getId())[1];
+            } else {
+                nextSatId = discoRouteA2D(minHops, topologyControl, sat->getId(), nearestSat->getId())[1];
             }
 
-            VALIDATE(nearestSat != nullptr);
-
-            // update forwarding table accordingly
-            if (nearestSat->getId() == src) {
-                forwardingTable->setRoute(gsId, isldirection::GROUNDLINK);
+            if (sat->hasLeftSat() && sat->getLeftSatId() == nextSatId) {
+                forwardingTable->setRoute(gsId, isldirection::LEFT);
+            } else if (sat->hasUpSat() && sat->getUpSatId() == nextSatId) {
+                forwardingTable->setRoute(gsId, isldirection::UP);
+            } else if (sat->hasRightSat() && sat->getRightSatId() == nextSatId) {
+                forwardingTable->setRoute(gsId, isldirection::RIGHT);
+            } else if (sat->hasDownSat() && sat->getDownSatId() == nextSatId) {
+                forwardingTable->setRoute(gsId, isldirection::DOWN);
             } else {
-                int nextSatId;
-
-                if (srcAsc == nearestSat->isAscending()) {
-                    nextSatId = discoRouteA2A(minHops, topologyControl, src, nearestSat->getId())[1];
-                } else {
-                    nextSatId = discoRouteA2D(minHops, topologyControl, src, nearestSat->getId())[1];
-                }
-
-                if (srcSat->hasLeftSat() && srcSat->getLeftSatId() == nextSatId) {
-                    forwardingTable->setRoute(gsId, isldirection::LEFT);
-                } else if (srcSat->hasUpSat() && srcSat->getUpSatId() == nextSatId) {
-                    forwardingTable->setRoute(gsId, isldirection::UP);
-                } else if (srcSat->hasRightSat() && srcSat->getRightSatId() == nextSatId) {
-                    forwardingTable->setRoute(gsId, isldirection::RIGHT);
-                } else if (srcSat->hasDownSat() && srcSat->getDownSatId() == nextSatId) {
-                    forwardingTable->setRoute(gsId, isldirection::DOWN);
-                } else {
-                    error("Path not found.");
-                }
+                error("Path not found.");
             }
         }
     }
 }
 
-ISLDirection DiscoRouting::routePacket(inet::Ptr<const RoutingHeader> rh, SatelliteRouting* callerSat) {
+ISLDirection DiscoRouting::routePacket(inet::Ptr<const RoutingHeader> rh) {
     Enter_Method("routePacket");
 
     // check that its no unsupported packet
     flora::Type type = rh->getType();
-    if(type != flora::Type::G2G) {
+    if (type != flora::Type::G2G) {
         error("Unsupported Packet received!");
     }
-    auto forwardingTable = static_cast<ForwardingTable*>(callerSat->getSubmodule("forwardingTable"));
+    auto forwardingTable = static_cast<ForwardingTable*>(sat->getSubmodule("forwardingTable"));
     return forwardingTable->getNextHop(rh->getDstGs());
 }
 

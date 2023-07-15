@@ -20,7 +20,7 @@ namespace routing {
 
 class RandomRouting : public RoutingBase {
    public:
-    ISLDirection routePacket(inet::Ptr<const RoutingHeader> rh, SatelliteRouting* callerSat) override;
+    ISLDirection routePacket(inet::Ptr<const RoutingHeader> rh) override;
 };
 
 }  // namespace routing

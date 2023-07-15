@@ -23,6 +23,7 @@
 #include "routing/SendOnTag_m.h"
 #include "routing/core/NoSuchRouteException.h"
 #include "satellite/SatelliteRouting.h"
+#include "satellite/PacketSender.h"
 #include "topologycontrol/TopologyControlBase.h"
 
 using namespace omnetpp;
@@ -32,7 +33,7 @@ using namespace flora::topologycontrol;
 namespace flora {
 namespace satellite {
 
-class PacketHandlerRouting : public ClockUserModuleMixin<ActivePacketSinkBase> {
+class PacketHandlerRouting : public ClockUserModuleMixin<ActivePacketSinkBase>, public PacketSender {
    protected:
     SatelliteRouting *parentModule = nullptr;        // cached pointer
     inet::queueing::PacketQueue *queue = nullptr;    // cached pointer
@@ -56,13 +57,14 @@ class PacketHandlerRouting : public ClockUserModuleMixin<ActivePacketSinkBase> {
     virtual void collectPacket();
 
     // packet handler
+    void sendMessage(inet::Packet *pkt) override;
     void sendMessage(isldirection::ISLDirection dir, Packet *pkt, bool silent, int dstGs = -1);
+    void broadcastMessage(Packet *pkt);
     void dropPacket(Packet *msg, PacketDropReason reason, bool silent, int limit = -1);
     cGate *getGate(isldirection::ISLDirection routingResult, int gsId);
 
    public:
     virtual ~PacketHandlerRouting() { cancelAndDeleteClockEvent(collectionTimer); }
-    void broadcastMessage(Packet *pkt);
 
     virtual void handleCanPullPacketChanged(cGate *gate) override;
     virtual void handlePullPacketProcessed(Packet *packet, cGate *gate, bool successful) override;

@@ -26,7 +26,7 @@ class DSPRRouting : public RoutingBase {
    public:
     void initialize(int stage) override;
     virtual void handleTopologyChange() override;
-    ISLDirection routePacket(inet::Ptr<const RoutingHeader> rh, SatelliteRouting *callerSat) override;
+    ISLDirection routePacket(inet::Ptr<const RoutingHeader> rh) override;
 };
 
 }  // namespace routing

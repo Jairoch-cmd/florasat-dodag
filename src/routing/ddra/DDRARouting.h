@@ -27,37 +27,34 @@ namespace flora {
 namespace routing {
 namespace ddra {
 
-struct SatelliteState {
+class DDRARouting : public ClockUserModuleMixin<RoutingBase> {
+   protected:
+    int broadcastId = 0;
+    int queueThreshold = -1;
+    double timeSliceInterval = -1;
+    ClockEvent *timeSliceTimer = nullptr;
+
     bool congestedMsgSent = false;
     std::set<int> congestedSats = std::set<int>();
     int leftDrops = 0;
     int upDrops = 0;
     int rightDrops = 0;
     int downDrops = 0;
-};
-
-class DDRARouting : public ClockUserModuleMixin<RoutingBase> {
-   protected:
-    int broadcastId = 0;
-    int queueThreshold = -1;
-    std::unordered_map<int, SatelliteState> state;
-    double timeSliceInterval = -1;
-    ClockEvent *timeSliceTimer = nullptr;
 
    public:
     void initialize(int stage) override;
     void handleTopologyChange() override;
     void handleMessage(cMessage *msg) override;
-    void handleMessage(inet::Packet *pkt, SatelliteRouting *callerSat) override;
+    void handleMessage(satellite::PacketSender* sender, inet::Packet *pkt) override;
 
-    inet::Packet *handlePacketDrop(const inet::Packet *pkt, SatelliteRouting *callerSat, inet::PacketDropReason reason) override;
-    inet::Packet *handleQueueSize(SatelliteRouting *callerSat, int queueSize, int maxQueueSize) override;
+    void handlePacketDrop(satellite::PacketSender* sender, const inet::Packet *pkt, inet::PacketDropReason reason) override;
+    void handleQueueSize(satellite::PacketSender* sender, int queueSize, int maxQueueSize) override;
 
-    ISLDirection routePacket(inet::Ptr<const RoutingHeader> rh, SatelliteRouting *callerSat) override;
+    ISLDirection routePacket(inet::Ptr<const RoutingHeader> rh) override;
 
    protected:
-    void calculateRoutingTable(std::vector<std::vector<int>> &costMatrix, int satId);
-    inet::Packet *createTransportPacket(int srcId, const char *name);
+    void calculateRoutingTable(std::vector<std::vector<int>> &costMatrix);
+    inet::Packet *createTransportPacket(const char *name);
 };
 
 }  // namespace ddra

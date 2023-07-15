@@ -56,10 +56,7 @@ void PacketHandlerRouting::handleMessage(cMessage *msg) {
             receivedOnTag->setDir(isldirection::ISLDirection::DOWN);
         }
         // queue packets
-        inet::Packet *res = routing->handleQueueSize(parentModule, queue->getNumPackets(), maxQueueSize);
-        if (res != nullptr) {
-            broadcastMessage(res);
-        }
+        routing->handleQueueSize(this, queue->getNumPackets(), maxQueueSize);
         send(msg, "out");
     }
 }
@@ -79,42 +76,24 @@ void PacketHandlerRouting::collectPacket() {
     frame->setTTL(frame->getTTL() - 1);
     pkt->insertAtFront(frame);
 
+    switch (frame->getType()) {
+        case Type::G2G: {
+        } break;
+        case Type::S2S: {
+            routing->handleMessage(this, pkt);
+        } break;
+        case Type::SBroadcast: {
+            routing->handleMessage(this, pkt);
+        } break;
+        default: {
+            error("Unsupported type");
+        } break;
+    }
+
     handlePacketProcessed(pkt);
     updateDisplayString();
 
-    switch (frame->getType()) {
-        case Type::G2G: {
-            auto frame = pkt->peekAtFront<RoutingHeader>();
-            isldirection::ISLDirection dir;
-            try {
-                dir = routing->routePacket(frame, parentModule);
-            } catch (const routing::core::NoSuchRouteException &nsre) {
-                dropPacket(pkt, PacketDropReason::NO_ROUTE_FOUND, false);
-            }
-            // if packet has not reached dst and ttl is 0 -> drop packet
-            if (dir != isldirection::ISLDirection::GROUNDLINK && frame->getTTL() == 0) {
-                dropPacket(pkt, PacketDropReason::HOP_LIMIT_REACHED, false);
-            } else {
-                sendMessage(dir, pkt, false, frame->getDstGs());
-            }
-            break;
-        }
-        case Type::S2S: {
-            error("Unimplemented");
-            break;
-        }
-        case Type::SBroadcast: {
-            routing->handleMessage(pkt, parentModule);
-            if (frame->getTTL() != 0) {
-                broadcastMessage(pkt);
-            }
-            break;
-        }
-        default: {
-            error("Unsupported type");
-            break;
-        }
-    }
+    sendMessage(pkt);
 }
 
 cGate *PacketHandlerRouting::getGate(isldirection::ISLDirection dir, int gsId) {
@@ -143,6 +122,43 @@ cGate *PacketHandlerRouting::getGate(isldirection::ISLDirection dir, int gsId) {
     }
     ASSERT(outputGate != nullptr);
     return outputGate;
+}
+
+void PacketHandlerRouting::sendMessage(inet::Packet *pkt) {
+    Enter_Method("sendMessage");
+    auto frame = pkt->peekAtFront<RoutingHeader>();
+
+    switch (frame->getType()) {
+        case Type::G2G: {
+            isldirection::ISLDirection dir;
+            try {
+                dir = routing->routePacket(frame);
+            } catch (const routing::core::NoSuchRouteException &nsre) {
+                dropPacket(pkt, PacketDropReason::NO_ROUTE_FOUND, false);
+            }
+            // if packet has not reached dst and ttl is 0 -> drop packet
+            if (dir != isldirection::ISLDirection::GROUNDLINK && frame->getTTL() == 0) {
+                dropPacket(pkt, PacketDropReason::HOP_LIMIT_REACHED, false);
+            } else {
+                sendMessage(dir, pkt, false, frame->getDstGs());
+            }
+            break;
+        }
+        case Type::S2S: {
+            error("Unimplemented");
+            break;
+        }
+        case Type::SBroadcast: {
+            if (frame->getTTL() != 0) {
+                broadcastMessage(pkt);
+            }
+            break;
+        }
+        default: {
+            error("Unsupported type");
+            break;
+        }
+    }
 }
 
 void PacketHandlerRouting::sendMessage(isldirection::ISLDirection dir, Packet *pkt, bool silent, int dstGs) {
@@ -214,10 +230,7 @@ void PacketHandlerRouting::broadcastMessage(Packet *pkt) {
 
 void PacketHandlerRouting::dropPacket(Packet *pkt, PacketDropReason reason, bool silent, int limit) {
     if (!silent) {
-        inet::Packet *res = routing->handlePacketDrop(pkt, parentModule, reason);
-        if (res != nullptr) {
-            broadcastMessage(res);
-        }
+        routing->handlePacketDrop(this, pkt, reason);
     }
 
     PacketProcessorBase::dropPacket(pkt, reason);
