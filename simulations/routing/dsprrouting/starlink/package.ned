@@ -23,10 +23,7 @@ network DsprRoutingStarlink
     submodules:
         groundStation[nrOfGS]: GroundStationRouting;
         loRaGW[nrOfGW]: SatelliteRouting;
-        routing: DsprRouting {
-            @display("p=-128,373.375;i=block/routing");
-        }
-
+        
         constellationCreator: ConstellationCreator {
             @display("p=-128,473.375;i=block/cogwheel");
         }

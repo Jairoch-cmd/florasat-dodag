@@ -42,10 +42,6 @@ network DiscoRoutingStarlink
             @display("p=25,273.375;i=block/routing");
         }; // network autoconfiguration
 
-        routing: DiscoRouting {
-            @display("p=25,373.375;i=block/routing");
-        }
-
         constellationCreator: ConstellationCreator {
             @display("p=25,473.375;i=block/cogwheel");
         }

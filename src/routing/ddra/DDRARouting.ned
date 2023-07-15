@@ -1,6 +1,8 @@
 package flora.routing.ddra;
 
-simple DDRARouting
+import flora.routing.RoutingBase;
+
+simple DDRARouting like RoutingBase
 {
     parameters:
         @class(routing::ddra::DDRARouting);

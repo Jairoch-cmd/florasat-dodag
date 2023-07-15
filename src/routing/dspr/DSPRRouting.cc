@@ -5,18 +5,18 @@
  *     Author: Robin Ohs
  */
 
-#include "DsprRouting.h"
+#include "DSPRRouting.h"
 
 namespace flora {
 namespace routing {
 
-Define_Module(DsprRouting);
+Define_Module(DSPRRouting);
 
-void DsprRouting::initialize(int stage) {
+void DSPRRouting::initialize(int stage) {
     RoutingBase::initialize(stage);
 }
 
-void DsprRouting::handleTopologyChange() {
+void DSPRRouting::handleTopologyChange() {
     Enter_Method("handleTopologyChange");
     // generate cost matrix for topology
     int constellationSize = topologyControl->getNumberOfSatellites();
@@ -64,7 +64,7 @@ void DsprRouting::handleTopologyChange() {
     }
 }
 
-ISLDirection DsprRouting::routePacket(inet::Ptr<const RoutingHeader> rh, SatelliteRouting *callerSat) {
+ISLDirection DSPRRouting::routePacket(inet::Ptr<const RoutingHeader> rh, SatelliteRouting *callerSat) {
     Enter_Method("routePacket");
     auto forwardingTable = static_cast<ForwardingTable *>(callerSat->getSubmodule("forwardingTable"));
     return forwardingTable->getNextHop(rh->getDstGs());

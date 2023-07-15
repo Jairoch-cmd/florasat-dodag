@@ -42,10 +42,6 @@ network DsprRoutingIridium
             @display("p=25,273.375;i=block/routing");
         }; // network autoconfiguration
 
-        routing: DsprRouting {
-            @display("p=25,373.375;i=block/routing");
-        }
-
         constellationCreator: ConstellationCreator {
             @display("p=25,473.375;i=block/cogwheel");
         }
@@ -69,7 +65,6 @@ network DsprRoutingIridium
         eventManager: EventManager {
             @display("p=25,973.375");
         }
-
 
     connections allowunconnected:
         

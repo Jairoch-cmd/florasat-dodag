@@ -1,6 +1,8 @@
 package flora.routing.disco;
 
-simple DiscoRouting
+import flora.routing.RoutingBase;
+
+simple DiscoRouting like RoutingBase
 {
     parameters:
         @class(routing::DiscoRouting);

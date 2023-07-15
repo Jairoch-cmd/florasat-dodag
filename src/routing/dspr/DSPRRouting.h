@@ -22,7 +22,7 @@
 namespace flora {
 namespace routing {
 
-class DsprRouting : public RoutingBase {
+class DSPRRouting : public RoutingBase {
    public:
     void initialize(int stage) override;
     virtual void handleTopologyChange() override;

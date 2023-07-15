@@ -140,8 +140,13 @@ std::vector<DijkstraNode> runDijkstra(const std::vector<std::vector<int>>& cost,
         if (nearest == dst) break;
 
         for (size_t j = 0; j < size; j++) {
-            if (cost[nearest][j] != INT_MAX && nodes[j].distance > nodes[nearest].distance + cost[nearest][j]) {
-                nodes[j].distance = nodes[nearest].distance + cost[nearest][j];
+            // ignore visited nodes
+            if(nodes[j].visited) continue;
+            // ignore node pairs without edge
+            if(cost[nearest][j] == INT_MAX) continue;
+            int alt = minValue + cost[nearest][j];
+            if (nodes[j].distance > alt) {
+                nodes[j].distance = alt;
                 nodes[j].prev = nearest;
             }
         }

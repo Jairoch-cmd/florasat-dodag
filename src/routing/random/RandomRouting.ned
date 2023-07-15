@@ -1,6 +1,8 @@
 package flora.routing.random;
 
-simple RandomRouting
+import flora.routing.RoutingBase;
+
+simple RandomRouting like RoutingBase
 {
     parameters:
         @class(routing::RandomRouting);
