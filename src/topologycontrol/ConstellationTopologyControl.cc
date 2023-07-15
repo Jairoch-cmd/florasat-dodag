@@ -14,9 +14,6 @@ Define_Module(ConstellationTopologyControl);
 
 void ConstellationTopologyControl::initialize(int stage) {
     TopologyControlBase::initialize(stage);
-
-    // Constellation related initialization
-    routing = check_and_cast<routing::RoutingBase *>(getSystemModule()->getSubmodule("routing"));
 }
 
 void ConstellationTopologyControl::updateTopology() {
@@ -243,7 +240,10 @@ void ConstellationTopologyControl::trackTopologyChange() {
     // notify routing module about topology change.
     // Not all algorithms are required to react to this, if they are purely dynamic.
     // This call can be used to simulate pre-planned routing tables.
-    routing->handleTopologyChange();
+
+    for (size_t i = 0; i < numSatellites; i++) {
+        static_cast<routing::RoutingBase *>(satellites.at(i)->getSubmodule("routing"))->handleTopologyChange();
+    }
 }
 
 }  // namespace topologycontrol

@@ -35,6 +35,7 @@ class SatelliteRoutingBase : public cSimpleModule, public PositionAwareBase {
     int satPlane;
     int satNumberInPlane;
     NoradA *noradModule;
+
     /** @brief The upper latitude to shut down inter-plane ISL. (Noth-Pole) */
     double upperLatitudeBound;
     /** @brief The lower latitude to shut down inter-plane ISL. (South-Pole) */

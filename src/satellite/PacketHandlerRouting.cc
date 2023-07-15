@@ -19,7 +19,7 @@ void PacketHandlerRouting::initialize(int stage) {
     if (stage == inet::INITSTAGE_LOCAL) {
         parentModule = check_and_cast<SatelliteRouting *>(getParentModule());
         queue = check_and_cast<inet::queueing::PacketQueue *>(getParentModule()->getSubmodule("queue"));
-        routing = check_and_cast<routing::RoutingBase *>(getSystemModule()->getSubmodule("routing"));
+        routing = check_and_cast<routing::RoutingBase *>(getParentModule()->getSubmodule("routing"));
         tc = check_and_cast<TopologyControlBase *>(getSystemModule()->getSubmodule("topologyControl"));
 
         maxHops = par("maxHops");

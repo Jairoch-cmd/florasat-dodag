@@ -18,7 +18,7 @@ void PacketGenerator::initialize(int stage) {
         numGroundStations = getSystemModule()->getSubmoduleVectorSize("groundStation");
         topologycontrol = check_and_cast<topologycontrol::TopologyControlBase *>(getSystemModule()->getSubmodule("topologyControl"));
         routingTable = check_and_cast<networklayer::ConstellationRoutingTable *>(getSystemModule()->getSubmodule("constellationRoutingTable"));
-        routingModule = check_and_cast<routing::RoutingBase *>(getSystemModule()->getSubmodule("routing"));
+        routingModule = check_and_cast<routing::RoutingBase *>(getSystemModule()->getSubmodule("loRaGW", 0)->getSubmodule("routing"));
 
         numSent = 0;
         numReceived = 0;
@@ -65,9 +65,9 @@ void PacketGenerator::handleMessage(cMessage *msg) {
 
         EV << "Send to " << dstGs << endl;
 
-        auto satPair = routingModule->calculateFirstAndLastSatellite(groundStationId, dstGs);
-        auto firstSat = satPair.first;
-        auto lastSat = satPair.second;
+        std::pair<int, int> satPair = routingModule->calculateFirstAndLastSatellite(groundStationId, dstGs);
+        int firstSat = satPair.first;
+        int lastSat = satPair.second;
         int gateIndex = topologycontrol->getGroundstationSatConnection(groundStationId, firstSat).gsGateIndex;
 
         cGate *satLink = gate("satelliteLink$o", gateIndex);

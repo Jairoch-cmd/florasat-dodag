@@ -32,9 +32,6 @@ class ConstellationTopologyControl : public TopologyControlBase {
     void updateGroundstationLinks();
     void updateISLInWalkerDelta();
     void updateISLInWalkerStar();
-
-   protected:
-    routing::RoutingBase* routing;
 };
 
 }  // namespace topologycontrol

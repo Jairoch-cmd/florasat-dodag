@@ -36,7 +36,7 @@ module SatelliteRouting extends SatelliteRoutingBase
             @display("p=700,100");
         }
 
-        routingModule: <> like RoutingBase {
+        routing: <> like RoutingBase {
             @display("p=500,300");
         }
         
