@@ -20,7 +20,6 @@ import flora.ground.GroundStationRouting;
 import flora.satellite.SatelliteRouting;
 import flora.constellation.ConstellationCreator;
 import flora.topologycontrol.ConstellationTopologyControl;
-import flora.routing.dspr.DsprRouting;
 import flora.mobility.SatMobilityOrchestrator;
 import flora.networklayer.ConstellationRoutingTable;
 import flora.events.EventManager;
@@ -31,8 +30,8 @@ network DsprRoutingIridium
 {
     parameters:
         @display("bgb=2160,1080;bgi=background_earth,s");
-        int nrOfGS = default(7);
-        int nrOfGW = default(66);
+        int nrOfGS;
+        int nrOfGW;
 
     submodules:
         groundStation[nrOfGS]: GroundStationRouting;

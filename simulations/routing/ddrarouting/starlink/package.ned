@@ -19,8 +19,8 @@ network DDRARoutingStarlink
 {
     parameters:
         @display("bgb=2160,1080;bgi=background_earth,s");
-        int nrOfGS = default(7);
-        int nrOfGW = default(300);
+        int nrOfGS;
+        int nrOfGW;
 
     submodules:
         groundStation[nrOfGS]: GroundStationRouting;

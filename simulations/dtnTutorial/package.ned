@@ -9,7 +9,7 @@ import flora.satellite.SatelliteRouting;
 import flora.constellation.ConstellationCreator;
 import flora.topologycontrol.DtnTopologyControl;
 import flora.routing.random.RandomRouting;
-import flora.routing.dspr.DsprRouting;
+import flora.routing.dspr.DSPRRouting;
 import flora.mobility.SatMobilityOrchestrator;
 import flora.routing.dtn.contactplan.ContactPlan;
 import inet.visualizer.common.IntegratedVisualizer;
@@ -26,7 +26,7 @@ network DtnSim
     submodules:
         groundStation[nrOfGS]: GroundStationRouting;
         loRaGW[nrOfGW]: SatelliteRouting;
-        routing: DsprRouting {
+        routing: DSPRRouting {
             @display("p=-128,373.375;i=block/routing");
         }
         
