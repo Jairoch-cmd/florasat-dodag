@@ -17,7 +17,7 @@ package flora.satellite;
 
 import inet.node.inet.INetworkNode;
 import flora.routing.ForwardingTable;
-import flora.routing.RoutingBase;
+import flora.routing.IRoutingBase;
 import flora.satellite.SatelliteRoutingBase;
 import flora.satellite.PacketHandlerRouting;
 import inet.queueing.queue.DropTailQueue;
@@ -36,7 +36,7 @@ module SatelliteRouting extends SatelliteRoutingBase
             @display("p=700,100");
         }
 
-        routing: <> like RoutingBase {
+        routing: <> like IRoutingBase {
             @display("p=500,300");
         }
         

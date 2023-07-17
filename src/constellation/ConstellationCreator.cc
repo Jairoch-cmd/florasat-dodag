@@ -55,7 +55,7 @@ void ConstellationCreator::initialize() {
 }
 
 void ConstellationCreator::createSatellites() {
-    double raanDelta = raanSpread / planeCount;                   // ΔΩ = 2𝜋/𝑃 in [0,2𝜋]
+    double raanDelta = (double)raanSpread / planeCount;                   // ΔΩ = 2𝜋/𝑃 in [0,2𝜋]
     double phaseDifference = 360.0 / satsPerPlane;                // ΔΦ = 2𝜋/Q in [0,2𝜋]
     double phaseOffset = (360.0 * interPlaneSpacing) / satCount;  // Δ𝑓 = 2𝜋𝐹/𝑃𝑄 in [0,2𝜋[
     VALIDATE(raanDelta >= 0 && raanDelta <= 360.0);
@@ -74,24 +74,6 @@ void ConstellationCreator::createSatellites() {
         }
     }
 }
-
-// void ConstellationCreator::createSatellites() {
-//     double meanAnomalyDelta = 360.0 / satsPerPlane;
-//     // double angularMeasurePerSlot = (360.0 / satCount) - eccentricity * sin(angularMeasurePerSlot);
-//     double angularMeasurePerSlot = (360.0 / satCount);
-//     double raanDelta = raanSpread / planeCount ;
-
-//     // iterate over planes
-//     for (size_t plane = 0; plane < planeCount; plane++) {
-//         // create plane satellites
-//         double raan = raanDelta * plane;
-//         for (size_t planeSat = 0; planeSat < satsPerPlane; planeSat++) {
-//             int index = planeSat + plane * satsPerPlane;
-//             double meanAnomaly = std::fmod(planeSat * meanAnomalyDelta, 360.0);
-//             createSatellite(index, raan, meanAnomaly, plane);
-//         }
-//     }
-// }
 
 void ConstellationCreator::createSatellite(int index, double raan, double meanAnomaly, int plane) {
     cModule *parent = getParentModule();

@@ -12,9 +12,6 @@ namespace routing {
 
 Define_Module(DiscoRouting);
 
-void DiscoRouting::initialize(int stage) {
-    RoutingBase::initialize(stage);
-}
 
 void DiscoRouting::handleTopologyChange() {
     Enter_Method("handleTopologyChange");
@@ -79,16 +76,46 @@ void DiscoRouting::handleTopologyChange() {
     }
 }
 
-ISLDirection DiscoRouting::routePacket(inet::Ptr<const RoutingHeader> rh) {
-    Enter_Method("routePacket");
+void DiscoRouting::preparePacket(inet::Packet* pkt) {
+    Enter_Method("preparePacket");
 
-    // check that its no unsupported packet
-    flora::Type type = rh->getType();
-    if (type != flora::Type::G2G) {
-        error("Unsupported Packet received!");
-    }
+    auto cstHeader = pkt->peekAtFront<CstRoutingHeader>();
+    auto discoHeader = makeShared<DiscoRoutingHeader>();
+    discoHeader->setDstGs(cstHeader->getDstGs());
+    discoHeader->setTTL(maxHops);
+    discoHeader->setChunkLength(B(8));
+    pkt->insertAtFront(discoHeader);
+}
+
+void DiscoRouting::wrapUpPacket(inet::Packet* pkt) {
+    Enter_Method("wrapUpPacket");
+
+    auto header = pkt->removeAtFront<DiscoRoutingHeader>();
+    // TODO: Record remaining hops
+}
+
+void DiscoRouting::handlePacket(satellite::PacketSender* sender, inet::Packet* pkt) {
+    Enter_Method("handlePacket");
+
+    auto header = pkt->removeAtFront<DiscoRoutingHeader>();
+    int dstGs = header->getDstGs();
+    int ttl = header->getTTL() - 1;
+    header->setTTL(ttl);
+    pkt->insertAtFront(header);
+
     auto forwardingTable = static_cast<ForwardingTable*>(sat->getSubmodule("forwardingTable"));
-    return forwardingTable->getNextHop(rh->getDstGs());
+    try {
+        ISLDirection dir = forwardingTable->getNextHop(dstGs);
+        if (dir == ISLDirection::GROUNDLINK) {
+            sender->sendMessage(pkt, dir, false, dstGs);
+        } else if(ttl <= 0) {
+            sender->dropPacket(pkt, PacketDropReason::HOP_LIMIT_REACHED, false);
+        } else {
+            sender->sendMessage(pkt, dir, false, -1);
+        }
+    } catch (const routing::core::NoSuchRouteException& nsre) {
+        sender->dropPacket(pkt, PacketDropReason::NO_ROUTE_FOUND, false);
+    }
 }
 
 std::vector<int> DiscoRouting::discoRouteA2A(const core::MinHopsRes& minHops, const topologycontrol::TopologyControlBase* tC, int src, int dst) {

@@ -12,16 +12,15 @@
 
 #include <vector>
 
+#include "DDRARoutingHeader_m.h"
 #include "core/utils/SetUtils.h"
 #include "core/utils/VectorUtils.h"
 #include "inet/common/clock/ClockUserModuleMixin.h"
 #include "inet/common/packet/Packet.h"
 #include "routing/ForwardingTable.h"
 #include "routing/RoutingBase.h"
-#include "routing/RoutingHeader_m.h"
 #include "routing/SendOnTag_m.h"
 #include "routing/core/DijkstraShortestPath.h"
-#include "routing/ddra/DDRAProtocolTag_m.h"
 
 namespace flora {
 namespace routing {
@@ -34,6 +33,7 @@ class DDRARouting : public ClockUserModuleMixin<RoutingBase> {
     double timeSliceInterval = -1;
     ClockEvent *timeSliceTimer = nullptr;
 
+    bool dynamicRoutesCreated = false;
     bool congestedMsgSent = false;
     std::set<int> congestedSats = std::set<int>();
     int leftDrops = 0;
@@ -42,19 +42,19 @@ class DDRARouting : public ClockUserModuleMixin<RoutingBase> {
     int downDrops = 0;
 
    public:
-    void initialize(int stage) override;
     void handleTopologyChange() override;
-    void handleMessage(cMessage *msg) override;
-    void handleMessage(satellite::PacketSender* sender, inet::Packet *pkt) override;
-
-    void handlePacketDrop(satellite::PacketSender* sender, const inet::Packet *pkt, inet::PacketDropReason reason) override;
-    void handleQueueSize(satellite::PacketSender* sender, int queueSize, int maxQueueSize) override;
-
-    ISLDirection routePacket(inet::Ptr<const RoutingHeader> rh) override;
+    void preparePacket(inet::Packet *pkt) override;
+    void wrapUpPacket(inet::Packet *pkt) override;
+    void handlePacket(satellite::PacketSender *sender, inet::Packet *pkt) override;
+    void handlePacketDrop(satellite::PacketSender *sender, const inet::Packet *pkt, inet::PacketDropReason reason) override;
+    void handleQueueSize(satellite::PacketSender *sender, int queueSize, int maxQueueSize) override;
 
    protected:
+    void initialize(int stage) override;
+    void handleMessage(cMessage *msg) override;
     void calculateRoutingTable(std::vector<std::vector<int>> &costMatrix);
-    inet::Packet *createTransportPacket(const char *name);
+    inet::Packet *createControlPacket(PacketType type, int failureTargetSat = -1);
+    void broadcastPacket(satellite::PacketSender *sender, inet::Packet *pkt);
 };
 
 }  // namespace ddra

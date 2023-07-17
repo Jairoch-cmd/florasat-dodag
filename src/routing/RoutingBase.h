@@ -12,14 +12,14 @@
 
 #include <vector>
 
-#include "RoutingHeader_m.h"
+#include "CstRoutingHeader_m.h"
 #include "core/utils/VectorUtils.h"
 #include "inet/common/packet/Packet.h"
 #include "routing/core/DijkstraShortestPath.h"
 #include "routing/core/UnroutableException.h"
+#include "satellite/PacketSender.h"
 #include "satellite/SatelliteRouting.h"
 #include "topologycontrol/TopologyControlBase.h"
-#include "satellite/PacketSender.h"
 
 namespace flora {
 namespace routing {
@@ -30,6 +30,7 @@ using namespace isldirection;
 
 class RoutingBase : public cSimpleModule {
    protected:
+    int maxHops;
     topologycontrol::TopologyControlBase *topologyControl = nullptr;
     SatelliteRouting *sat = nullptr;
 
@@ -49,46 +50,33 @@ class RoutingBase : public cSimpleModule {
     virtual std::pair<int, int> calculateFirstAndLastSatellite(int srcGs, int dstGs);
 
     /**
-     * Most important method for routing modules, must be implemented by all subclasses.
-     * Given a pointer to a RoutingHeader decides the next direction.
+     * Called after satellite received packet from ground station.
      */
-    virtual ISLDirection routePacket(inet::Ptr<const RoutingHeader> rh) = 0;
+    virtual void preparePacket(inet::Packet *pkt) = 0;
 
     /**
-     * Handler for messages exchanged between satellites to organize congestion control, etc.
-     *
-     * -> Base implementation is intentionally blank, as not all algorithms are dynamic.
+     * Called before satellite sends packet to ground station.
      */
-    virtual void handleMessage(satellite::PacketSender* sender, inet::Packet *pkt){};
+    virtual void wrapUpPacket(inet::Packet *pkt) = 0;
 
     /**
-     * Handler for omnetpp self messages.
-     *
-     * -> Base implementation is intentionally blank, as not all algorithms require self messages.
+     * Handler for packets and messages exchanged between satellites to organize congestion control, etc.
      */
-    virtual void handleMessage(cMessage *msg) override {
-        if (!msg->isSelfMessage()) {
-            error("Only accepts self messages!");
-        }
-    };
+    virtual void handlePacket(satellite::PacketSender *sender, inet::Packet *pkt) = 0;
 
     /**
      * Handler called if the packet handler drops a packet.
-     * Returns a pointer to a packet that is broadcasted afterwards.
-     * Will do nothing if nullptr is returned.
      *
      * -> Base implementation is intentionally blank, as not all algorithms are dynamic.
      */
-    virtual void handlePacketDrop(satellite::PacketSender* sender, const inet::Packet *pkt, inet::PacketDropReason reason){};
+    virtual void handlePacketDrop(satellite::PacketSender *sender, const inet::Packet *pkt, inet::PacketDropReason reason){};
 
     /**
      * Handler called if satellites enqueues a packet. Is called with the current queueSize.
-     * Returns a pointer to a packet that is broadcasted afterwards.
-     * Will do nothing if nullptr is returned.
      *
      * -> Base implementation is intentionally blank, as not all algorithms are dynamic.
      */
-    virtual void handleQueueSize(satellite::PacketSender* sender, int queueSize, int maxQueueSize){};
+    virtual void handleQueueSize(satellite::PacketSender *sender, int queueSize, int maxQueueSize){};
 
     /** @brief Returns the index of a groundlink inside the groundlink gate vector.*/
     int getGroundlinkIndex(int satelliteId, int groundstationId);
@@ -97,6 +85,17 @@ class RoutingBase : public cSimpleModule {
     virtual void initialize(int stage) override;
     int numInitStages() const override { return inet::NUM_INIT_STAGES; }
     std::set<int> const &getConnectedSatellites(int groundStationId) const;
+
+    /**
+     * Handler for omnetpp self messages.
+     *
+     * -> Base implementation is intentionally blank, as not all algorithms require self messages.
+     */
+    virtual void handleMessage(cMessage *msg) override {
+        if (!msg->isSelfMessage()) {
+            error("Only accepts self message+s!");
+        }
+    };
 };
 
 }  // namespace routing

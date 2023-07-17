@@ -12,11 +12,11 @@
 
 #include <vector>
 
+#include "DiscoRoutingHeader_m.h"
 #include "core/utils/VectorUtils.h"
 #include "inet/common/packet/Packet.h"
 #include "routing/ForwardingTable.h"
 #include "routing/RoutingBase.h"
-#include "routing/RoutingHeader_m.h"
 #include "routing/core/MinHopCount.h"
 
 namespace flora {
@@ -29,9 +29,10 @@ class DiscoRouting : public RoutingBase {
     std::vector<int> discoRouteA2D(const core::MinHopsRes& minHops, const topologycontrol::TopologyControlBase* tC, int src, int dst);
 
    public:
-    void initialize(int stage) override;
     virtual void handleTopologyChange() override;
-    ISLDirection routePacket(inet::Ptr<const RoutingHeader> rh) override;
+    void preparePacket(inet::Packet* pkt) override;
+    void wrapUpPacket(inet::Packet* pkt) override;
+    void handlePacket(satellite::PacketSender* sender, inet::Packet* pkt) override;
 };
 
 }  // namespace routing

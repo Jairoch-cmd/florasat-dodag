@@ -56,7 +56,7 @@ void PacketHandlerRouting::handleMessage(cMessage *msg) {
             receivedOnTag->setDir(isldirection::ISLDirection::DOWN);
         }
         // queue packets
-        routing->handleQueueSize(this, queue->getNumPackets(), maxQueueSize);
+        routing->handleQueueSize(this, queue->getNumPackets() + 1, maxQueueSize);
         send(msg, "out");
     }
 }
@@ -70,132 +70,56 @@ void PacketHandlerRouting::collectPacket() {
     auto pkt = provider->pullPacket(inputGate->getPathStartGate());
     take(pkt);
 
-    auto frame = pkt->removeAtFront<RoutingHeader>();
-
-    // set meta data
-    frame->setTTL(frame->getTTL() - 1);
-    pkt->insertAtFront(frame);
-
-    switch (frame->getType()) {
-        case Type::G2G: {
-        } break;
-        case Type::S2S: {
-            routing->handleMessage(this, pkt);
-        } break;
-        case Type::SBroadcast: {
-            routing->handleMessage(this, pkt);
-        } break;
-        default: {
-            error("Unsupported type");
-        } break;
-    }
-
     handlePacketProcessed(pkt);
     updateDisplayString();
 
-    sendMessage(pkt);
-}
-
-cGate *PacketHandlerRouting::getGate(isldirection::ISLDirection dir, int gsId) {
-    cGate *outputGate = nullptr;
-    switch (dir) {
-        case isldirection::ISLDirection::DOWN: {
-            outputGate = gate("downOut");
-        } break;
-        case isldirection::ISLDirection::UP: {
-            outputGate = gate("upOut");
-        } break;
-        case isldirection::ISLDirection::LEFT: {
-            outputGate = gate("leftOut");
-        } break;
-        case isldirection::ISLDirection::RIGHT: {
-            outputGate = gate("rightOut");
-        } break;
-        case isldirection::ISLDirection::GROUNDLINK: {
-            int gateIndex = routing->getGroundlinkIndex(satIndex, gsId);
-            if (gateIndex == -1) error("No valid groundlink index found between %d and %d.", satIndex, gsId);
-            outputGate = gate("groundLinkOut", gateIndex);
-        } break;
-        default: {
-            error("Unexpected gate");
-        } break;
+    // if packet came from ground, prepare it with routing module
+    if (pkt->getTag<routing::ReceivedOnTag>()->getDir() == isldirection::ISLDirection::GROUNDLINK) {
+        routing->preparePacket(pkt);
     }
-    ASSERT(outputGate != nullptr);
-    return outputGate;
+
+    routing->handlePacket(this, pkt);
 }
 
-void PacketHandlerRouting::sendMessage(inet::Packet *pkt) {
+void PacketHandlerRouting::sendMessage(Packet *sendPkt, isldirection::ISLDirection dir, bool silent, int dstGs) {
     Enter_Method("sendMessage");
-    auto frame = pkt->peekAtFront<RoutingHeader>();
+    Packet *pkt = sendPkt->dup();
 
-    switch (frame->getType()) {
-        case Type::G2G: {
-            isldirection::ISLDirection dir;
-            try {
-                dir = routing->routePacket(frame);
-            } catch (const routing::core::NoSuchRouteException &nsre) {
-                dropPacket(pkt, PacketDropReason::NO_ROUTE_FOUND, false);
-            }
-            // if packet has not reached dst and ttl is 0 -> drop packet
-            if (dir != isldirection::ISLDirection::GROUNDLINK && frame->getTTL() == 0) {
-                dropPacket(pkt, PacketDropReason::HOP_LIMIT_REACHED, false);
-            } else {
-                sendMessage(dir, pkt, false, frame->getDstGs());
-            }
-            break;
-        }
-        case Type::S2S: {
-            error("Unimplemented");
-            break;
-        }
-        case Type::SBroadcast: {
-            if (frame->getTTL() != 0) {
-                broadcastMessage(pkt);
-            }
-            break;
-        }
-        default: {
-            error("Unsupported type");
-            break;
-        }
-    }
-}
+    ASSERT(dir != isldirection::ISLDirection::GROUNDLINK || (dir == isldirection::ISLDirection::GROUNDLINK && dstGs != -1));
 
-void PacketHandlerRouting::sendMessage(isldirection::ISLDirection dir, Packet *pkt, bool silent, int dstGs) {
     auto sendOnTag = pkt->addTagIfAbsent<routing::SendOnTag>();
+    sendOnTag->setDir(dir);
     bool drop = false;
     switch (dir) {
         case isldirection::ISLDirection::LEFT: {
             if (!parentModule->gate("leftOut")->isConnectedOutside()) {
                 EV << "DROP PACKET -> left not connected" << endl;
-                sendOnTag->setDir(isldirection::ISLDirection::LEFT);
                 drop = true;
             }
         } break;
         case isldirection::ISLDirection::UP: {
             if (!parentModule->gate("upOut")->isConnectedOutside()) {
                 EV << "DROP PACKET -> up not connected" << endl;
-                sendOnTag->setDir(isldirection::ISLDirection::UP);
                 drop = true;
             }
         } break;
         case isldirection::ISLDirection::RIGHT: {
             if (!parentModule->gate("rightOut")->isConnectedOutside()) {
                 EV << "DROP PACKET -> right not connected" << endl;
-                sendOnTag->setDir(isldirection::ISLDirection::RIGHT);
                 drop = true;
             }
         } break;
         case isldirection::ISLDirection::DOWN: {
             if (!parentModule->gate("downOut")->isConnectedOutside()) {
                 EV << "DROP PACKET -> down not connected" << endl;
-                sendOnTag->setDir(isldirection::ISLDirection::DOWN);
                 drop = true;
             }
         } break;
         case isldirection::ISLDirection::GROUNDLINK: {
             // intentionally blank, as groundlink has no state currently
+            pkt->removeTagIfPresent<routing::ReceivedOnTag>();
             pkt->removeTagIfPresent<routing::SendOnTag>();
+            routing->wrapUpPacket(pkt);
         } break;
         default: {
             error("Unexpected direction");
@@ -209,33 +133,44 @@ void PacketHandlerRouting::sendMessage(isldirection::ISLDirection dir, Packet *p
     }
 }
 
-void PacketHandlerRouting::broadcastMessage(Packet *pkt) {
-    VALIDATE(pkt != nullptr);
+void PacketHandlerRouting::dropPacket(Packet *dropPkt, PacketDropReason reason, bool silent) {
+    Enter_Method("dropPacket");
 
-    take(pkt);
-    if (parentModule->hasLeftSat()) {
-        sendMessage(isldirection::ISLDirection::LEFT, pkt->dup(), true);
-    }
-    if (parentModule->hasUpSat()) {
-        sendMessage(isldirection::ISLDirection::UP, pkt->dup(), true);
-    }
-    if (parentModule->hasRightSat()) {
-        sendMessage(isldirection::ISLDirection::RIGHT, pkt->dup(), true);
-    }
-    if (parentModule->hasDownSat()) {
-        sendMessage(isldirection::ISLDirection::DOWN, pkt->dup(), true);
-    }
-    delete pkt;
-}
-
-void PacketHandlerRouting::dropPacket(Packet *pkt, PacketDropReason reason, bool silent, int limit) {
     if (!silent) {
-        routing->handlePacketDrop(this, pkt, reason);
+        routing->handlePacketDrop(this, dropPkt, reason);
     }
 
-    PacketProcessorBase::dropPacket(pkt, reason);
+    PacketProcessorBase::dropPacket(dropPkt, reason);
     numDroppedPackets++;
     updateDisplayString();
+}
+
+cGate *PacketHandlerRouting::getGate(isldirection::ISLDirection dir, int gsId) {
+    cGate *outputGate = nullptr;
+    switch (dir) {
+        case isldirection::ISLDirection::LEFT: {
+            outputGate = gate("leftOut");
+        } break;
+        case isldirection::ISLDirection::UP: {
+            outputGate = gate("upOut");
+        } break;
+        case isldirection::ISLDirection::RIGHT: {
+            outputGate = gate("rightOut");
+        } break;
+        case isldirection::ISLDirection::DOWN: {
+            outputGate = gate("downOut");
+        } break;
+        case isldirection::ISLDirection::GROUNDLINK: {
+            int gateIndex = routing->getGroundlinkIndex(satIndex, gsId);
+            if (gateIndex == -1) error("No valid groundlink index found between %d and %d.", satIndex, gsId);
+            outputGate = gate("groundLinkOut", gateIndex);
+        } break;
+        default: {
+            error("Unexpected gate");
+        } break;
+    }
+    ASSERT(outputGate != nullptr);
+    return outputGate;
 }
 
 void PacketHandlerRouting::handleCanPullPacketChanged(cGate *gate) {

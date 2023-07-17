@@ -14,7 +14,6 @@
 #include "inet/common/INETDefs.h"
 #include "inet/common/Simsignals.h"
 #include "inet/common/packet/Packet.h"
-#include "routing/RoutingHeader_m.h"
 
 using namespace omnetpp;
 using namespace inet;
@@ -46,8 +45,12 @@ class SatelliteRouting : public SatelliteRoutingBase, cListener {
     long numDroppedIfDown;
     cOutVector droppedIfDownCountStats;
 
+    long numDroppedNoRoute;
+    cOutVector droppedNoRouteCountStats;
+
     long numReceived;
     cOutVector receivedCountStats;
+    
 };
 
 }  // namespace satellite

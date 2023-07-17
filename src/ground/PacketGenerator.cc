@@ -59,11 +59,11 @@ void PacketGenerator::handleMessage(cMessage *msg) {
         send(pkt, "transportOut");
     } else if (pkt->arrivedOn("transportIn")) {
         auto frame = pkt->peekAtFront<Ipv4Header>();
-        EV << "RCVD: " << frame->getSrcAddress() << "->" << frame->getDestAddress() << endl;
+        // EV << "RCVD: " << frame->getSrcAddress() << "->" << frame->getDestAddress() << endl;
         // auto frame = pkt->peekAtFront<TransportHeader>();
         int dstGs = routingTable->getGroundstationFromAddress(L3Address(frame->getDestAddress()));
 
-        EV << "Send to " << dstGs << endl;
+        // EV << "Send to " << dstGs << endl;
 
         std::pair<int, int> satPair = routingModule->calculateFirstAndLastSatellite(groundStationId, dstGs);
         int firstSat = satPair.first;
@@ -83,13 +83,16 @@ void PacketGenerator::handleMessage(cMessage *msg) {
             send(pkt, satLink);
         }
     } else if (msg->isSelfMessage()) {
-        auto &tag = pkt->getTag<GroundLinkTag>();
+        auto tag = pkt->getTag<GroundLinkTag>();
         auto gateIndex = tag->getGateIndex();
         cGate *satLink = gate("satelliteLink$o", gateIndex);
         if (satLink->getTransmissionChannel()->isBusy()) {
             scheduleAt(satLink->getTransmissionChannel()->getTransmissionFinishTime(), pkt);
         } else if (!satLink->isConnectedOutside()) {
-            send(pkt, "transportIn");
+            // reset pkt and start sending again -> has arrived on transportIn
+            pkt->removeTag<GroundLinkTag>();
+            pkt->setArrival(getId(), gate("transportIn")->getId());
+            handleMessage(pkt);
         } else {
             auto dstGs = tag->getDstGs();
             auto firstSat = tag->getFirstSat();
@@ -104,35 +107,19 @@ void PacketGenerator::handleMessage(cMessage *msg) {
 }
 
 void PacketGenerator::encapsulate(Packet *packet, int dstGs, int firstSat, int lastSat) {
-    auto header = makeShared<RoutingHeader>();
-    header->setTos(ToS::LOW);
-    header->setType(Type::G2G);
-    header->setIdent(numSent);
-    header->setTTL(51);
+    auto header = makeShared<routing::CstRoutingHeader>();
     header->setSrcGs(groundStationId);
     header->setDstGs(dstGs);
-    header->setSrcSat(firstSat);
-    header->setDstSat(lastSat);
-    header->setChunkLength(B(20));
-    header->setTotalLength(packet->getTotalLength() + B(20));
-
+    header->setChunkLength(B(8));
     packet->insertAtFront(header);
 
-    // add send on tag
-    auto sendOnTag = packet->addTagIfAbsent<routing::SendOnTag>();
-    sendOnTag->setDir(isldirection::ISLDirection::GROUNDLINK);
-
     numSent++;
-    sentBytes += header->getTotalLength();
+    sentBytes += packet->getTotalLength();
     emit(packetSentSignal, packet);
 }
 
 void PacketGenerator::decapsulate(Packet *packet) {
-    // remove ISL tags
-    packet->removeTagIfPresent<routing::SendOnTag>();
-    packet->removeTagIfPresent<routing::ReceivedOnTag>();
-
-    auto header = packet->popAtFront<RoutingHeader>();
+    auto header = packet->popAtFront<routing::CstRoutingHeader>();
     if (header->getDstGs() != groundStationId) {
         error("Packet was routed to wrong destination.");
     }
@@ -140,14 +127,8 @@ void PacketGenerator::decapsulate(Packet *packet) {
     // hopCountVector.record(header->getNumHop());
     // hopCountStats.collect(header->getNumHop());
 
-    auto rcvdBytes = header->getTotalLength();
-
-    EV_DEBUG << rcvdBytes << " vs. " << packet->getDataLength() << endl;
-
-    VALIDATE(packet->getDataLength() == rcvdBytes - B(20));  // if the packet is correct
-
     numReceived++;
-    receivedBytes += rcvdBytes;
+    receivedBytes += packet->getTotalLength();
     emit(packetReceivedSignal, packet);
 }
 

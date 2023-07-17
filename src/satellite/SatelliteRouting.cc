@@ -60,7 +60,7 @@ void SatelliteRouting::receiveSignal(cComponent *source, simsignal_t signalID, c
 }
 
 void SatelliteRouting::handlePacketDropped(inet::Packet *pkt, inet::PacketDropDetails *reason) {
-    EV_INFO << "Dropped: " << pkt << EV_ENDL;
+    EV_INFO << "Dropped: " << pkt << " | Reason: " << reason->getReason() << EV_ENDL;
     if (reason->getReason() == PacketDropReason::HOP_LIMIT_REACHED) {
         numDroppedMaxHop++;
         droppedMaxHopCountStats.record(numDroppedMaxHop);
@@ -70,6 +70,9 @@ void SatelliteRouting::handlePacketDropped(inet::Packet *pkt, inet::PacketDropDe
     } else if (reason->getReason() == PacketDropReason::INTERFACE_DOWN) {
         numDroppedIfDown++;
         droppedIfDownCountStats.record(numDroppedIfDown);
+    } else if (reason->getReason() == PacketDropReason::NO_ROUTE_FOUND) {
+        numDroppedNoRoute++;
+        droppedNoRouteCountStats.record(numDroppedNoRoute);
     } else {
         error("Unhandled drop reason: %d", reason->getReason());
     }

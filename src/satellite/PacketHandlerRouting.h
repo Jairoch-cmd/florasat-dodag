@@ -19,7 +19,6 @@
 #include "mobility/NoradA.h"
 #include "routing/ReceivedOnTag_m.h"
 #include "routing/RoutingBase.h"
-#include "routing/RoutingHeader_m.h"
 #include "routing/SendOnTag_m.h"
 #include "routing/core/NoSuchRouteException.h"
 #include "satellite/SatelliteRouting.h"
@@ -57,10 +56,9 @@ class PacketHandlerRouting : public ClockUserModuleMixin<ActivePacketSinkBase>, 
     virtual void collectPacket();
 
     // packet handler
-    void sendMessage(inet::Packet *pkt) override;
-    void sendMessage(isldirection::ISLDirection dir, Packet *pkt, bool silent, int dstGs = -1);
-    void broadcastMessage(Packet *pkt);
-    void dropPacket(Packet *msg, PacketDropReason reason, bool silent, int limit = -1);
+    void sendMessage(Packet *sendPkt, isldirection::ISLDirection dir, bool silent, int gsId = -1) override;
+    // void broadcastMessage(Packet *pkt);
+    void dropPacket(Packet *dropPkt, PacketDropReason reason, bool silent) override;
     cGate *getGate(isldirection::ISLDirection routingResult, int gsId);
 
    public:

@@ -19,7 +19,6 @@
 #include "inet/common/Simsignals.h"
 #include "inet/common/packet/Packet.h"
 #include "mobility/NoradA.h"
-#include "routing/RoutingHeader_m.h"
 
 using namespace omnetpp;
 using namespace inet;

@@ -60,7 +60,7 @@ void TopologyControlBase::initialize(int stage) {
 
         // calculated properties
         satsPerPlane = numSatellites / planeCount;
-        raanDelta = (walkerType == WalkerType::DELTA ? 360 : 180) / planeCount;     // ΔΩ = 2𝜋/𝑃 in [0,2𝜋]
+        raanDelta = (walkerType == WalkerType::DELTA ? 360.0 : 180.0) / planeCount;     // ΔΩ = 2𝜋/𝑃 in [0,2𝜋]
         phaseDiff = 360.0 / satsPerPlane;                                           // ΔΦ = 2𝜋/Q in [0,2𝜋]
         phaseOffset = (360.0 * interPlaneSpacing) / numSatellites;                  // Δ𝑓 = 2𝜋𝐹/𝑃𝑄 in [0,2𝜋[
         // std::cout << "ΔΩ=" << raanDelta << "; ΔΦ=" << phaseDiff << "; Δf=" << phaseOffset << endl; 

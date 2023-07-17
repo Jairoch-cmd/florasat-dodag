@@ -14,9 +14,10 @@ namespace flora {
 namespace satellite {
 
 class PacketSender {
+   public:
+    virtual void sendMessage(Packet *sendPkt, isldirection::ISLDirection dir, bool silent, int dstGs = -1) = 0;
 
-public:
-    virtual void sendMessage(inet::Packet *pkt) = 0;
+    virtual void dropPacket(Packet *dropPkt, PacketDropReason reason, bool silent) = 0;
 };
 
 }  // namespace satellite

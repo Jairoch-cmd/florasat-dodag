@@ -1,8 +1,7 @@
 package flora.routing;
 
-//
-// Generic application interface.
-//
-moduleinterface RoutingBase
+simple RoutingBase like IRoutingBase
 {
+    parameters:
+        int maxHops = default(25);
 }

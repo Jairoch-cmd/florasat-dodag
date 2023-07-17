@@ -14,6 +14,7 @@ void RoutingBase::initialize(int stage) {
     if (stage == inet::INITSTAGE_LOCAL) {
         topologyControl = check_and_cast<topologycontrol::TopologyControlBase*>(getSystemModule()->getSubmodule("topologyControl"));
         sat = check_and_cast<SatelliteRouting*>(getParentModule());
+        maxHops = par("maxHops").intValue();
     }
 }
 
