@@ -30,7 +30,8 @@ simple PacketHandlerRouting extends PacketSinkBase like IActivePacketSink
         @signal[packetSent](type=inet::Packet);
         @signal[packetReceived](type=inet::Packet);
 
-        volatile double processingDelay @unit(s);
+        double processingDelay @unit(s);
+        double ackDelay @unit(s);
 
     gates:        
         // ISL gates

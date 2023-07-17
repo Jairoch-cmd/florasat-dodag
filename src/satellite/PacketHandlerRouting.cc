@@ -22,13 +22,17 @@ void PacketHandlerRouting::initialize(int stage) {
         routing = check_and_cast<routing::RoutingBase *>(getParentModule()->getSubmodule("routing"));
         tc = check_and_cast<TopologyControlBase *>(getSystemModule()->getSubmodule("topologyControl"));
 
-        maxHops = par("maxHops");
-        processingDelayParameter = &par("processingDelay");
-        collectionTimer = new ClockEvent("CollectionTimer");
         numDroppedPackets = 0;
         WATCH(numDroppedPackets);
+
         satIndex = parentModule->getId();
-        maxQueueSize = parentModule->getSubmodule("queue")->par("packetCapacity");
+
+        maxQueueSize = parentModule->getSubmodule("queue")->par("packetCapacity").intValue();
+        maxHops = par("maxHops").intValue();
+
+        collectionTimer = new ClockEvent("CollectionTimer");
+        processingDelayParameter = par("processingDelay").doubleValue();
+        ackDelayParameter = par("ackDelay").doubleValue();
     }
 }
 
@@ -40,6 +44,10 @@ void PacketHandlerRouting::handleMessage(cMessage *msg) {
             // if there is another packet, start processing
             scheduleCollectionTimer();
         }
+    } else if(msg->isSelfMessage()) {
+        Packet *pkt = check_and_cast<Packet *>(msg);
+        auto tag = pkt->removeTagIfPresent<DropPacketTag>();
+        dropPacket(pkt, PacketDropReason::INTERFACE_DOWN, tag->getSilent());
     } else {
         // set received on tag
         Packet *pkt = check_and_cast<Packet *>(msg);
@@ -63,7 +71,7 @@ void PacketHandlerRouting::handleMessage(cMessage *msg) {
 
 void PacketHandlerRouting::scheduleCollectionTimer() {
     ASSERT(!collectionTimer->isScheduled());
-    scheduleClockEventAfter(processingDelayParameter->doubleValue(), collectionTimer);
+    scheduleClockEventAfter(processingDelayParameter, collectionTimer);
 }
 
 void PacketHandlerRouting::collectPacket() {
@@ -126,7 +134,9 @@ void PacketHandlerRouting::sendMessage(Packet *sendPkt, isldirection::ISLDirecti
         } break;
     }
     if (drop) {
-        dropPacket(pkt, PacketDropReason::INTERFACE_DOWN, silent);
+        auto tag = pkt->addTagIfAbsent<DropPacketTag>();
+        tag->setSilent(silent);
+        scheduleClockEventAfter(ackDelayParameter, pkt);
     } else {
         cGate *gatePtr = getGate(dir, dstGs);
         send(pkt, gatePtr);

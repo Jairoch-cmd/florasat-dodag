@@ -21,8 +21,9 @@
 #include "routing/RoutingBase.h"
 #include "routing/SendOnTag_m.h"
 #include "routing/core/NoSuchRouteException.h"
-#include "satellite/SatelliteRouting.h"
+#include "satellite/DropPacketTag_m.h"
 #include "satellite/PacketSender.h"
+#include "satellite/SatelliteRouting.h"
 #include "topologycontrol/TopologyControlBase.h"
 
 using namespace omnetpp;
@@ -40,7 +41,8 @@ class PacketHandlerRouting : public ClockUserModuleMixin<ActivePacketSinkBase>, 
     TopologyControlBase *tc = nullptr;               // cached pointer
 
     int maxHops = -1;
-    cPar *processingDelayParameter = nullptr;
+    double processingDelayParameter = -1;
+    double ackDelayParameter = -1;
     ClockEvent *collectionTimer = nullptr;
     int numDroppedPackets = -1;
     int satIndex = -1;

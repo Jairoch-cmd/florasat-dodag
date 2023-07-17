@@ -23,7 +23,6 @@
 #include "inet/queueing/base/ActivePacketSinkBase.h"
 #include "networklayer/ConstellationRoutingTable.h"
 #include "routing/RoutingBase.h"
-#include "routing/RoutingHeader_m.h"
 #include "routing/CstRoutingHeader_m.h"
 #include "routing/core/DijkstraShortestPath.h"
 #include "topologycontrol/TopologyControlBase.h"
