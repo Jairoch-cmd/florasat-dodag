@@ -84,10 +84,6 @@ class DQSatelliteMac: public LoRaMacBase {
 
         virtual void receiveSignal(cComponent *source, simsignal_t signalID, intval_t value, cObject *details) override;
 
-        void sendBeacon();
-        void sendVCTS();
-        void receiveRTS(cMessage *msg);
-
         double computePropagationDelay(int packetLenBits, int SF);
 
     private:

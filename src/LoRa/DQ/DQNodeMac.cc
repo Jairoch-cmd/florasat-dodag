@@ -94,6 +94,9 @@ void DQNodeMac::initialize(int stage) {
 
 void DQNodeMac::finish() {
     recordScalar("numARSPacketsSent", numARSPacketsSent);
+    for (int i = 0; i < 5; i++) {
+        recordScalar((std::string("contentionSlotNumbers") + std::to_string(i)).c_str(), contentionSlotNumbers[i]);
+    }
 }
 
 void DQNodeMac::configureNetworkInterface() {
@@ -304,11 +307,30 @@ void DQNodeMac::handleLowerMessage(cMessage *msg) {
 }
 
 void DQNodeMac::reserveSlot() {
-    int contentionSlot = intuniform(0, par("numContentionSlots").intValue() - 1);
-    this->contentionSlot = contentionSlot;
-
+    double test = exponential(2.0);
+    EV << test << endl;
+    test = std::min(test, 10.0);
+    test = 10.0 - test;
+    EV << test << endl;
     double slotDuration = propDelayARS + par("arsPropDelayGuard").doubleValue();
-    double contentionSlotOffset = contentionSlot * slotDuration;
+    EV << slotDuration << endl;
+    test = slotDuration * std::floor(test / slotDuration);
+    EV << test << endl;
+    double contentionSlotOffset = std::min(test, 10.0 - slotDuration);
+    EV << contentionSlotOffset << endl;
+    EV << "slot number: " << contentionSlotOffset / slotDuration << endl;
+
+    this->contentionSlot = (int) (contentionSlotOffset / slotDuration);
+    this->contentionSlotNumbers[this->contentionSlot]++;
+
+//    int contentionSlot = intuniform(0, par("numContentionSlots").intValue() - 1);
+//    this->contentionSlot = contentionSlot;
+//
+//    double slotDuration = propDelayARS + par("arsPropDelayGuard").doubleValue();
+//    double contentionSlotOffset = contentionSlot * slotDuration;
+
+    this->contentionSlotNumbers[this->contentionSlot]++;
+
 
     this->state = TRANSMITTING_ARS;
     scheduleAt(simTime() + contentionSlotOffset, this->eventTransmitARS);

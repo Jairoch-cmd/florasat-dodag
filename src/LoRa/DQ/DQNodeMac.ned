@@ -25,7 +25,7 @@ module DQNodeMac extends MacProtocolBase like IMacProtocol
         @class(DQNodeMac);
         
         // Protocol specific
-        int numContentionSlots = default(3);
+        int numContentionSlots = default(5);
         
 	    int arsPacketLengthBits = default(1500);
         double arsPropDelayGuard = default(0.25);

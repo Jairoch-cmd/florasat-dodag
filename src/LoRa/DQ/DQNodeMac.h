@@ -76,6 +76,7 @@ class DQNodeMac : public LoRaMacBase {
 
         // Statistics
         long numARSPacketsSent = 0;
+        int contentionSlotNumbers[5] = {0, 0, 0, 0, 0};
 };
 
 } // namespace flora
