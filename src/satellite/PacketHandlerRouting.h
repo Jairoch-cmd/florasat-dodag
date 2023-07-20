@@ -17,6 +17,7 @@
 #include "inet/queueing/queue/PacketQueue.h"
 #include "mobility/INorad.h"
 #include "mobility/NoradA.h"
+#include "routing/CstRoutingTag_m.h"
 #include "routing/ReceivedOnTag_m.h"
 #include "routing/RoutingBase.h"
 #include "routing/SendOnTag_m.h"
@@ -40,7 +41,6 @@ class PacketHandlerRouting : public ClockUserModuleMixin<ActivePacketSinkBase>, 
     flora::routing::RoutingBase *routing = nullptr;  // cached pointer
     TopologyControlBase *tc = nullptr;               // cached pointer
 
-    int maxHops = -1;
     double processingDelayParameter = -1;
     double ackDelayParameter = -1;
     ClockEvent *collectionTimer = nullptr;
@@ -58,18 +58,23 @@ class PacketHandlerRouting : public ClockUserModuleMixin<ActivePacketSinkBase>, 
     virtual void collectPacket();
 
     // packet handler
-    void sendMessage(Packet *sendPkt, isldirection::ISLDirection dir, bool silent, int gsId = -1) override;
     // void broadcastMessage(Packet *pkt);
-    void dropPacket(Packet *dropPkt, PacketDropReason reason, bool silent) override;
     cGate *getGate(isldirection::ISLDirection routingResult, int gsId);
 
    public:
     virtual ~PacketHandlerRouting() { cancelAndDeleteClockEvent(collectionTimer); }
 
+    void sendMessage(Packet *sendPkt, isldirection::ISLDirection dir, bool silent, int gsId = -1) override;
+    void dropPacket(Packet *dropPkt, PacketDropReason reason, bool silent) override;
+
     virtual void handleCanPullPacketChanged(cGate *gate) override;
     virtual void handlePullPacketProcessed(Packet *packet, cGate *gate, bool successful) override;
 
     const char *resolveDirective(char directive) const override;
+
+    int getSatId() {
+        return satIndex;
+    }
 };
 
 }  // namespace satellite

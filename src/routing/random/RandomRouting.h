@@ -10,7 +10,6 @@
 
 #include <omnetpp.h>
 
-#include "RandomRoutingHeader_m.h"
 #include "core/Utils.h"
 #include "inet/common/packet/Packet.h"
 #include "routing/RoutingBase.h"
@@ -20,9 +19,7 @@ namespace routing {
 
 class RandomRouting : public RoutingBase {
    public:
-    void preparePacket(inet::Packet* pkt) override;
-    void wrapUpPacket(inet::Packet* pkt) override;
-    void handlePacket(satellite::PacketSender* sender, inet::Packet* pkt) override;
+    virtual void handlePacket(inet::Packet* pkt) override;
 };
 
 }  // namespace routing

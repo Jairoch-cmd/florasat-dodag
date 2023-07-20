@@ -100,7 +100,7 @@ std::vector<int> reconstructPath(DijkstraResultEarlyAbort& dijkstraResultEarlyAb
 //////////////////////////////////////////////
 
 //
-// BUILD COST MATRIX
+// COST MATRIX FUNCTIONS
 //
 
 /**
@@ -108,6 +108,11 @@ std::vector<int> reconstructPath(DijkstraResultEarlyAbort& dijkstraResultEarlyAb
  * Unconnected routes are represented by INT_MAX.
  */
 std::vector<std::vector<int>> buildShortestPathCostMatrix(int constellationSize, const std::unordered_map<int, SatelliteRoutingBase*>& constellation);
+
+/**
+ * Checks if a satellite is connected given a cost matrix.
+ */
+bool isSatelliteConnected(const std::vector<std::vector<int>>& cost, int satId);
 
 //////////////////////////////////////////////
 

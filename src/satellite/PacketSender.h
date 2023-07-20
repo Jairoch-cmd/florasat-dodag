@@ -8,7 +8,11 @@
 #ifndef __FLORA_SATELLITE_PACKETSENDER_H_
 #define __FLORA_SATELLITE_PACKETSENDER_H_
 
+#include "core/ISLDirection_m.h"
+#include "inet/common/Simsignals_m.h"
 #include "inet/common/packet/Packet.h"
+
+using namespace flora::core;
 
 namespace flora {
 namespace satellite {

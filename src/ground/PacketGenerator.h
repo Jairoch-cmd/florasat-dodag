@@ -22,12 +22,12 @@
 #include "inet/networklayer/ipv4/Ipv4Header_m.h"
 #include "inet/queueing/base/ActivePacketSinkBase.h"
 #include "networklayer/ConstellationRoutingTable.h"
+#include "routing/CstRoutingTag_m.h"
+#include "routing/ReceivedOnTag_m.h"
 #include "routing/RoutingBase.h"
-#include "routing/CstRoutingHeader_m.h"
+#include "routing/SendOnTag_m.h"
 #include "routing/core/DijkstraShortestPath.h"
 #include "topologycontrol/TopologyControlBase.h"
-#include "routing/ReceivedOnTag_m.h"
-#include "routing/SendOnTag_m.h"
 
 using namespace omnetpp;
 using namespace inet;
@@ -39,12 +39,15 @@ class PacketGenerator : public cSimpleModule {
     virtual int numInitStages() const override { return inet::NUM_INIT_STAGES; }
     virtual void initialize(int stage) override;
     virtual void finish() override;
-
     virtual void handleMessage(cMessage *msg) override;
+    
     void encapsulate(Packet *packet, int dstGs, int firstSat, int lastSat);
     void decapsulate(Packet *packet);
 
    protected:
+    // data
+    int maxHops = 0;
+
     // statistics
     int numReceived = 0;
     int numSent = 0;
@@ -56,6 +59,9 @@ class PacketGenerator : public cSimpleModule {
 
     cHistogram hopCountStats;
     cOutVector hopCountVector;
+
+    cHistogram e2eDelayStats;
+    cOutVector e2eDelayVector;
 
     topologycontrol::TopologyControlBase *topologycontrol;
     routing::RoutingBase *routingModule;

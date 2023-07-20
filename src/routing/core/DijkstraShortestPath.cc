@@ -80,6 +80,10 @@ std::vector<int> reconstructPath(DijkstraResultEarlyAbort& dijkstraResultEarlyAb
 
 //////////////////////////////////////////////
 
+//
+// COST MATRIX FUNCTIONS
+//
+
 std::vector<std::vector<int>> buildShortestPathCostMatrix(int constellationSize, const std::unordered_map<int, SatelliteRoutingBase*>& constellation) {
     std::vector<std::vector<int>> cost(constellationSize, std::vector<int>(constellationSize, INT_MAX));
 
@@ -100,6 +104,17 @@ std::vector<std::vector<int>> buildShortestPathCostMatrix(int constellationSize,
     }
     return cost;
 }
+
+bool isSatelliteConnected(const std::vector<std::vector<int>>& cost, int satId) {
+    for (size_t i = 0; i < cost.size(); i++) {
+        if (cost[satId][i] != INT_MAX) {
+            return true;
+        }
+    }
+    return false;
+}
+
+//////////////////////////////////////////////
 
 //
 // IMPLEMENTATION DETAILS
@@ -131,7 +146,7 @@ std::vector<DijkstraNode> runDijkstra(const std::vector<std::vector<int>>& cost,
         }
 
         if (nearest == -1) {
-            throw new UnroutableException(src, dst);
+            break;
         }
 
         nodes[nearest].visited = true;
@@ -141,9 +156,9 @@ std::vector<DijkstraNode> runDijkstra(const std::vector<std::vector<int>>& cost,
 
         for (size_t j = 0; j < size; j++) {
             // ignore visited nodes
-            if(nodes[j].visited) continue;
+            if (nodes[j].visited) continue;
             // ignore node pairs without edge
-            if(cost[nearest][j] == INT_MAX) continue;
+            if (cost[nearest][j] == INT_MAX) continue;
             int alt = minValue + cost[nearest][j];
             if (nodes[j].distance > alt) {
                 nodes[j].distance = alt;

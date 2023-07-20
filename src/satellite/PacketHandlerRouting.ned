@@ -25,10 +25,12 @@ simple PacketHandlerRouting extends PacketSinkBase like IActivePacketSink
         @class(satellite::PacketHandlerRouting);
         @display("i=block/app");
         int numGroundLinks = default(40);
-        int maxHops = default(50);
 
         @signal[packetSent](type=inet::Packet);
         @signal[packetReceived](type=inet::Packet);
+        @signal[controlPacketSent](type=inet::Packet);
+        @signal[controlPacketReceived](type=inet::Packet);
+        @signal[controlPacketReceived](type=inet::Packet);
 
         double processingDelay @unit(s);
         double ackDelay @unit(s);

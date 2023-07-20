@@ -11,6 +11,7 @@
 #include <omnetpp.h>
 
 #include "SatelliteRoutingBase.h"
+#include "core/FloraSignals.h"
 #include "inet/common/INETDefs.h"
 #include "inet/common/Simsignals.h"
 #include "inet/common/packet/Packet.h"
@@ -32,25 +33,26 @@ class SatelliteRouting : public SatelliteRoutingBase, cListener {
 
    private:
     void handlePacketDropped(inet::Packet *pkt, inet::PacketDropDetails *reason);
-    void handlePacketReceived(inet::Packet *pkt);
 
    private:
-    // stats
+    // statistics
+    long numPacketSent;
+    B bytesPacketSent;
+    long numPacketReceived;
+
+    long numControlPacketSent;
+    B bytesControlPacketSent;
+    long numControlPacketReceived;
+
     long numDroppedMaxHop;
-    cOutVector droppedMaxHopCountStats;
-
     long numDroppedFullQueue;
-    cOutVector droppedFullQueueCountStats;
-
     long numDroppedIfDown;
-    cOutVector droppedIfDownCountStats;
-
     long numDroppedNoRoute;
-    cOutVector droppedNoRouteCountStats;
 
-    long numReceived;
-    cOutVector receivedCountStats;
-    
+    cHistogram droppedMaxHopCountStats;
+    cHistogram droppedFullQueueCountStats;
+    cHistogram droppedIfDownCountStats;
+    cHistogram droppedNoRouteCountStats;
 };
 
 }  // namespace satellite

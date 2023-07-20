@@ -12,7 +12,6 @@
 
 #include <vector>
 
-#include "DiscoRoutingHeader_m.h"
 #include "core/utils/VectorUtils.h"
 #include "inet/common/packet/Packet.h"
 #include "routing/ForwardingTable.h"
@@ -30,9 +29,7 @@ class DiscoRouting : public RoutingBase {
 
    public:
     virtual void handleTopologyChange() override;
-    void preparePacket(inet::Packet* pkt) override;
-    void wrapUpPacket(inet::Packet* pkt) override;
-    void handlePacket(satellite::PacketSender* sender, inet::Packet* pkt) override;
+    virtual void handlePacket(inet::Packet* pkt) override;
 };
 
 }  // namespace routing

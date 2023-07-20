@@ -17,7 +17,6 @@ enum PacketType {
 class DDRARoutingHeader extends inet::FieldsChunk {
     int srcSat;
     int dstGs;
-    int TTL;
     PacketType type;
     int failureTarget = -1;
 }

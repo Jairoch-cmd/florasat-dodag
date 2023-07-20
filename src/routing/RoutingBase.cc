@@ -14,7 +14,7 @@ void RoutingBase::initialize(int stage) {
     if (stage == inet::INITSTAGE_LOCAL) {
         topologyControl = check_and_cast<topologycontrol::TopologyControlBase*>(getSystemModule()->getSubmodule("topologyControl"));
         sat = check_and_cast<SatelliteRouting*>(getParentModule());
-        maxHops = par("maxHops").intValue();
+        sender = check_and_cast<satellite::PacketSender*>(getParentModule()->getSubmodule("packetHandler"));
     }
 }
 
@@ -69,6 +69,11 @@ std::pair<int, int> RoutingBase::calculateFirstAndLastSatellite(int srcGs, int d
     VALIDATE(minDistance != -1);
 
     return std::make_pair(firstSat, lastSat);
+}
+
+void RoutingBase::handleMaxHopsReached(inet::Packet* pkt) {
+    EV << "Dropping: " << pkt << " has reached max hops." << endl;
+    sender->dropPacket(pkt, PacketDropReason::HOP_LIMIT_REACHED, false);
 }
 
 int RoutingBase::getGroundlinkIndex(int satelliteId, int groundstationId) {

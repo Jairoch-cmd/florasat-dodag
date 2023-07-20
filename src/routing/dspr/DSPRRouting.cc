@@ -57,40 +57,17 @@ void DSPRRouting::handleTopologyChange() {
 #endif
 }
 
-void DSPRRouting::preparePacket(inet::Packet* pkt) {
-    Enter_Method("preparePacket");
-
-    auto cstHeader = pkt->peekAtFront<CstRoutingHeader>();
-    auto dsprHeader = makeShared<DSPRRoutingHeader>();
-    dsprHeader->setDstGs(cstHeader->getDstGs());
-    dsprHeader->setTTL(maxHops);
-    dsprHeader->setChunkLength(B(8));
-    pkt->insertAtFront(dsprHeader);
-}
-
-void DSPRRouting::wrapUpPacket(inet::Packet* pkt) {
-    Enter_Method("wrapUpPacket");
-
-    auto header = pkt->removeAtFront<DSPRRoutingHeader>();
-    // TODO: Record remaining hops
-}
-
-void DSPRRouting::handlePacket(satellite::PacketSender* sender, inet::Packet* pkt) {
+void DSPRRouting::handlePacket(inet::Packet* pkt) {
     Enter_Method("handlePacket");
     
-    auto header = pkt->removeAtFront<DSPRRoutingHeader>();
+    auto header = pkt->getTag<routing::CstRoutingTag>();
     int dstGs = header->getDstGs();
-    int ttl = header->getTTL() - 1;
-    header->setTTL(ttl);
-    pkt->insertAtFront(header);
 
     auto forwardingTable = static_cast<ForwardingTable*>(sat->getSubmodule("forwardingTable"));
     try {
         ISLDirection dir = forwardingTable->getNextHop(dstGs);
         if (dir == ISLDirection::GROUNDLINK) {
             sender->sendMessage(pkt, dir, false, dstGs);
-        } else if(ttl <= 0) {
-            sender->dropPacket(pkt, PacketDropReason::HOP_LIMIT_REACHED, false);
         } else {
             sender->sendMessage(pkt, dir, false, -1);
         }

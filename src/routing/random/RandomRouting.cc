@@ -12,41 +12,15 @@ namespace routing {
 
 Define_Module(RandomRouting);
 
-void RandomRouting::preparePacket(inet::Packet* pkt) {
-    Enter_Method("preparePacket");
-    auto cstHeader = pkt->peekAtFront<CstRoutingHeader>();
-    auto rrHeader = makeShared<RandomRoutingHeader>();
-    rrHeader->setChunkLength(B(8));
-    rrHeader->setDstGs(cstHeader->getDstGs());
-    rrHeader->setTTL(maxHops);
-    pkt->insertAtFront(rrHeader);
-}
-
-void RandomRouting::wrapUpPacket(inet::Packet* pkt) {
-    Enter_Method("wrapUpPacket");
-    auto header = pkt->removeAtFront<RandomRoutingHeader>();
-    // TODO: Record remaining hops
-}
-
-void RandomRouting::handlePacket(satellite::PacketSender* sender, inet::Packet* pkt) {
+void RandomRouting::handlePacket(inet::Packet* pkt) {
     Enter_Method("handlePacket");
 
-    auto header = pkt->removeAtFront<RandomRoutingHeader>();
-    int dstGs = header->getDstGs();
-
-    int ttl = header->getTTL() - 1;
-    header->setTTL(ttl);
-    pkt->insertAtFront(header);
+    auto tag = pkt->getTag<routing::CstRoutingTag>();
+    int dstGs = tag->getDstGs();
 
     // check if connected to destination groundstation
     if (getGroundlinkIndex(sat->getIndex(), dstGs) != -1) {
         sender->sendMessage(pkt, ISLDirection::GROUNDLINK, false, dstGs);
-        return;
-    }
-
-    // if ttl has reached 0 and no groundlink is reached
-    if (ttl <= 0) {
-        sender->dropPacket(pkt, PacketDropReason::HOP_LIMIT_REACHED, false);
         return;
     }
 

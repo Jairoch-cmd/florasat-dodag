@@ -20,6 +20,8 @@ void PacketGenerator::initialize(int stage) {
         routingTable = check_and_cast<networklayer::ConstellationRoutingTable *>(getSystemModule()->getSubmodule("constellationRoutingTable"));
         routingModule = check_and_cast<routing::RoutingBase *>(getSystemModule()->getSubmodule("loRaGW", 0)->getSubmodule("routing"));
 
+        maxHops = par("maxHops").intValue();
+
         numSent = 0;
         numReceived = 0;
         sentBytes = B(0);
@@ -45,10 +47,16 @@ void PacketGenerator::finish() {
     EV << "Hop count, mean:   " << hopCountStats.getMean() << endl;
     EV << "Hop count, stddev: " << hopCountStats.getStddev() << endl;
 
+    EV << "E2E delay, min:    " << e2eDelayStats.getMin() << endl;
+    EV << "E2E delay, max:    " << e2eDelayStats.getMax() << endl;
+    EV << "E2E delay, mean:   " << e2eDelayStats.getMean() << endl;
+    EV << "E2E delay, stddev: " << e2eDelayStats.getStddev() << endl;
+
     recordScalar("#sent", numSent);
     recordScalar("#received", numReceived);
 
     hopCountStats.recordAs("hop count");
+    e2eDelayStats.recordAs("e2e delay");
 }
 
 void PacketGenerator::handleMessage(cMessage *msg) {
@@ -107,11 +115,12 @@ void PacketGenerator::handleMessage(cMessage *msg) {
 }
 
 void PacketGenerator::encapsulate(Packet *packet, int dstGs, int firstSat, int lastSat) {
-    auto header = makeShared<routing::CstRoutingHeader>();
-    header->setSrcGs(groundStationId);
-    header->setDstGs(dstGs);
-    header->setChunkLength(B(8));
-    packet->insertAtFront(header);
+    auto routingTag = packet->addTagIfAbsent<routing::CstRoutingTag>();
+    routingTag->setType(flora::routing::CstPacketType::NORMAL);
+    routingTag->setSrcGs(groundStationId);
+    routingTag->setDstGs(dstGs);
+    routingTag->setMaxHops(maxHops);
+    routingTag->setTimestamp(simTime().inUnit(SimTimeUnit::SIMTIME_MS));
 
     numSent++;
     sentBytes += packet->getTotalLength();
@@ -119,13 +128,18 @@ void PacketGenerator::encapsulate(Packet *packet, int dstGs, int firstSat, int l
 }
 
 void PacketGenerator::decapsulate(Packet *packet) {
-    auto header = packet->popAtFront<routing::CstRoutingHeader>();
-    if (header->getDstGs() != groundStationId) {
-        error("Packet was routed to wrong destination.");
-    }
+    auto routingTag = packet->removeTag<routing::CstRoutingTag>();
 
-    // hopCountVector.record(header->getNumHop());
-    // hopCountStats.collect(header->getNumHop());
+    VALIDATE(routingTag->getDstGs() == groundStationId);
+
+    hopCountVector.record(routingTag->getHops());
+    hopCountStats.collect(routingTag->getHops());
+
+    double receivedAt = simTime().inUnit(SimTimeUnit::SIMTIME_MS);
+    auto e2e = receivedAt - routingTag->getTimestamp();
+
+    e2eDelayVector.record(e2e);
+    e2eDelayStats.collect(e2e);
 
     numReceived++;
     receivedBytes += packet->getTotalLength();

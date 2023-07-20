@@ -28,6 +28,7 @@ namespace ddra {
 
 class DDRARouting : public ClockUserModuleMixin<RoutingBase> {
    protected:
+    int satId = -1;
     int broadcastId = 0;
     int queueThreshold = -1;
     double timeSliceInterval = -1;
@@ -36,25 +37,28 @@ class DDRARouting : public ClockUserModuleMixin<RoutingBase> {
     bool dynamicRoutesCreated = false;
     bool congestedMsgSent = false;
     std::set<int> congestedSats = std::set<int>();
+
     int leftDrops = 0;
     int upDrops = 0;
     int rightDrops = 0;
     int downDrops = 0;
 
    public:
-    void handleTopologyChange() override;
-    void preparePacket(inet::Packet *pkt) override;
-    void wrapUpPacket(inet::Packet *pkt) override;
-    void handlePacket(satellite::PacketSender *sender, inet::Packet *pkt) override;
-    void handlePacketDrop(satellite::PacketSender *sender, const inet::Packet *pkt, inet::PacketDropReason reason) override;
-    void handleQueueSize(satellite::PacketSender *sender, int queueSize, int maxQueueSize) override;
+    virtual void handleTopologyChange() override;
+    virtual void preparePacket(inet::Packet *pkt) override;
+    virtual void wrapUpPacket(inet::Packet *pkt) override;
+    virtual void handlePacket(inet::Packet *pkt) override;
+    virtual void handlePacketDrop(inet::Packet *pkt, inet::PacketDropReason reason) override;
+    virtual void handleQueueSize(int queueSize, int maxQueueSize) override;
+    virtual void handleMaxHopsReached(inet::Packet *pkt) override;
 
    protected:
     void initialize(int stage) override;
     void handleMessage(cMessage *msg) override;
     void calculateRoutingTable(std::vector<std::vector<int>> &costMatrix);
     inet::Packet *createControlPacket(PacketType type, int failureTargetSat = -1);
-    void broadcastPacket(satellite::PacketSender *sender, inet::Packet *pkt);
+    void handleControlPacket(inet::Ptr<const flora::routing::ddra::DDRARoutingHeader> header);
+    void broadcastPacket(inet::Packet *pkt);
 };
 
 }  // namespace ddra

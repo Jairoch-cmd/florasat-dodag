@@ -22,6 +22,7 @@ simple PacketGenerator
     parameters:
         @display("i=block/app");
         int numGroundLinks = default(40);
+        int maxHops = default(50);
         string serving;
 
         @signal[packetSent](type=inet::Packet);

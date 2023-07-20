@@ -1,0 +1,19 @@
+import inet.common.TagBase;
+
+namespace flora::routing;
+
+enum CstPacketType {
+    NORMAL = 0;
+    CONTROL = 1;
+};
+
+class CstRoutingTag extends inet::TagBase {
+    CstPacketType type;
+    int srcGs = -1;
+    int dstGs = -1;
+    int srcSat = -1;
+    int dstSat = -1;
+    int hops = 0;
+    int maxHops = -1;
+    double timestamp = -1;
+}

@@ -28,7 +28,6 @@ void PacketHandlerRouting::initialize(int stage) {
         satIndex = parentModule->getId();
 
         maxQueueSize = parentModule->getSubmodule("queue")->par("packetCapacity").intValue();
-        maxHops = par("maxHops").intValue();
 
         collectionTimer = new ClockEvent("CollectionTimer");
         processingDelayParameter = par("processingDelay").doubleValue();
@@ -44,7 +43,7 @@ void PacketHandlerRouting::handleMessage(cMessage *msg) {
             // if there is another packet, start processing
             scheduleCollectionTimer();
         }
-    } else if(msg->isSelfMessage()) {
+    } else if (msg->isSelfMessage()) {
         Packet *pkt = check_and_cast<Packet *>(msg);
         auto tag = pkt->removeTagIfPresent<DropPacketTag>();
         dropPacket(pkt, PacketDropReason::INTERFACE_DOWN, tag->getSilent());
@@ -64,7 +63,7 @@ void PacketHandlerRouting::handleMessage(cMessage *msg) {
             receivedOnTag->setDir(isldirection::ISLDirection::DOWN);
         }
         // queue packets
-        routing->handleQueueSize(this, queue->getNumPackets() + 1, maxQueueSize);
+        routing->handleQueueSize(queue->getNumPackets() + 1, maxQueueSize);
         send(msg, "out");
     }
 }
@@ -81,13 +80,38 @@ void PacketHandlerRouting::collectPacket() {
     handlePacketProcessed(pkt);
     updateDisplayString();
 
-    // if packet came from ground, prepare it with routing module
+    // if packet came from ground, initialize it at routing module
     if (pkt->getTag<routing::ReceivedOnTag>()->getDir() == isldirection::ISLDirection::GROUNDLINK) {
         routing->preparePacket(pkt);
     }
 
-    routing->handlePacket(this, pkt);
+    // update hops
+    auto tag = pkt->getTagForUpdate<routing::CstRoutingTag>();
+    auto hops = tag->getHops() + 1;
+    tag->setHops(hops);
+
+    if (tag->getType() == routing::CstPacketType::NORMAL) {
+        emit(packetReceivedSignal, pkt);
+    } else {
+        emit(controlPacketReceivedSignal, pkt);
+    }
+
+    // handle packet
+    if (hops < tag->getMaxHops()) {
+        routing->handlePacket(pkt);
+    } else {
+        routing->handleMaxHopsReached(pkt);
+    }
 }
+
+// void RoutingBase::recordControlPacket(inet::Packet* pkt) {
+//     auto tag = pkt->removeTag<routing::CstRoutingTag>();
+
+//     if (tag->getType() != routing::CstPacketType::CONTROL)
+//         error("Can only record packets with type CstPacketType::CONTROL.");
+
+//     // TODO: Store packet
+// }
 
 void PacketHandlerRouting::sendMessage(Packet *sendPkt, isldirection::ISLDirection dir, bool silent, int dstGs) {
     Enter_Method("sendMessage");
@@ -97,6 +121,7 @@ void PacketHandlerRouting::sendMessage(Packet *sendPkt, isldirection::ISLDirecti
 
     auto sendOnTag = pkt->addTagIfAbsent<routing::SendOnTag>();
     sendOnTag->setDir(dir);
+
     bool drop = false;
     switch (dir) {
         case isldirection::ISLDirection::LEFT: {
@@ -133,6 +158,15 @@ void PacketHandlerRouting::sendMessage(Packet *sendPkt, isldirection::ISLDirecti
             error("Unexpected direction");
         } break;
     }
+
+    // statistics
+    if (pkt->getTag<routing::CstRoutingTag>()->getType() == routing::CstPacketType::NORMAL) {
+        emit(packetSentSignal, pkt);
+    } else {
+        emit(controlPacketSentSignal, pkt);
+    }
+
+    // drop or send packet
     if (drop) {
         auto tag = pkt->addTagIfAbsent<DropPacketTag>();
         tag->setSilent(silent);
@@ -147,11 +181,12 @@ void PacketHandlerRouting::dropPacket(Packet *dropPkt, PacketDropReason reason, 
     Enter_Method("dropPacket");
 
     if (!silent) {
-        routing->handlePacketDrop(this, dropPkt, reason);
+        routing->handlePacketDrop(dropPkt, reason);
     }
 
-    PacketProcessorBase::dropPacket(dropPkt, reason);
     numDroppedPackets++;
+
+    PacketProcessorBase::dropPacket(dropPkt, reason);
     updateDisplayString();
 }
 
