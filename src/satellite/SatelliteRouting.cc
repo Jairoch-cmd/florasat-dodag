@@ -39,21 +39,10 @@ void SatelliteRouting::initialize(int stage) {
         numDroppedIfDown = 0;
         numDroppedNoRoute = 0;
 
-        // WATCH(numReceived);
-        // WATCH(numSent);
-        // WATCH(numControlPktReceived);
-        // WATCH(numControlPktSent);
-        // WATCH(bytesControlPktSent);
-
-        // WATCH(numDroppedMaxHop);
-        // WATCH(numDroppedFullQueue);
-        // WATCH(numDroppedIfDown);
-        // WATCH(numDroppedNoRoute);
-
-        // receivedCountStats.setName("receivedCountStats");
-        // droppedMaxHopCountStats.setName("droppedMaxHopCountStats");
-        // droppedFullQueueCountStats.setName("droppedFullQueueCountStats");
-        // droppedIfDownCountStats.setName("droppedIfDownCountStats");
+        droppedMaxHopCountStats.setName("dropped max hops");
+        droppedFullQueueCountStats.setName("dropped full queue");
+        droppedIfDownCountStats.setName("dropped inf down");
+        droppedNoRouteCountStats.setName("dropped unroutable");
     }
 }
 
@@ -70,16 +59,6 @@ void SatelliteRouting::finish() {
     EV << "Dropped Max Hops: " << numDroppedMaxHop << endl;
     EV << "Dropped If Down: " << numDroppedIfDown << endl;
     EV << "Dropped No Route: " << numDroppedNoRoute << endl;
-
-    // recordScalar("#received", numReceived);
-    // recordScalar("#droppedFullQueue", numDroppedFullQueue);
-    // recordScalar("#droppedMaxHops", numDroppedMaxHop);
-    // recordScalar("#droppedMaxHops", numDroppedIfDown);
-
-    droppedMaxHopCountStats.recordAs("dropped max hops");
-    droppedFullQueueCountStats.recordAs("dropped full queue");
-    droppedIfDownCountStats.recordAs("dropped inf down");
-    droppedNoRouteCountStats.recordAs("dropped unroutable");
 }
 
 void SatelliteRouting::receiveSignal(cComponent *source, simsignal_t signalID, cObject *obj, cObject *details) {
@@ -108,16 +87,16 @@ void SatelliteRouting::handlePacketDropped(inet::Packet *pkt, inet::PacketDropDe
     EV_INFO << "Dropped: " << pkt << " | Reason: " << reason->getReason() << EV_ENDL;
     if (reason->getReason() == PacketDropReason::HOP_LIMIT_REACHED) {
         numDroppedMaxHop++;
-        droppedMaxHopCountStats.collect(numDroppedMaxHop);
+        droppedMaxHopCountStats.record(numDroppedMaxHop);
     } else if (reason->getReason() == PacketDropReason::QUEUE_OVERFLOW) {
         numDroppedFullQueue++;
-        droppedFullQueueCountStats.collect(numDroppedFullQueue);
+        droppedFullQueueCountStats.record(numDroppedFullQueue);
     } else if (reason->getReason() == PacketDropReason::INTERFACE_DOWN) {
         numDroppedIfDown++;
-        droppedIfDownCountStats.collect(numDroppedIfDown);
+        droppedIfDownCountStats.record(numDroppedIfDown);
     } else if (reason->getReason() == PacketDropReason::NO_ROUTE_FOUND) {
         numDroppedNoRoute++;
-        droppedNoRouteCountStats.collect(numDroppedNoRoute);
+        droppedNoRouteCountStats.record(numDroppedNoRoute);
     } else {
         error("Unhandled drop reason: %d", reason->getReason());
     }

@@ -49,10 +49,10 @@ class SatelliteRouting : public SatelliteRoutingBase, cListener {
     long numDroppedIfDown;
     long numDroppedNoRoute;
 
-    cHistogram droppedMaxHopCountStats;
-    cHistogram droppedFullQueueCountStats;
-    cHistogram droppedIfDownCountStats;
-    cHistogram droppedNoRouteCountStats;
+    cOutVector droppedMaxHopCountStats;
+    cOutVector droppedFullQueueCountStats;
+    cOutVector droppedIfDownCountStats;
+    cOutVector droppedNoRouteCountStats;
 };
 
 }  // namespace satellite
