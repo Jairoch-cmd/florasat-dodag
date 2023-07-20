@@ -17,7 +17,6 @@ void DDRARouting::initialize(int stage) {
     ClockUserModuleMixin::initialize(stage);
 
     if (stage == INITSTAGE_LOCAL) {
-        satId = sat->getId();
         broadcastId = 0;
         queueThreshold = par("queueThreshold");
         timeSliceInterval = par("timeSliceLength").doubleValue();
@@ -54,11 +53,9 @@ void DDRARouting::handleTopologyChange() {
 }
 
 void DDRARouting::calculateRoutingTable(std::vector<std::vector<int>> &costMatrix) {
-    // add penalty to congestedSats
+    // remove links to congestedSats, can lead to this sat beeing unconnected
     for (int id : congestedSats) {
-        if (costMatrix[satId][id] != INT_MAX) {
-            costMatrix[satId][id] = costMatrix[satId][id] * 3;
-        }
+        costMatrix[satId][id] = INT_MAX;
     }
 
     auto forwardingTable = static_cast<ForwardingTable *>(sat->getSubmodule("forwardingTable"));
@@ -254,13 +251,7 @@ inet::Packet *DDRARouting::createControlPacket(PacketType type, int failureTarge
         name = "DDRA-FAILURE";
     }
 
-    auto dataPacket = new Packet(name);
-
-    // create constellation specific tag, required for hop handling and statistic recording
-    auto routingTag = dataPacket->addTagIfAbsent<routing::CstRoutingTag>();
-    routingTag->setType(flora::routing::CstPacketType::CONTROL);
-    routingTag->setSrcSat(satId);
-    routingTag->setMaxHops(1);
+    inet::Packet *pkt = createControlPacketBase(name);
 
     // create ddra specific header
     auto header = makeShared<DDRARoutingHeader>();
@@ -269,8 +260,8 @@ inet::Packet *DDRARouting::createControlPacket(PacketType type, int failureTarge
     header->setType(type);
     header->setFailureTarget(failureTargetSat);
     header->setChunkLength(B(20));
-    dataPacket->insertAtFront(header);
-    return dataPacket;
+    pkt->insertAtFront(header);
+    return pkt;
 }
 
 void DDRARouting::broadcastPacket(inet::Packet *pkt) {

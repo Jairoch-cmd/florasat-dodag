@@ -29,7 +29,6 @@ void PacketHandlerRouting::initialize(int stage) {
 
         maxQueueSize = parentModule->getSubmodule("queue")->par("packetCapacity").intValue();
 
-        collectionTimer = new ClockEvent("CollectionTimer");
         processingDelayParameter = &par("processingDelay");
         ackDelayParameter = &par("ackDelay");
     }
@@ -37,16 +36,17 @@ void PacketHandlerRouting::initialize(int stage) {
 
 void PacketHandlerRouting::handleMessage(cMessage *msg) {
     // events
-    if (msg == collectionTimer) {
-        if (provider->canPullSomePacket(inputGate->getPathStartGate())) {
-            collectPacket();
-            // if there is another packet, start processing
-            scheduleCollectionTimer();
-        }
-    } else if (msg->isSelfMessage()) {
+    if (msg->isSelfMessage()) {
         Packet *pkt = check_and_cast<Packet *>(msg);
-        auto tag = pkt->removeTagIfPresent<DropPacketTag>();
-        dropPacket(pkt, PacketDropReason::INTERFACE_DOWN, tag->getSilent());
+
+        // handle packets designated to drop after time
+        auto dropPacketTag = pkt->findTag<DropPacketTag>();
+        if (dropPacketTag != nullptr) {
+            dropPacket(pkt, PacketDropReason::INTERFACE_DOWN, dropPacketTag->getSilent());
+        } else {
+            ASSERT(isProcessing == true);
+            processPacket(pkt);
+        }
     } else {
         // set received on tag
         Packet *pkt = check_and_cast<Packet *>(msg);
@@ -62,24 +62,46 @@ void PacketHandlerRouting::handleMessage(cMessage *msg) {
         } else if (pkt->arrivedOn("downIn")) {
             receivedOnTag->setDir(isldirection::ISLDirection::DOWN);
         }
-        // queue packets
-        routing->handleQueueSize(queue->getNumPackets() + 1, maxQueueSize);
 
-        pkt->addTag<QueueInsertionTimeTag>();
-        send(msg, "out");
+        // update propagation delay
+        simtime_t propagationDelay = simTime() - pkt->removeTag<SendAtTag>()->getSendAt();
+        ASSERT(propagationDelay > 0);
+        pkt->getTagForUpdate<inet::PropagationTimeTag>()->appendTotalTimes(propagationDelay);
+
+        if (isProcessing) {                 // queue packet
+            routing->handleQueueSize(queue->getNumPackets() + 1, maxQueueSize);
+            pkt->addTag<QueueInsertionTimeTag>();
+            send(msg, "out");
+        } else {                            // start processing immediately
+            startProcessPacket(pkt);
+        }
     }
 }
 
-void PacketHandlerRouting::scheduleCollectionTimer() {
-    ASSERT(!collectionTimer->isScheduled());
-    lastProcessingDelay = processingDelayParameter->doubleValue();
-    ASSERT(lastProcessingDelay > 0);
-    scheduleClockEventAfter(lastProcessingDelay, collectionTimer);
-}
-
 void PacketHandlerRouting::collectPacket() {
+    ASSERT(isProcessing == false);
+
     auto pkt = provider->pullPacket(inputGate->getPathStartGate());
     take(pkt);
+
+    // update queuing delay
+    simtime_t enqueuedAt = pkt->removeTag<QueueInsertionTimeTag>()->getInsertionTime();
+    pkt->getTagForUpdate<inet::QueueingTimeTag>()->appendTotalTimes(simTime() - enqueuedAt);
+
+    startProcessPacket(pkt);
+}
+
+void PacketHandlerRouting::startProcessPacket(inet::Packet *pkt) {
+    // update processing delay
+    simtime_t nextProcessingDelay = processingDelayParameter->doubleValue();
+    pkt->getTagForUpdate<inet::ProcessingTimeTag>()->appendTotalTimes(nextProcessingDelay);
+
+    isProcessing = true;
+    scheduleClockEventAfter(nextProcessingDelay, pkt);
+}
+
+void PacketHandlerRouting::processPacket(inet::Packet *pkt) {
+    ASSERT(pkt != nullptr);
 
     handlePacketProcessed(pkt);
     updateDisplayString();
@@ -94,13 +116,6 @@ void PacketHandlerRouting::collectPacket() {
     auto hops = tag->getHops() + 1;
     tag->setHops(hops);
 
-    // update queuing delay
-    simtime_t enqueuedAt = pkt->removeTag<QueueInsertionTimeTag>()->getInsertionTime();
-    pkt->getTagForUpdate<inet::QueueingTimeTag>()->appendTotalTimes(simTime() - enqueuedAt);
-
-    // update processing delay
-    pkt->getTagForUpdate<inet::ProcessingTimeTag>()->appendTotalTimes(lastProcessingDelay);
-
     if (tag->getType() == routing::CstPacketType::NORMAL) {
         emit(packetReceivedSignal, pkt);
     } else {
@@ -112,6 +127,12 @@ void PacketHandlerRouting::collectPacket() {
         routing->handlePacket(pkt);
     } else {
         routing->handleMaxHopsReached(pkt);
+    }
+
+    // if there is a next pkt continue with it
+    isProcessing = false;
+    if (provider->canPullSomePacket(inputGate->getPathStartGate())) {
+        collectPacket();
     }
 }
 
@@ -231,10 +252,8 @@ cGate *PacketHandlerRouting::getGate(isldirection::ISLDirection dir, int gsId) {
 
 void PacketHandlerRouting::handleCanPullPacketChanged(cGate *gate) {
     Enter_Method("handleCanPullPacketChanged");
-    // Simulates processing delay
-    // if there is currently no packet in "processing", schedule the processing of the next package
-    if (!collectionTimer->isScheduled()) {
-        scheduleCollectionTimer();
+    if (provider->canPullSomePacket(inputGate->getPathStartGate()) && !isProcessing) {
+        collectPacket();
     }
 }
 

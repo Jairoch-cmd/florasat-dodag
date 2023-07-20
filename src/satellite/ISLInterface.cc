@@ -51,10 +51,13 @@ void ISLInterface::collectPacket() {
             }
         } else {
             send(pkt, "islOut");
+            simtime_t transmissionFinishTime = channel->getTransmissionFinishTime();
             // update transmission delay
-            simtime_t processingTime = channel->getTransmissionFinishTime() - simTime();
-            ASSERT(processingTime > 0);
-            pkt->getTagForUpdate<inet::TransmissionTimeTag>()->appendTotalTimes(processingTime);
+            simtime_t transmissionTime = transmissionFinishTime - simTime();
+            ASSERT(transmissionTime > 0);
+            pkt->getTagForUpdate<inet::TransmissionTimeTag>()->appendTotalTimes(transmissionTime);
+            // init for propagation delay
+            pkt->addTagIfAbsent<SendAtTag>()->setSendAt(transmissionFinishTime);
         }
     }
     updateDisplayString();

@@ -14,6 +14,7 @@
 
 #include "core/utils/VectorUtils.h"
 #include "inet/common/packet/Packet.h"
+#include "inet/common/TimeTag.h"
 #include "routing/CstRoutingTag_m.h"
 #include "routing/core/DijkstraShortestPath.h"
 #include "routing/core/UnroutableException.h"
@@ -33,6 +34,8 @@ class RoutingBase : public cSimpleModule {
     topologycontrol::TopologyControlBase *topologyControl = nullptr;
     SatelliteRouting *sat = nullptr;
     PacketSender *sender = nullptr;
+
+    int satId = -1;
 
    public:
     /**
@@ -93,6 +96,11 @@ class RoutingBase : public cSimpleModule {
 
     /** @brief Returns the index of a groundlink inside the groundlink gate vector.*/
     int getGroundlinkIndex(int satelliteId, int groundstationId);
+
+    /**
+     * Creates the base of a packet used to control protocol orchestration.
+    */
+    inet::Packet* createControlPacketBase(const char* name, int ttl = 1);
 
    protected:
     int numInitStages() const override { return inet::NUM_INIT_STAGES; }

@@ -55,7 +55,7 @@ isldirection::ISLDirection ForwardingTable::getNextHop(int gsId) {
     try {
         return routes.at(gsId);
     } catch (const std::out_of_range& oore) {
-        throw new routing::core::NoSuchRouteException(gsId);
+        throw routing::core::NoSuchRouteException(gsId);
     }
 }
 

@@ -27,6 +27,7 @@
 #include "routing/ReceivedOnTag_m.h"
 #include "routing/RoutingBase.h"
 #include "routing/SendOnTag_m.h"
+#include "satellite/SendAtTag_m.h"
 #include "routing/core/DijkstraShortestPath.h"
 #include "topologycontrol/TopologyControlBase.h"
 

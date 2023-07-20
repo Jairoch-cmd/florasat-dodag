@@ -27,6 +27,7 @@
 #include "satellite/PacketSender.h"
 #include "satellite/QueueInsertionTimeTag_m.h"
 #include "satellite/SatelliteRouting.h"
+#include "satellite/SendAtTag_m.h"
 #include "topologycontrol/TopologyControlBase.h"
 
 using namespace omnetpp;
@@ -45,11 +46,10 @@ class PacketHandlerRouting : public ClockUserModuleMixin<ActivePacketSinkBase>, 
 
     cPar *processingDelayParameter = nullptr;
     cPar *ackDelayParameter = nullptr;
-    ClockEvent *collectionTimer = nullptr;
+    bool isProcessing = false;
     int numDroppedPackets = -1;
     int satIndex = -1;
     int maxQueueSize = -1;
-    double lastProcessingDelay;
 
    protected:
     // cModule
@@ -57,15 +57,16 @@ class PacketHandlerRouting : public ClockUserModuleMixin<ActivePacketSinkBase>, 
     virtual void handleMessage(cMessage *msg) override;
 
     // packet sink
-    virtual void scheduleCollectionTimer();
     virtual void collectPacket();
+
+    void startProcessPacket(inet::Packet *pkt);
+    void processPacket(inet::Packet *pkt);
 
     // packet handler
     // void broadcastMessage(Packet *pkt);
     cGate *getGate(isldirection::ISLDirection routingResult, int gsId);
 
    public:
-    virtual ~PacketHandlerRouting() { cancelAndDeleteClockEvent(collectionTimer); }
 
     void sendMessage(Packet *sendPkt, isldirection::ISLDirection dir, bool silent, int gsId = -1) override;
     void dropPacket(Packet *dropPkt, PacketDropReason reason, bool silent) override;

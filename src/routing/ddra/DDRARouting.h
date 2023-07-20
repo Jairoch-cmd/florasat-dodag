@@ -28,7 +28,6 @@ namespace ddra {
 
 class DDRARouting : public ClockUserModuleMixin<RoutingBase> {
    protected:
-    int satId = -1;
     int broadcastId = 0;
     int queueThreshold = -1;
     double timeSliceInterval = -1;

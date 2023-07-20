@@ -15,6 +15,8 @@ void RoutingBase::initialize(int stage) {
         topologyControl = check_and_cast<topologycontrol::TopologyControlBase*>(getSystemModule()->getSubmodule("topologyControl"));
         sat = check_and_cast<SatelliteRouting*>(getParentModule());
         sender = check_and_cast<satellite::PacketSender*>(getParentModule()->getSubmodule("packetHandler"));
+
+        satId = sat->getId();
     }
 }
 
@@ -83,6 +85,23 @@ int RoutingBase::getGroundlinkIndex(int satelliteId, int groundstationId) {
         return topologyControl->getGroundstationSatConnection(groundstationId, satelliteId).satGateIndex;
     }
     return -1;
+}
+
+inet::Packet* RoutingBase::createControlPacketBase(const char* name, int ttl) {
+    auto pkt = new Packet(name);
+
+    pkt->addTagIfAbsent<inet::CreationTimeTag>();
+    pkt->addTagIfAbsent<inet::QueueingTimeTag>();
+    pkt->addTagIfAbsent<inet::ProcessingTimeTag>();
+    pkt->addTagIfAbsent<inet::TransmissionTimeTag>();
+    pkt->addTagIfAbsent<inet::PropagationTimeTag>();
+
+    // create constellation specific tag, required for hop handling and statistic recording
+    auto routingTag = pkt->addTagIfAbsent<routing::CstRoutingTag>();
+    routingTag->setType(flora::routing::CstPacketType::CONTROL);
+    routingTag->setSrcSat(satId);
+    routingTag->setMaxHops(ttl);
+    return pkt;
 }
 
 std::set<int> const& RoutingBase::getConnectedSatellites(int groundStationId) const {

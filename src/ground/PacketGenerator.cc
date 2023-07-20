@@ -85,6 +85,11 @@ void PacketGenerator::finish() {
 void PacketGenerator::handleMessage(cMessage *msg) {
     auto pkt = check_and_cast<inet::Packet *>(msg);
     if (msg->arrivedOn("satelliteLink$i")) {
+        // update propagation delay
+        simtime_t propagationDelay = simTime() - pkt->removeTag<SendAtTag>()->getSendAt();
+        ASSERT(propagationDelay > 0);
+        pkt->getTagForUpdate<inet::PropagationTimeTag>()->appendTotalTimes(propagationDelay);
+
         decapsulate(pkt);
         pkt->addTagIfAbsent<InterfaceInd>()->setInterfaceId(101);
         send(pkt, "transportOut");
@@ -102,16 +107,18 @@ void PacketGenerator::handleMessage(cMessage *msg) {
         int gateIndex = topologycontrol->getGroundstationSatConnection(groundStationId, firstSat).gsGateIndex;
 
         cGate *satLink = gate("satelliteLink$o", gateIndex);
-        if (satLink->getTransmissionChannel()->isBusy()) {
+        cChannel *channel = satLink->getTransmissionChannel();
+        if (channel->isBusy()) {
             auto tag = pkt->addTagIfAbsent<GroundLinkTag>();
             tag->setDstGs(dstGs);
             tag->setFirstSat(firstSat);
             tag->setLastSat(lastSat);
             tag->setGateIndex(gateIndex);
-            scheduleAt(satLink->getTransmissionChannel()->getTransmissionFinishTime(), pkt);
+            scheduleAt(channel->getTransmissionFinishTime(), pkt);
         } else {
             encapsulate(pkt, dstGs, firstSat, lastSat);
             send(pkt, satLink);
+            pkt->addTagIfAbsent<SendAtTag>()->setSendAt(channel->getTransmissionFinishTime());
         }
     } else if (msg->isSelfMessage()) {
         auto tag = pkt->getTag<GroundLinkTag>();
@@ -142,6 +149,7 @@ void PacketGenerator::encapsulate(Packet *packet, int dstGs, int firstSat, int l
     packet->addTagIfAbsent<inet::QueueingTimeTag>();
     packet->addTagIfAbsent<inet::ProcessingTimeTag>();
     packet->addTagIfAbsent<inet::TransmissionTimeTag>();
+    packet->addTagIfAbsent<inet::PropagationTimeTag>();
 
     auto routingTag = packet->addTagIfAbsent<routing::CstRoutingTag>();
     routingTag->setType(flora::routing::CstPacketType::NORMAL);
@@ -158,9 +166,9 @@ void PacketGenerator::decapsulate(Packet *packet) {
 
     VALIDATE(routingTag->getDstGs() == groundStationId);
 
-    // hop count
-    hopCountVector.record(routingTag->getHops());
-    hopCountStats.collect(routingTag->getHops());
+    // hop count (+ final hop from sat to this gs)
+    hopCountVector.record(routingTag->getHops() + 1);
+    hopCountStats.collect(routingTag->getHops() + 1);
 
     // E2E delay
     int64_t e2eDelay = (simTime() - packet->removeTag<inet::CreationTimeTag>()->getCreationTime()).inUnit(SimTimeUnit::SIMTIME_US);
@@ -170,8 +178,7 @@ void PacketGenerator::decapsulate(Packet *packet) {
     // Queuing delay
     int64_t queueDelay = 0;
     auto queueingTag = packet->removeTag<inet::QueueingTimeTag>();
-    size_t totalQTimes = queueingTag->getTotalTimesArraySize();
-    for (size_t i = 0; i < totalQTimes; i++) {
+    for (size_t i = 0; i < queueingTag->getTotalTimesArraySize(); i++) {
         queueDelay += queueingTag->getTotalTimes(i).inUnit(SimTimeUnit::SIMTIME_US);
     }
     queueingDelayVector.record(queueDelay);
@@ -180,8 +187,7 @@ void PacketGenerator::decapsulate(Packet *packet) {
     // Processing delay
     int64_t procDelay = 0;
     auto procTag = packet->removeTag<inet::ProcessingTimeTag>();
-    size_t totalProcTimes = procTag->getTotalTimesArraySize();
-    for (size_t i = 0; i < totalProcTimes; i++) {
+    for (size_t i = 0; i < procTag->getTotalTimesArraySize(); i++) {
         procDelay += procTag->getTotalTimes(i).inUnit(SimTimeUnit::SIMTIME_US);
     }
     procDelayVector.record(procDelay);
@@ -190,18 +196,27 @@ void PacketGenerator::decapsulate(Packet *packet) {
     // Transmission delay
     int64_t transDelay = 0;
     auto transTag = packet->removeTag<inet::TransmissionTimeTag>();
-    size_t totalTransTimes = transTag->getTotalTimesArraySize();
-    for (size_t i = 0; i < totalTransTimes; i++) {
+    for (size_t i = 0; i < transTag->getTotalTimesArraySize(); i++) {
         transDelay += transTag->getTotalTimes(i).inUnit(SimTimeUnit::SIMTIME_US);
     }
     transDelayVector.record(transDelay);
     transDelayStats.collect(transDelay);
 
     // Propagation delay
-    int64_t propDelay = e2eDelay - transDelay - procDelay - queueDelay;
-
+    int64_t propDelay = 0;
+    auto propTag = packet->removeTag<inet::PropagationTimeTag>();
+    for (size_t i = 0; i < propTag->getTotalTimesArraySize(); i++) {
+        propDelay += propTag->getTotalTimes(i).inUnit(SimTimeUnit::SIMTIME_US);
+    }
     propDelayVector.record(propDelay);
     propDelayStats.collect(propDelay);
+
+    EV << "Results of " << packet << endl;
+    EV << "E2E: " << e2eDelay << endl;
+    EV << "Transmission delay: " << transDelay << endl;
+    EV << "Propagation delay: " << propDelay << endl;
+    EV << "Queue delay: " << queueDelay << endl;
+    EV << "Processing delay: " << procDelay << endl;
 
     numReceived++;
     receivedBytes += packet->getTotalLength();

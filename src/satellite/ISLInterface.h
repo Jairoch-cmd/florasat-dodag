@@ -20,6 +20,7 @@
 #include "mobility/NoradA.h"
 #include "routing/RoutingBase.h"
 #include "topologycontrol/TopologyControlBase.h"
+#include "satellite/SendAtTag_m.h"
 
 using namespace omnetpp;
 using namespace inet::queueing;
