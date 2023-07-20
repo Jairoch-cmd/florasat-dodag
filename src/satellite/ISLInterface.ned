@@ -22,7 +22,7 @@ import inet.queueing.queue.DropTailQueue;
 simple ISLInterface extends PacketSinkBase like IActivePacketSink
 {
     parameters:
-        displayStringTextFormat = default("processed %p pk (%l)");
+        displayStringTextFormat = default("processed %p pk (%l) dropped %d");
         @class(satellite::ISLInterface);
         @display("i=block/app");
 

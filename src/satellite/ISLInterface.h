@@ -5,11 +5,13 @@
  *      Author: Robin Ohs
  */
 
-#ifndef __FLORA_SATELLITE_PACKETHANDLERROUTING_H_
-#define __FLORA_SATELLITE_PACKETHANDLERROUTING_H_
+#ifndef __FLORA_SATELLITE_ISLINTERFACE_H_
+#define __FLORA_SATELLITE_ISLINTERFACE_H_
 
 #include <omnetpp.h>
 
+#include "PacketHandlerRouting.h"
+#include "SatelliteRouting.h"
 #include "inet/common/INETDefs.h"
 #include "inet/common/Simsignals.h"
 #include "inet/common/clock/ClockUserModuleMixin.h"
@@ -17,7 +19,6 @@
 #include "mobility/INorad.h"
 #include "mobility/NoradA.h"
 #include "routing/RoutingBase.h"
-#include "satellite/SatelliteRouting.h"
 #include "topologycontrol/TopologyControlBase.h"
 
 using namespace omnetpp;
@@ -29,8 +30,12 @@ namespace satellite {
 
 class ISLInterface : public ClockUserModuleMixin<ActivePacketSinkBase> {
    protected:
+    PacketHandlerRouting *sender = nullptr;               // cached pointer
+    cGate *islOutGate = nullptr;                  // cached pointer
+
     ClockEvent *collectionTimer = nullptr;
-    cGate *islOutGate = nullptr;
+
+    int numDroppedPackets = 0;
 
    protected:
     // cModule
@@ -52,4 +57,4 @@ class ISLInterface : public ClockUserModuleMixin<ActivePacketSinkBase> {
 }  // namespace satellite
 }  // namespace flora
 
-#endif  // __FLORA_SATELLITE_PACKETHANDLERROUTING_H_
+#endif  // __FLORA_SATELLITE_ISLINTERFACE_H_

@@ -19,43 +19,48 @@ void ISLInterface::initialize(int stage) {
     if (stage == inet::INITSTAGE_LOCAL) {
         collectionTimer = new ClockEvent("CollectionTimer");
         islOutGate = gate("islOut");
+        sender = check_and_cast<PacketHandlerRouting *>(getParentModule()->getParentModule()->getSubmodule("packetHandler"));
     }
 }
 
 void ISLInterface::handleMessage(cMessage *msg) {
     // events
     if (msg == collectionTimer) {
-        if (islOutGate->getTransmissionChannel()->isBusy()) {
-            scheduleClockEventAfter(islOutGate->getTransmissionChannel()->getTransmissionFinishTime(), collectionTimer);
-        } else if (provider->canPullSomePacket(inputGate->getPathStartGate())) {
-            collectPacket();
-
-            if (!collectionTimer->isScheduled() && provider->canPullSomePacket(inputGate->getPathStartGate())) {
-                scheduleClockEventAfter(islOutGate->getTransmissionChannel()->getTransmissionFinishTime(), collectionTimer);
-            }
-        }
-        return;
+        collectPacket();
     }
 }
 
 void ISLInterface::collectPacket() {
-    auto pkt = provider->pullPacket(inputGate->getPathStartGate());
+    cGate* gate = inputGate->getPathStartGate();
+    if (!provider->canPullSomePacket(gate)) {
+        return;
+    }
+    Packet *pkt = provider->pullPacket(gate);
     take(pkt);
 
-    send(pkt, "islOut");
+    handlePacketProcessed(pkt);
+
+    cChannel *channel = islOutGate->findTransmissionChannel();
+    if (channel == nullptr) {
+        numDroppedPackets++;
+        sender->dropPacket(pkt, PacketDropReason::INTERFACE_DOWN, false);
+    } else {
+        if (channel->isBusy()) {
+            if (!collectionTimer->isScheduled()) {
+                scheduleClockEventAfter(channel->getTransmissionFinishTime(), collectionTimer);
+            }
+        } else {
+            send(pkt, "islOut");
+        }
+    }
+    updateDisplayString();
 }
 
 void ISLInterface::handleCanPullPacketChanged(cGate *gate) {
     Enter_Method("handleCanPullPacketChanged");
     // Simulates processing delay
     // if there is currently no packet in "processing", schedule the processing of the next package
-    if (!collectionTimer->isScheduled()) {
-        if (islOutGate->getTransmissionChannel()->isBusy()) {
-            scheduleClockEventAfter(islOutGate->getTransmissionChannel()->getTransmissionFinishTime(), collectionTimer);
-        } else if (provider->canPullSomePacket(inputGate->getPathStartGate())) {
-            collectPacket();
-        }
-    }
+    collectPacket();
 }
 
 void ISLInterface::handlePullPacketProcessed(Packet *packet, cGate *gate, bool successful) {
@@ -67,6 +72,9 @@ const char *ISLInterface::resolveDirective(char directive) const {
     switch (directive) {
         case 'p':
             result = std::to_string(numProcessedPackets);
+            break;
+        case 'd':
+            result = std::to_string(numDroppedPackets);
             break;
         case 'l':
             result = processedTotalLength.str();
