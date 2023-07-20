@@ -261,7 +261,6 @@ inet::Packet *DDRARouting::createControlPacket(PacketType type, int failureTarge
     routingTag->setType(flora::routing::CstPacketType::CONTROL);
     routingTag->setSrcSat(satId);
     routingTag->setMaxHops(1);
-    routingTag->setTimestamp(simTime().inUnit(SimTimeUnit::SIMTIME_MS));
 
     // create ddra specific header
     auto header = makeShared<DDRARoutingHeader>();

@@ -52,11 +52,34 @@ void PacketGenerator::finish() {
     EV << "E2E delay, mean:   " << e2eDelayStats.getMean() << endl;
     EV << "E2E delay, stddev: " << e2eDelayStats.getStddev() << endl;
 
+    EV << "Propagation delay, min:    " << propDelayStats.getMin() << endl;
+    EV << "Propagation delay, max:    " << propDelayStats.getMax() << endl;
+    EV << "Propagation delay, mean:   " << propDelayStats.getMean() << endl;
+    EV << "Propagation delay, stddev: " << propDelayStats.getStddev() << endl;
+
+    EV << "Queueing delay, min:    " << queueingDelayStats.getMin() << endl;
+    EV << "Queueing delay, max:    " << queueingDelayStats.getMax() << endl;
+    EV << "Queueing delay, mean:   " << queueingDelayStats.getMean() << endl;
+    EV << "Queueing delay, stddev: " << queueingDelayStats.getStddev() << endl;
+
+    EV << "Transmission delay, min:    " << transDelayStats.getMin() << endl;
+    EV << "Transmission delay, max:    " << transDelayStats.getMax() << endl;
+    EV << "Transmission delay, mean:   " << transDelayStats.getMean() << endl;
+    EV << "Transmission delay, stddev: " << transDelayStats.getStddev() << endl;
+
+    EV << "Processing delay, min:    " << procDelayStats.getMin() << endl;
+    EV << "Processing delay, max:    " << procDelayStats.getMax() << endl;
+    EV << "Processing delay, mean:   " << procDelayStats.getMean() << endl;
+    EV << "Processing delay, stddev: " << procDelayStats.getStddev() << endl;
+
     recordScalar("#sent", numSent);
     recordScalar("#received", numReceived);
 
     hopCountStats.recordAs("hop count");
     e2eDelayStats.recordAs("e2e delay");
+    queueingDelayStats.recordAs("queuing delay");
+    transDelayStats.recordAs("transmission delay");
+    procDelayStats.recordAs("processing delay");
 }
 
 void PacketGenerator::handleMessage(cMessage *msg) {
@@ -80,7 +103,7 @@ void PacketGenerator::handleMessage(cMessage *msg) {
 
         cGate *satLink = gate("satelliteLink$o", gateIndex);
         if (satLink->getTransmissionChannel()->isBusy()) {
-            auto &tag = pkt->addTagIfAbsent<GroundLinkTag>();
+            auto tag = pkt->addTagIfAbsent<GroundLinkTag>();
             tag->setDstGs(dstGs);
             tag->setFirstSat(firstSat);
             tag->setLastSat(lastSat);
@@ -115,13 +138,16 @@ void PacketGenerator::handleMessage(cMessage *msg) {
 }
 
 void PacketGenerator::encapsulate(Packet *packet, int dstGs, int firstSat, int lastSat) {
+    packet->addTagIfAbsent<inet::CreationTimeTag>();
+    packet->addTagIfAbsent<inet::QueueingTimeTag>();
+    packet->addTagIfAbsent<inet::ProcessingTimeTag>();
+    packet->addTagIfAbsent<inet::TransmissionTimeTag>();
+
     auto routingTag = packet->addTagIfAbsent<routing::CstRoutingTag>();
     routingTag->setType(flora::routing::CstPacketType::NORMAL);
     routingTag->setSrcGs(groundStationId);
     routingTag->setDstGs(dstGs);
     routingTag->setMaxHops(maxHops);
-    routingTag->setTimestamp(simTime().inUnit(SimTimeUnit::SIMTIME_MS));
-
     numSent++;
     sentBytes += packet->getTotalLength();
     emit(packetSentSignal, packet);
@@ -132,14 +158,50 @@ void PacketGenerator::decapsulate(Packet *packet) {
 
     VALIDATE(routingTag->getDstGs() == groundStationId);
 
+    // hop count
     hopCountVector.record(routingTag->getHops());
     hopCountStats.collect(routingTag->getHops());
 
-    double receivedAt = simTime().inUnit(SimTimeUnit::SIMTIME_MS);
-    auto e2e = receivedAt - routingTag->getTimestamp();
+    // E2E delay
+    int64_t e2eDelay = (simTime() - packet->removeTag<inet::CreationTimeTag>()->getCreationTime()).inUnit(SimTimeUnit::SIMTIME_US);
+    e2eDelayVector.record(e2eDelay);
+    e2eDelayStats.collect(e2eDelay);
 
-    e2eDelayVector.record(e2e);
-    e2eDelayStats.collect(e2e);
+    // Queuing delay
+    int64_t queueDelay = 0;
+    auto queueingTag = packet->removeTag<inet::QueueingTimeTag>();
+    size_t totalQTimes = queueingTag->getTotalTimesArraySize();
+    for (size_t i = 0; i < totalQTimes; i++) {
+        queueDelay += queueingTag->getTotalTimes(i).inUnit(SimTimeUnit::SIMTIME_US);
+    }
+    queueingDelayVector.record(queueDelay);
+    queueingDelayStats.collect(queueDelay);
+
+    // Processing delay
+    int64_t procDelay = 0;
+    auto procTag = packet->removeTag<inet::ProcessingTimeTag>();
+    size_t totalProcTimes = procTag->getTotalTimesArraySize();
+    for (size_t i = 0; i < totalProcTimes; i++) {
+        procDelay += procTag->getTotalTimes(i).inUnit(SimTimeUnit::SIMTIME_US);
+    }
+    procDelayVector.record(procDelay);
+    procDelayStats.collect(procDelay);
+
+    // Transmission delay
+    int64_t transDelay = 0;
+    auto transTag = packet->removeTag<inet::TransmissionTimeTag>();
+    size_t totalTransTimes = transTag->getTotalTimesArraySize();
+    for (size_t i = 0; i < totalTransTimes; i++) {
+        transDelay += transTag->getTotalTimes(i).inUnit(SimTimeUnit::SIMTIME_US);
+    }
+    transDelayVector.record(transDelay);
+    transDelayStats.collect(transDelay);
+
+    // Propagation delay
+    int64_t propDelay = e2eDelay - transDelay - procDelay - queueDelay;
+
+    propDelayVector.record(propDelay);
+    propDelayStats.collect(propDelay);
 
     numReceived++;
     receivedBytes += packet->getTotalLength();

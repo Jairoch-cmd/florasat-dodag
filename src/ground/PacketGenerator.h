@@ -15,6 +15,7 @@
 #include "inet/common/INETDefs.h"
 #include "inet/common/ModuleAccess.h"
 #include "inet/common/Simsignals.h"
+#include "inet/common/TimeTag.h"
 #include "inet/common/packet/Message.h"
 #include "inet/common/packet/Packet.h"
 #include "inet/linklayer/common/InterfaceTag_m.h"
@@ -40,7 +41,7 @@ class PacketGenerator : public cSimpleModule {
     virtual void initialize(int stage) override;
     virtual void finish() override;
     virtual void handleMessage(cMessage *msg) override;
-    
+
     void encapsulate(Packet *packet, int dstGs, int firstSat, int lastSat);
     void decapsulate(Packet *packet);
 
@@ -63,9 +64,21 @@ class PacketGenerator : public cSimpleModule {
     cHistogram e2eDelayStats;
     cOutVector e2eDelayVector;
 
-    topologycontrol::TopologyControlBase *topologycontrol;
-    routing::RoutingBase *routingModule;
-    networklayer::ConstellationRoutingTable *routingTable;
+    cHistogram queueingDelayStats;
+    cOutVector queueingDelayVector;
+
+    cHistogram transDelayStats;
+    cOutVector transDelayVector;
+
+    cHistogram procDelayStats;
+    cOutVector procDelayVector;
+
+    cHistogram propDelayStats;
+    cOutVector propDelayVector;
+
+    topologycontrol::TopologyControlBase *topologycontrol = nullptr;
+    routing::RoutingBase *routingModule = nullptr;
+    networklayer::ConstellationRoutingTable *routingTable = nullptr;
 };
 
 }  // namespace flora

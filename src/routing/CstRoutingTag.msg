@@ -15,5 +15,4 @@ class CstRoutingTag extends inet::TagBase {
     int dstSat = -1;
     int hops = 0;
     int maxHops = -1;
-    double timestamp = -1;
 }

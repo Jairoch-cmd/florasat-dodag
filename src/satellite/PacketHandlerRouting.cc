@@ -30,8 +30,8 @@ void PacketHandlerRouting::initialize(int stage) {
         maxQueueSize = parentModule->getSubmodule("queue")->par("packetCapacity").intValue();
 
         collectionTimer = new ClockEvent("CollectionTimer");
-        processingDelayParameter = par("processingDelay").doubleValue();
-        ackDelayParameter = par("ackDelay").doubleValue();
+        processingDelayParameter = &par("processingDelay");
+        ackDelayParameter = &par("ackDelay");
     }
 }
 
@@ -64,13 +64,17 @@ void PacketHandlerRouting::handleMessage(cMessage *msg) {
         }
         // queue packets
         routing->handleQueueSize(queue->getNumPackets() + 1, maxQueueSize);
+
+        pkt->addTag<QueueInsertionTimeTag>();
         send(msg, "out");
     }
 }
 
 void PacketHandlerRouting::scheduleCollectionTimer() {
     ASSERT(!collectionTimer->isScheduled());
-    scheduleClockEventAfter(processingDelayParameter, collectionTimer);
+    lastProcessingDelay = processingDelayParameter->doubleValue();
+    ASSERT(lastProcessingDelay > 0);
+    scheduleClockEventAfter(lastProcessingDelay, collectionTimer);
 }
 
 void PacketHandlerRouting::collectPacket() {
@@ -89,6 +93,13 @@ void PacketHandlerRouting::collectPacket() {
     auto tag = pkt->getTagForUpdate<routing::CstRoutingTag>();
     auto hops = tag->getHops() + 1;
     tag->setHops(hops);
+
+    // update queuing delay
+    simtime_t enqueuedAt = pkt->removeTag<QueueInsertionTimeTag>()->getInsertionTime();
+    pkt->getTagForUpdate<inet::QueueingTimeTag>()->appendTotalTimes(simTime() - enqueuedAt);
+
+    // update processing delay
+    pkt->getTagForUpdate<inet::ProcessingTimeTag>()->appendTotalTimes(lastProcessingDelay);
 
     if (tag->getType() == routing::CstPacketType::NORMAL) {
         emit(packetReceivedSignal, pkt);
@@ -170,7 +181,7 @@ void PacketHandlerRouting::sendMessage(Packet *sendPkt, isldirection::ISLDirecti
     if (drop) {
         auto tag = pkt->addTagIfAbsent<DropPacketTag>();
         tag->setSilent(silent);
-        scheduleClockEventAfter(ackDelayParameter, pkt);
+        scheduleClockEventAfter(ackDelayParameter->doubleValue(), pkt);
     } else {
         cGate *gatePtr = getGate(dir, dstGs);
         send(pkt, gatePtr);

@@ -31,7 +31,7 @@ void ISLInterface::handleMessage(cMessage *msg) {
 }
 
 void ISLInterface::collectPacket() {
-    cGate* gate = inputGate->getPathStartGate();
+    cGate *gate = inputGate->getPathStartGate();
     if (!provider->canPullSomePacket(gate)) {
         return;
     }
@@ -51,6 +51,10 @@ void ISLInterface::collectPacket() {
             }
         } else {
             send(pkt, "islOut");
+            // update transmission delay
+            simtime_t processingTime = channel->getTransmissionFinishTime() - simTime();
+            ASSERT(processingTime > 0);
+            pkt->getTagForUpdate<inet::TransmissionTimeTag>()->appendTotalTimes(processingTime);
         }
     }
     updateDisplayString();

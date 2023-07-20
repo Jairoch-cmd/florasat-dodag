@@ -12,6 +12,7 @@
 
 #include "inet/common/INETDefs.h"
 #include "inet/common/Simsignals.h"
+#include "inet/common/TimeTag.h"
 #include "inet/common/clock/ClockUserModuleMixin.h"
 #include "inet/queueing/base/ActivePacketSinkBase.h"
 #include "inet/queueing/queue/PacketQueue.h"
@@ -24,6 +25,7 @@
 #include "routing/core/NoSuchRouteException.h"
 #include "satellite/DropPacketTag_m.h"
 #include "satellite/PacketSender.h"
+#include "satellite/QueueInsertionTimeTag_m.h"
 #include "satellite/SatelliteRouting.h"
 #include "topologycontrol/TopologyControlBase.h"
 
@@ -41,12 +43,13 @@ class PacketHandlerRouting : public ClockUserModuleMixin<ActivePacketSinkBase>, 
     flora::routing::RoutingBase *routing = nullptr;  // cached pointer
     TopologyControlBase *tc = nullptr;               // cached pointer
 
-    double processingDelayParameter = -1;
-    double ackDelayParameter = -1;
+    cPar *processingDelayParameter = nullptr;
+    cPar *ackDelayParameter = nullptr;
     ClockEvent *collectionTimer = nullptr;
     int numDroppedPackets = -1;
     int satIndex = -1;
     int maxQueueSize = -1;
+    double lastProcessingDelay;
 
    protected:
     // cModule
