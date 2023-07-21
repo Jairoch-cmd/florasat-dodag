@@ -48,19 +48,6 @@ class RoutingBase : public cSimpleModule {
     virtual void handleTopologyChange(){};
 
     /**
-     * Method to calculate suitable first and last satellites.
-     *
-     * ATTENTION! This class must be treated as if it was static.
-     * The ground station will always call this method on the 0th satellite.
-     * The reason is that virtual functions are not possible with static methods,
-     * so a routing module could not implement it.
-     *
-     * Because of that no state of the routing module should be used.
-     * Only data that can be collected by the topology control.
-     */
-    virtual std::pair<int, int> calculateFirstAndLastSatellite(int srcGs, int dstGs);
-
-    /**
      * Called after satellite received packet from ground station.
      */
     virtual void preparePacket(inet::Packet *pkt) {};
@@ -109,12 +96,10 @@ class RoutingBase : public cSimpleModule {
     /**
      * Handler for omnetpp self messages.
      *
-     * -> Base implementation is intentionally blank, as not all algorithms require self messages.
+     * -> Base implementation is not required and unimplemented.
      */
     virtual void handleMessage(cMessage *msg) override {
-        if (!msg->isSelfMessage()) {
-            error("Only accepts self message+s!");
-        }
+        error("Unimplemented");
     };
 
     std::set<int> const &getConnectedSatellites(int groundStationId) const;

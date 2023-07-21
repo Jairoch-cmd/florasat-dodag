@@ -42,9 +42,8 @@ struct DijkstraResultFull {
     std::vector<DijkstraNode> nodes;
 };
 
-/** 
+/**
  * @brief Runs Dijkstra shortest path from src id with given cost matrix to all other.
- * @throws UnroutableException if no path was found.
  */
 DijkstraResultFull runDijkstraFull(const std::vector<std::vector<int>>& cost, int src);
 
@@ -61,9 +60,8 @@ struct DijkstraResultEarlyAbort {
     std::vector<DijkstraNode> nodes;
 };
 
-/** 
+/**
  * @brief Runs Dijkstra shortest path from src id with given cost matrix to all other but early abort if dst is reached.
- * @throws UnroutableException if no path was found.
  */
 DijkstraResultEarlyAbort runDijkstraEarlyAbort(const std::vector<std::vector<double>>& cost, int src, int dst);
 

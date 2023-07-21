@@ -16,8 +16,9 @@
 package flora.ground;
 
 import flora.mobility.GroundStationMobility;
-import flora.traffic.UdpTrafficGenerator;
 import flora.networklayer.Ipv4Interceptor;
+import flora.routing.RoutingBaseGs;
+import flora.routing.IRoutingBaseGs;
 
 import inet.node.ethernet.Eth1G;
 import inet.node.ethernet.Eth10G;
@@ -53,15 +54,15 @@ module GroundStationRouting extends StandardHost
             @display("p=875,376;q=queue");
         };
 
+        routing: <default("RoutingBaseGs")> like IRoutingBaseGs {
+            @display("p=125,200");
+        };
+
         ipv4Interceptor: Ipv4Interceptor {
             parameters:
                 networkProtocolModule = "^.ipv4.ip";
                 @display("p=950,376");
-        }
-
-        // udpTrafficGenerator: UdpTrafficGenerator {
-        //     @display("p=500,500");
-        // };
+        };
 
     connections allowunconnected:
         packetGenerator.transportOut --> nl.in++;

@@ -145,6 +145,7 @@ std::vector<DijkstraNode> runDijkstra(const std::vector<std::vector<int>>& cost,
             }
         }
 
+        // stop if no next node was found
         if (nearest == -1) {
             break;
         }

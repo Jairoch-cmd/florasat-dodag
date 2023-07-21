@@ -181,7 +181,7 @@ void PacketHandlerRouting::sendMessage(Packet *sendPkt, isldirection::ISLDirecti
             }
         } break;
         case isldirection::ISLDirection::GROUNDLINK: {
-            // intentionally blank, as groundlink has no state currently
+            // groundlink has no state currently; TODO: Add state
             pkt->removeTagIfPresent<routing::ReceivedOnTag>();
             pkt->removeTagIfPresent<routing::SendOnTag>();
             routing->wrapUpPacket(pkt);

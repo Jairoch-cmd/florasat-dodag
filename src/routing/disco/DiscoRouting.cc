@@ -19,10 +19,6 @@ void DiscoRouting::handleTopologyChange() {
     double raanDelta = topologyControl->getRaanDelta();
     double phaseDiff = topologyControl->getPhaseDiff();
     double phaseOffset = topologyControl->getPhaseOffset();
-    // auto srcSat = topologyControl->getSatellite(2);
-    // auto dstSat = topologyControl->getSatellite(266);
-    // auto res = core::minHops(srcSat->getMnAnomaly(), srcSat->getRAAN(), dstSat->getMnAnomaly(), dstSat->getRAAN(), raanDelta, phaseDiff, phaseOffset);
-    // discoRouteA2D(res, topologyControl, srcSat->getId(), dstSat->getId());
 
     // get src sat related data
     auto srcAsc = sat->isAscending();

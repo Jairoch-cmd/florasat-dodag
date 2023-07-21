@@ -24,11 +24,12 @@
 #include "inet/queueing/base/ActivePacketSinkBase.h"
 #include "networklayer/ConstellationRoutingTable.h"
 #include "routing/CstRoutingTag_m.h"
+#include "routing/core/NoSuchRouteException.h"
+#include "routing/RoutingBaseGs.h"
 #include "routing/ReceivedOnTag_m.h"
-#include "routing/RoutingBase.h"
 #include "routing/SendOnTag_m.h"
-#include "satellite/SendAtTag_m.h"
 #include "routing/core/DijkstraShortestPath.h"
+#include "satellite/SendAtTag_m.h"
 #include "topologycontrol/TopologyControlBase.h"
 
 using namespace omnetpp;
@@ -47,10 +48,16 @@ class PacketGenerator : public cSimpleModule {
     void decapsulate(Packet *packet);
 
    protected:
+    topologycontrol::TopologyControlBase *topologycontrol = nullptr;
+    routing::RoutingBaseGs *routingModule = nullptr;
+    networklayer::ConstellationRoutingTable *routingTable = nullptr;
+
     // data
     int maxHops = 0;
 
     // statistics
+    int numDropped = 0;
+
     int numReceived = 0;
     int numSent = 0;
     B sentBytes = B(0);
@@ -58,6 +65,8 @@ class PacketGenerator : public cSimpleModule {
 
     int groundStationId;
     int numGroundStations;
+
+    cOutVector numDroppedVector;
 
     cHistogram hopCountStats;
     cOutVector hopCountVector;
@@ -76,10 +85,6 @@ class PacketGenerator : public cSimpleModule {
 
     cHistogram propDelayStats;
     cOutVector propDelayVector;
-
-    topologycontrol::TopologyControlBase *topologycontrol = nullptr;
-    routing::RoutingBase *routingModule = nullptr;
-    networklayer::ConstellationRoutingTable *routingTable = nullptr;
 };
 
 }  // namespace flora

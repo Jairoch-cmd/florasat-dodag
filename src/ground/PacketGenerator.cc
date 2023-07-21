@@ -12,13 +12,12 @@ namespace flora {
 Define_Module(PacketGenerator);
 
 void PacketGenerator::initialize(int stage) {
-    // ActivePacketSinkBase::initialize(stage);
     if (stage == INITSTAGE_LOCAL) {
         groundStationId = getParentModule()->getIndex();
         numGroundStations = getSystemModule()->getSubmoduleVectorSize("groundStation");
         topologycontrol = check_and_cast<topologycontrol::TopologyControlBase *>(getSystemModule()->getSubmodule("topologyControl"));
         routingTable = check_and_cast<networklayer::ConstellationRoutingTable *>(getSystemModule()->getSubmodule("constellationRoutingTable"));
-        routingModule = check_and_cast<routing::RoutingBase *>(getSystemModule()->getSubmodule("loRaGW", 0)->getSubmodule("routing"));
+        routingModule = check_and_cast<routing::RoutingBaseGs *>(getParentModule()->getSubmodule("routing"));
 
         maxHops = par("maxHops").intValue();
 
@@ -41,7 +40,8 @@ void PacketGenerator::initialize(int stage) {
 void PacketGenerator::finish() {
     // This function is called by OMNeT++ at the end of the simulation.
     EV << "Sent:     " << numSent << endl;
-    EV << "Received: " << numReceived << endl;
+    EV << "Sent:     " << numSent << endl;
+    EV << "Dropped: " << numDropped << endl;
     EV << "Hop count, min:    " << hopCountStats.getMin() << endl;
     EV << "Hop count, max:    " << hopCountStats.getMax() << endl;
     EV << "Hop count, mean:   " << hopCountStats.getMean() << endl;
@@ -90,22 +90,38 @@ void PacketGenerator::handleMessage(cMessage *msg) {
         ASSERT(propagationDelay > 0);
         pkt->getTagForUpdate<inet::PropagationTimeTag>()->appendTotalTimes(propagationDelay);
 
-        decapsulate(pkt);
-        pkt->addTagIfAbsent<InterfaceInd>()->setInterfaceId(101);
-        send(pkt, "transportOut");
+        auto routingTag = pkt->getTag<routing::CstRoutingTag>();
+
+        if (routingTag->getType() == routing::CstPacketType::NORMAL) {
+            decapsulate(pkt);
+            // fix for packet interception and feed in; TODO: Should be handled better.
+            pkt->addTagIfAbsent<InterfaceInd>()->setInterfaceId(101);
+            send(pkt, "transportOut");
+        } else {
+            routingModule->handlePacket(pkt);
+            delete pkt;
+        }
     } else if (pkt->arrivedOn("transportIn")) {
         auto frame = pkt->peekAtFront<Ipv4Header>();
-        // EV << "RCVD: " << frame->getSrcAddress() << "->" << frame->getDestAddress() << endl;
-        // auto frame = pkt->peekAtFront<TransportHeader>();
         int dstGs = routingTable->getGroundstationFromAddress(L3Address(frame->getDestAddress()));
 
-        // EV << "Send to " << dstGs << endl;
+        // determine first and last sat
+        int firstSat = -1;
+        int lastSat = -1;
+        try {
+            std::pair<int, int> satPair = routingModule->calculateFirstAndLastSatellite(dstGs);
+            firstSat = satPair.first;
+            lastSat = satPair.second;
+        } catch (const std::exception &NoSuchRouteException) {
+            numDropped++;
+            numDroppedVector.record(numDropped);
+            delete pkt;
+            return;
+        }
 
-        std::pair<int, int> satPair = routingModule->calculateFirstAndLastSatellite(groundStationId, dstGs);
-        int firstSat = satPair.first;
-        int lastSat = satPair.second;
+        ASSERT(firstSat != -1 && lastSat != -1);
+
         int gateIndex = topologycontrol->getGroundstationSatConnection(groundStationId, firstSat).gsGateIndex;
-
         cGate *satLink = gate("satelliteLink$o", gateIndex);
         cChannel *channel = satLink->getTransmissionChannel();
         if (channel->isBusy()) {
@@ -211,12 +227,12 @@ void PacketGenerator::decapsulate(Packet *packet) {
     propDelayVector.record(propDelay);
     propDelayStats.collect(propDelay);
 
-    EV << "Results of " << packet << endl;
-    EV << "E2E: " << e2eDelay << endl;
-    EV << "Transmission delay: " << transDelay << endl;
-    EV << "Propagation delay: " << propDelay << endl;
-    EV << "Queue delay: " << queueDelay << endl;
-    EV << "Processing delay: " << procDelay << endl;
+    EV_DEBUG << "Results of " << packet << endl;
+    EV_DEBUG << "E2E: " << e2eDelay << endl;
+    EV_DEBUG << "Transmission delay: " << transDelay << endl;
+    EV_DEBUG << "Propagation delay: " << propDelay << endl;
+    EV_DEBUG << "Queue delay: " << queueDelay << endl;
+    EV_DEBUG << "Processing delay: " << procDelay << endl;
 
     numReceived++;
     receivedBytes += packet->getTotalLength();

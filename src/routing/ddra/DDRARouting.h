@@ -33,14 +33,17 @@ class DDRARouting : public ClockUserModuleMixin<RoutingBase> {
     double timeSliceInterval = -1;
     ClockEvent *timeSliceTimer = nullptr;
 
-    bool dynamicRoutesCreated = false;
-    bool congestedMsgSent = false;
-    std::set<int> congestedSats = std::set<int>();
-
+    // state
     int leftDrops = 0;
     int upDrops = 0;
     int rightDrops = 0;
     int downDrops = 0;
+
+    // dynamic state
+    bool congestedMsgSent = false;
+    bool dynamicRoutesCreated = false;
+    std::set<int> congestedSats;
+    std::unordered_map<int, std::set<int>> failedLinks;
 
    public:
     virtual void handleTopologyChange() override;
@@ -54,7 +57,7 @@ class DDRARouting : public ClockUserModuleMixin<RoutingBase> {
    protected:
     void initialize(int stage) override;
     void handleMessage(cMessage *msg) override;
-    void calculateRoutingTable(std::vector<std::vector<int>> &costMatrix);
+    void calculateRoutingTable();
     inet::Packet *createControlPacket(PacketType type, int failureTargetSat = -1);
     void handleControlPacket(inet::Ptr<const flora::routing::ddra::DDRARoutingHeader> header);
     void broadcastPacket(inet::Packet *pkt);
