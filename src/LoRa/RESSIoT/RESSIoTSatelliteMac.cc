@@ -49,6 +49,9 @@ RESSIoTSatelliteMac::~RESSIoTSatelliteMac() {
 void RESSIoTSatelliteMac::initialize(int stage) {
     MacProtocolBase::initialize(stage);
     if (stage == INITSTAGE_LOCAL) {
+        drxTimesSignal = registerSignal("drxTimes");
+        vctsSizesSignal = registerSignal("vctsSizes");
+
         outGate = findGate("upperMgmtOut");
 
         cModule *radioModule = getModuleFromPar<cModule>(par("radioModule"), this);
@@ -92,6 +95,14 @@ void RESSIoTSatelliteMac::finish() {
     }
 
     recordScalar("avgDataPacketsPerRound", (double) numDataPacketsReceived / numBeaconPacketsSent);
+
+    recordScalar("dataPacketTime", this->propDelayData + par("dataPropDelayGuard").doubleValue());
+
+    double propDelayBeacon = this->computePropagationDelay(par("beaconPacketLengthBits"), par("LoRaSF"));
+    recordScalar("beaconPacketTime", propDelayBeacon);
+
+    double propDelayVCTS = this->computePropagationDelay(par("vctsPacketLengthBits"), par("LoRaSF"));
+    recordScalar("vctsPacketTime", propDelayVCTS);
 }
 
 void RESSIoTSatelliteMac::configureNetworkInterface() {
@@ -211,10 +222,15 @@ void RESSIoTSatelliteMac::sendVCTS() {
     // If no nodes sent a RTS frame to the satellite then immediately start another reservation phase
     // by broadcasting a new beacon
     if (this->rtsNodeIds.empty()) {
+        emit(this->drxTimesSignal, 0.0);
+        emit(this->vctsSizesSignal, 0);
+
         this->state = BROADCASTING;
         scheduleAt(simTime(), this->eventBroadcastBeacon);
         return;
     }
+
+    emit(this->vctsSizesSignal, (int) this->rtsNodeIds.size());
 
     // Build VCTS frame
     auto packet = new Packet("VCTS");
@@ -254,8 +270,11 @@ void RESSIoTSatelliteMac::sendVCTS() {
 
     // State transition to start listening for nodes sending data packets
     this->state = LISTENING;
-    int guardedPropDelayData = this->propDelayData * 1.2;
+    double guardedPropDelayData = this->propDelayData + par("dataPropDelayGuard").doubleValue();
     double guardedDrx = (this->rtsNodeIds.size() * guardedPropDelayData) + par("drxGuard").doubleValue();
+
+    emit(this->drxTimesSignal, guardedDrx);
+
     scheduleAt(simTime() + guardedDrx, this->eventListenDataEnd);
 
     // Empty out list of RTS node ids after they have all been added to the VCTS frame

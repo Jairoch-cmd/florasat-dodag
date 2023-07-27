@@ -34,8 +34,11 @@ module RESSIoTNodeMac extends MacProtocolBase like IMacProtocol
     	
     	double wrx = default(10);
     	
-    	int rtsPacketLengthBits = default(900);
-    	int dataPacketLengthBits = default(900);
+    	int rtsPacketLengthBits = default(1500);
+    	double rtsPropDelayGuard = default(0.25);
+    	
+    	int dataPacketLengthBits = default(1500);
+    	double dataPropDelayGuard = default(0.25);
     	
     	int spreadFactorLoRa = default(10);
        

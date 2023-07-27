@@ -210,6 +210,7 @@ void DQNodeMac::handleSelfMessage(cMessage *msg) {
                 this->dtqLen = std::max(this->dtqLen - 1, 0);
                 this->crqLen = std::max(this->crqLen - 1, 0);
 
+                EV << msg << endl;
                 auto pkt = check_and_cast<Packet *>(msg);
                 const auto &frame = pkt->peekAtFront<DQFrame>();
 
@@ -307,30 +308,29 @@ void DQNodeMac::handleLowerMessage(cMessage *msg) {
 }
 
 void DQNodeMac::reserveSlot() {
-    double test = exponential(2.0);
-    EV << test << endl;
-    test = std::min(test, 10.0);
-    test = 10.0 - test;
-    EV << test << endl;
-    double slotDuration = propDelayARS + par("arsPropDelayGuard").doubleValue();
-    EV << slotDuration << endl;
-    test = slotDuration * std::floor(test / slotDuration);
-    EV << test << endl;
-    double contentionSlotOffset = std::min(test, 10.0 - slotDuration);
-    EV << contentionSlotOffset << endl;
-    EV << "slot number: " << contentionSlotOffset / slotDuration << endl;
+    double contentionSlotOffset;
+    if (strcmp(par("distribution").stringValue(), "uniform") == 0) {
+        int contentionSlot = intuniform(0, par("numContentionSlots").intValue() - 1);
+        this->contentionSlot = contentionSlot;
 
-    this->contentionSlot = (int) (contentionSlotOffset / slotDuration);
+        double slotDuration = propDelayARS + par("arsPropDelayGuard").doubleValue();
+        contentionSlotOffset = contentionSlot * slotDuration;
+    } else if (strcmp(par("distribution").stringValue(), "exponential") == 0) {
+        double slotDuration = propDelayARS + par("arsPropDelayGuard").doubleValue();
+        double maxDuration = slotDuration * par("numContentionSlots").intValue();
+
+        double mean = 2.0;
+        double sample = exponential(mean);
+        sample = std::min(sample, maxDuration);
+        sample = maxDuration - sample;
+        sample = slotDuration * std::floor(sample / slotDuration);
+
+        contentionSlotOffset = std::min(sample, maxDuration - slotDuration);
+
+        this->contentionSlot = (int) (contentionSlotOffset / slotDuration);
+    }
+
     this->contentionSlotNumbers[this->contentionSlot]++;
-
-//    int contentionSlot = intuniform(0, par("numContentionSlots").intValue() - 1);
-//    this->contentionSlot = contentionSlot;
-//
-//    double slotDuration = propDelayARS + par("arsPropDelayGuard").doubleValue();
-//    double contentionSlotOffset = contentionSlot * slotDuration;
-
-    this->contentionSlotNumbers[this->contentionSlot]++;
-
 
     this->state = TRANSMITTING_ARS;
     scheduleAt(simTime() + contentionSlotOffset, this->eventTransmitARS);

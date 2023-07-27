@@ -92,6 +92,9 @@ class RESSIoTSatelliteMac: public LoRaMacBase {
         long numVCTSPacketsSent = 0;
         long numDataPacketsReceived = 0;
         std::unordered_map<int, long> numDataPacketsReceivedByNodeId;
+
+        simsignal_t drxTimesSignal;
+        simsignal_t vctsSizesSignal;
 };
 
 }

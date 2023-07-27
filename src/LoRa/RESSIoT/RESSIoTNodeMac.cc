@@ -98,6 +98,8 @@ void RESSIoTNodeMac::initialize(int stage) {
 
 void RESSIoTNodeMac::finish() {
     recordScalar("numRTSPacketsSent", numRTSPacketsSent);
+
+    recordScalar("rtsPacketTime", this->propDelayRTS + par("rtsPropDelayGuard").doubleValue());
 }
 
 void RESSIoTNodeMac::configureNetworkInterface() {
@@ -207,10 +209,11 @@ void RESSIoTNodeMac::reserve() {
     double iaTime = exponential(maxBackOff * mediaExp);
     iaTime = std::min(iaTime, maxBackOff);
     iaTime = maxBackOff - iaTime;
-    double fraction_RTS = 1;
-    double slotTime = (this->propDelayRTS * 1.5) * fraction_RTS;
-    double timeSlot = slotTime * round(iaTime / slotTime); // backOffTime
-    timeSlot = std::min(timeSlot, par("wrx").doubleValue() - (this->propDelayRTS * 1.5));
+
+    double guardedPropDelayRTS = this->propDelayRTS + par("rtsPropDelayGuard").doubleValue();
+
+    double timeSlot = guardedPropDelayRTS * round(iaTime / guardedPropDelayRTS);
+    timeSlot = std::min(timeSlot, par("wrx").doubleValue() - guardedPropDelayRTS);
     scheduleAt(simTime() + timeSlot, this->eventSleepRTSEnd);
 
     // Wake up at end of Wrx time period to start listening for VCTS frame
@@ -261,7 +264,7 @@ void RESSIoTNodeMac::receiveVCTS(cMessage *msg) {
         }
     }
 
-    int guardedPropDelayData = this->propDelayData * 1.2;
+    double guardedPropDelayData = this->propDelayData + par("dataPropDelayGuard").doubleValue();
     if (inFrame) {
         this->state = SLEEPING;
         scheduleAt(simTime(), this->eventSleep);

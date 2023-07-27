@@ -48,10 +48,18 @@ module RESSIoTSatelliteMac extends MacProtocolBase like IMacProtocol
         
 	    double drxGuard = default(0.5); // Allows time for nodes to switch their radios to receiving before Beacon frame is broadcast
 	    
-	    int beaconPacketLengthBits = default(900);
-	    int vctsPacketLengthBits = default(900);
-    	int dataPacketLengthBits = default(900);
-            
+	    int beaconPacketLengthBits = default(1500);
+	    int vctsPacketLengthBits = default(1500);
+    	int dataPacketLengthBits = default(1500);
+	    double dataPropDelayGuard = default(0.25);
+    	
+    	// Statistics
+    	@signal[drxTimes](type="double");
+    	@statistic[drxTimes](source="drxTimes"; record=vector; interpolationmode=none);
+    	
+    	@signal[vctsSizes](type="int");
+    	@statistic[vctsSizes](source="vctsSizes"; record=vector; interpolationmode=none);
+        
     gates:
         input upperMgmtIn;
         output upperMgmtOut;
