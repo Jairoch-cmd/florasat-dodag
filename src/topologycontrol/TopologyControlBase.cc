@@ -86,7 +86,7 @@ void TopologyControlBase::initialize(int stage) {
             return;
         }
 
-        updateTopology();
+        initTopology();
 
         if (!updateTimer->isScheduled()) {
             scheduleUpdate();

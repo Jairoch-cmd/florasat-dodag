@@ -16,15 +16,24 @@ void ConstellationTopologyControl::initialize(int stage) {
     TopologyControlBase::initialize(stage);
 }
 
-void ConstellationTopologyControl::updateTopology() {
-    core::Timer timer = core::Timer();
-    // update ISL links and groundlinks
+void ConstellationTopologyControl::initTopology() {
     topologyChanged = false;
+    // create intra-plane and inter-plane ISL links and ground links
     updateIntraSatelliteLinks();
     updateInterSatelliteLinks();
     updateGroundstationLinks();
+    if (topologyChanged)
+        trackTopologyChange();
+}
 
-    EV_DEBUG << "TC: Calculation took " << timer.getTime() / 1000 / 1000 << "ms" << endl;
+void ConstellationTopologyControl::updateTopology() {
+    // core::Timer timer = core::Timer();
+    topologyChanged = false;
+    // update inter-plane ISL links and ground links
+    updateInterSatelliteLinks();
+    updateGroundstationLinks();
+
+    // EV << "TC: Calculation took " << timer.getTime() / 1000 / 1000 << "ms" << endl;
     // if there was any change to the topology, track current contacts
     if (topologyChanged)
         trackTopologyChange();

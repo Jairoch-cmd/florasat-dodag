@@ -23,6 +23,7 @@ namespace topologycontrol {
 class ConstellationTopologyControl : public TopologyControlBase {
    protected:
     virtual void initialize(int stage) override;
+    virtual void initTopology() override;
     virtual void updateTopology() override;
     virtual void trackTopologyChange() override;
 

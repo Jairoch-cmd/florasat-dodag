@@ -31,6 +31,7 @@ class TopologyControlBase : public ClockUserModuleMixin<cSimpleModule> {
    public:
     TopologyControlBase();
 
+    virtual void initTopology() = 0;
     virtual void updateTopology() = 0;
 
     // Sat API
