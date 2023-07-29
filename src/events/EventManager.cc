@@ -77,7 +77,7 @@ void EventManager::processSetIslState(const cXMLElement *node) {
             sat->setISLRecvState(direction, state);
         }
     }
-    topologyControl->updateTopology();
+    topologyControl->initTopology();
 }
 
 int EventManager::getAttributeIntValue(const cXMLElement *node, const char *attrName) {
