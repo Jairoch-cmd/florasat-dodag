@@ -31,6 +31,7 @@
 #include "routing/core/DijkstraShortestPath.h"
 #include "satellite/SendAtTag_m.h"
 #include "topologycontrol/TopologyControlBase.h"
+#include "ground/PacketGeneratorBase.h"
 
 using namespace omnetpp;
 using namespace inet;

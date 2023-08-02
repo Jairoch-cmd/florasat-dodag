@@ -14,6 +14,7 @@
 
 #include "routing/core/DijkstraShortestPath.h"
 #include "topologycontrol/TopologyControlBase.h"
+#include "ground/GroundStationRoutingBase.h"
 
 namespace flora {
 namespace routing {
@@ -25,7 +26,7 @@ using namespace isldirection;
 class RoutingBaseGs : public cSimpleModule {
    protected:
     topologycontrol::TopologyControlBase *topologyControl = nullptr;
-    GroundStationRouting *gs = nullptr;
+    GroundStationRoutingBase *gs = nullptr;
 
     int gsId = -1;
 

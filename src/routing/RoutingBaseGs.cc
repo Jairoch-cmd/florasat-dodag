@@ -15,14 +15,14 @@ Define_Module(RoutingBaseGs);
 void RoutingBaseGs::initialize(int stage) {
     if (stage == inet::INITSTAGE_LOCAL) {
         topologyControl = check_and_cast<topologycontrol::TopologyControlBase*>(getSystemModule()->getSubmodule("topologyControl"));
-        gs = check_and_cast<GroundStationRouting*>(getParentModule());
+        gs = check_and_cast<ground::GroundStationRoutingBase*>(getParentModule());
 
         gsId = gs->getIndex();
     }
 }
 
 std::pair<int, int> RoutingBaseGs::calculateFirstAndLastSatellite(int dstGs) {
-    GroundStationRouting* dstGsInfo = topologyControl->getGroundstationInfo(dstGs);
+    GroundStationRoutingBase* dstGsInfo = topologyControl->getGroundstationInfo(dstGs);
     if (!gs->isConnectedToAnySat()) {
         error("Error in RoutingBase::calculateFirstAndLastSatellite: srcGsInfo has no satellite connections");
     }

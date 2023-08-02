@@ -58,7 +58,7 @@ void DDRARoutingGs::handleMessage(cMessage* msg) {
 
 std::pair<int, int> DDRARoutingGs::calculateFirstAndLastSatellite(int dstGs) {
     int numSats = topologyControl->getNumberOfSatellites();
-    GroundStationRouting* dstGsInfo = topologyControl->getGroundstationInfo(dstGs);
+    GroundStationRoutingBase* dstGsInfo = topologyControl->getGroundstationInfo(dstGs);
 
     if (!gs->isConnectedToAnySat()) {
         error("Error in Routing::calculateFirstAndLastSatellite: srcGsInfo has no satellite connections");

@@ -82,7 +82,6 @@ void DtnTopologyControl::updateGroundstationLinksDtn() {
     if (contactPlan == nullptr) {
         error("Error in TopologyControl::updateNodeLinksDtn(): contactPlan is nullptr. Make sure the module exists.");
     }
-    // TODO: Improve time complexity in this function from O(n^3)
     for (size_t gsId = 0; gsId < numGroundStations; gsId++) {
         for (size_t satId = 0; satId < numSatellites; satId++) {
             vector<Contact> satContacts = contactPlan->getContactsBySrcDst(gsId, satId + numGroundStations);
@@ -143,7 +142,7 @@ bool DtnTopologyControl::isDtnContactEnding(int gsId, int satId, Contact contact
  * @param satInfo contains data related to a Satellite
  */
 void DtnTopologyControl::linkGroundStationToSatDtn(int gsId, int satId) {
-    GroundStationRouting *gs = groundStations.at(gsId);
+    GroundStationRoutingBase *gs = groundStations.at(gsId);
     SatelliteRoutingBase *sat = satellites.at(satId);
     double delay = sat->getDistance(*gs) * groundlinkDelay; // delay of the channel between satellite and groundstation (ms)
     EV << "Create channel between GS " << gsId << " and SAT " << satId << endl;
@@ -188,7 +187,7 @@ void DtnTopologyControl::linkGroundStationToSatDtn(int gsId, int satId) {
  * @param satInfo contains data related to a Satellite
  */
 void DtnTopologyControl::unlinkGroundStationToSatDtn(int gsId, int satId) {
-    GroundStationRouting *gs = groundStations.at(gsId);
+    GroundStationRoutingBase *gs = groundStations.at(gsId);
     SatelliteRoutingBase *sat = satellites.at(satId);
     GsSatConnection &connection = gsSatConnections.at(std::pair<int, int>(gsId, satId));
     cGate *uplink= gs->getOutputGate(connection.gsGateIndex);
@@ -206,7 +205,7 @@ void DtnTopologyControl::unlinkGroundStationToSatDtn(int gsId, int satId) {
  * @param satInfo contains data related to a Satellite
  */
 void DtnTopologyControl::updateLinkGroundStationToSatDtn(int gsId, int satId) {
-    GroundStationRouting *gs = groundStations.at(gsId);
+    GroundStationRoutingBase *gs = groundStations.at(gsId);
     SatelliteRoutingBase *sat = satellites.at(satId);
     double delay = sat->getDistance(*gs) * groundlinkDelay; // delay of the channel between nearest satellite and groundstation (ms)
     GsSatConnection &connection = gsSatConnections.at(std::pair<int, int>(gsId, satId));

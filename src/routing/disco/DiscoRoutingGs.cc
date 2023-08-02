@@ -15,7 +15,7 @@ Define_Module(DiscoRoutingGs);
 
 std::pair<int, int> DiscoRoutingGs::calculateFirstAndLastSatellite(int dstGs) {
     int numSats = topologyControl->getNumberOfSatellites();
-    GroundStationRouting* dstGsInfo = topologyControl->getGroundstationInfo(dstGs);
+    GroundStationRoutingBase* dstGsInfo = topologyControl->getGroundstationInfo(dstGs);
 
     if (!gs->isConnectedToAnySat()) {
         error("Error in Routing::calculateFirstAndLastSatellite: srcGsInfo has no satellite connections");
