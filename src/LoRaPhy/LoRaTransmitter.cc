@@ -64,7 +64,7 @@ const ITransmission *LoRaTransmitter::createTransmission(const IRadio *transmitt
     const auto &frame = macFrame->peekAtFront<LoRaPhyPreamble>();
 
     int nPreamble = 8;
-    int payloadBytes = iAmGateway ? 15 : 20;
+    int payloadBytes = B(macFrame->getDataLength()).get() - B(frame->getChunkLength()).get();
 
     int payloadSymbNb = 8;
     payloadSymbNb += std::ceil((8*payloadBytes - 4*frame->getSpreadFactor() + 28 + 16 - 20*0) / (4*(frame->getSpreadFactor()-2*0))) * (frame->getCodeRendundance() + 4);
@@ -76,6 +76,7 @@ const ITransmission *LoRaTransmitter::createTransmission(const IRadio *transmitt
     simtime_t Tpayload = 0.5 * (8+payloadSymbNb) * Tsym;
 
     const simtime_t duration = Tpreamble + Theader + Tpayload;
+
     const simtime_t endTime = startTime + duration;
     IMobility *mobility = transmitter->getAntenna()->getMobility();
     const Coord startPosition = mobility->getCurrentPosition();

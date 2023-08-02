@@ -56,6 +56,12 @@ void DQSatelliteMac::initialize(int stage) {
         getSimulation()->getSystemModule()->subscribe("LoRaGWRadioReceptionFinishedIgnoring", this);
         radio = check_and_cast<inet::physicallayer::IRadio *>(radioModule);
 
+        LoRaSF = par("LoRaSF");
+        LoRaTP = par("LoRaTP");
+        LoRaCF = par("LoRaCF");
+        LoRaBW = par("LoRaBW");
+        LoRaCR = par("LoRaCR");
+
         const char *addressString = par("address");
         if (!strcmp(addressString, "auto")) {
             // assign automatic address
@@ -67,9 +73,20 @@ void DQSatelliteMac::initialize(int stage) {
             address.setAddress(addressString);
         }
 
-        this->propDelayARS = this->computePropagationDelay(par("arsPacketLengthBits"), par("LoRaSF"));
-        this->propDelayData = this->computePropagationDelay(par("dataPacketLengthBits"), par("LoRaSF"));
-        this->propDelayFBP = this->computePropagationDelay(par("fbpPacketLengthBits"), par("LoRaSF"));
+        double satelliteAltitude = 600.0 * 1000; // meters
+        double propagationSpeed = 299792458.0; // Speed of light m/s
+        double propagationDelay = satelliteAltitude / propagationSpeed;
+
+        double propDelayGuard = par("propDelayGuard").doubleValue();
+
+        double dataTransmissionDelay = this->computeTimeOnAir(par("dataPacketLenBits"), par("LoRaSF"), par("LoRaBW"), par("LoRaCR"));
+        this->dataTimeSlot = dataTransmissionDelay + propagationDelay + propDelayGuard;
+
+        double arsTransmissionDelay = this->computeTimeOnAir(par("arsPacketLenBits"), par("LoRaSF"), par("LoRaBW"), par("LoRaCR"));
+        this->arsTimeSlot = arsTransmissionDelay + propagationDelay + propDelayGuard;
+
+        double fbpTransmissionDelay = this->computeTimeOnAir(par("fbpPacketLenBits"), par("LoRaSF"), par("LoRaBW"), par("LoRaCR"));
+        this->fbpTimeSlot = fbpTransmissionDelay + propagationDelay + propDelayGuard;
 
         this->state = LISTENING_ARS;
         scheduleAt(simTime(), this->eventListenARSStart);
@@ -87,6 +104,10 @@ void DQSatelliteMac::finish() {
         std::string label = std::string("numDataPacketsReceivedByNodeId[") + entry.first + std::string("]");
         recordScalar(label.c_str(), entry.second);
     }
+
+    recordScalar("dataPacketTime", this->dataTimeSlot);
+    recordScalar("arsPacketTime", this->arsTimeSlot);
+    recordScalar("fbpPacketTime", this->fbpTimeSlot);
 }
 
 void DQSatelliteMac::configureNetworkInterface() {
@@ -113,7 +134,7 @@ void DQSatelliteMac::handleSelfMessage(cMessage *msg) {
                 // was sent in
                 this->listenARSStartTime = simTime();
 
-                double listenARSEndTime = par("numContentionSlots").intValue() * (propDelayARS + par("arsPropDelayGuard").doubleValue());
+                double listenARSEndTime = par("numContentionSlots").intValue() * this->arsTimeSlot;
                 scheduleAt(simTime() + listenARSEndTime, this->eventListenARSEnd);
 
                 // Instantiate FBP
@@ -121,29 +142,22 @@ void DQSatelliteMac::handleSelfMessage(cMessage *msg) {
                 frame->setKind(DQ_FBP);
                 frame->setReceiverAddress(MacAddress::BROADCAST_ADDRESS);
                 frame->setTransmitterAddress(this->getAddress());
-                frame->setLoRaSF(par("LoRaSF"));
-                frame->setLoRaTP(par("LoRaTP"));
-                frame->setLoRaCR(par("LoRaCR"));
-                frame->setLoRaBW(inet::units::values::Hz(par("LoRaBW")));
-                frame->setLoRaCF(inet::units::values::Hz(par("LoRaCF")));
-                frame->setChunkLength(B(par("headerLength").intValue()));
+                frame->setLoRaSF(LoRaSF);
+                frame->setLoRaTP(LoRaTP);
+                frame->setLoRaCR(LoRaCR);
+                frame->setLoRaBW(inet::units::values::Hz(LoRaBW));
+                frame->setLoRaCF(inet::units::values::Hz(LoRaCF));
+                frame->setChunkLength(b(par("fbpPacketLenBits").intValue()));
 
                 this->currentFBP = frame;
             } else if (msg == this->eventListenARSEnd) {
-                // TODO testing
-                for (int i = 0; i < this->currentFBP->getContentionSlotsArraySize(); i++) {
-                    EV << "Slot " << i << ": " << this->currentFBP->getContentionSlots(i) << endl;
-                }
-
                 // If there are any nodes in the data transmission queue we will listen to the next one, otherwise we can
                 // skip that part of the frame and immediately broadcast the feedback packet
                 if (this->dtqLen > 0) {
                     this->state = LISTENING_DATA;
 
                     scheduleAt(simTime(), this->eventListenDataStart);
-
-                    double listenDataEndTime = this->propDelayData + par("dataPropDelayGuard").doubleValue();
-                    scheduleAt(simTime() + listenDataEndTime, this->eventListenDataEnd);
+                    scheduleAt(simTime() + this->dataTimeSlot, this->eventListenDataEnd);
                 } else {
                     this->state = BROADCASTING_FBP;
 
@@ -151,9 +165,8 @@ void DQSatelliteMac::handleSelfMessage(cMessage *msg) {
                 }
             } else if (msg == this->eventARSSuccess || msg == this->eventARSCollision) {
                 // Compute current contention slot by converting elapsed time to slot index
-                double slotDuration = propDelayARS + par("arsPropDelayGuard").doubleValue();
                 double relativeElapsedTime = simTime().dbl() - this->listenARSStartTime.dbl();
-                int slot = std::floor(relativeElapsedTime / slotDuration);
+                int slot = std::floor(relativeElapsedTime / this->arsTimeSlot);
 
                 // Compute contention slot kind from event
                 SlotKind slotKind;
@@ -163,8 +176,7 @@ void DQSatelliteMac::handleSelfMessage(cMessage *msg) {
                 // Update feedback packet
                 this->currentFBP->setContentionSlots(slot, slotKind);
             } else {
-                // We assume any other message send in this state is a packet from the node
-                // TODO might as well delete this earlier, unless its used for analytics
+                // We assume any other message sent in this state is an ARS packet from a node
                 delete msg;
             }
 
@@ -237,7 +249,7 @@ void DQSatelliteMac::handleSelfMessage(cMessage *msg) {
 
                 this->state = LISTENING_ARS;
 
-                double listenARSStartTime = this->propDelayFBP + par("fbpPropDelayGuard").doubleValue();
+                double listenARSStartTime = this->fbpTimeSlot;
                 scheduleAt(simTime() + listenARSStartTime, this->eventListenARSStart);
             }
 
@@ -254,7 +266,6 @@ void DQSatelliteMac::handleLowerMessage(cMessage *msg) {
     const auto &frame = pkt->peekAtFront<DQFrame>();
 
     if (frame->getKind() == DQ_ARS || frame->getKind() == DQ_DATA) {
-        EV << this->state << endl;
         scheduleAt(simTime(), msg);
     } else {
         delete msg;
@@ -264,63 +275,17 @@ void DQSatelliteMac::handleLowerMessage(cMessage *msg) {
 void DQSatelliteMac::receiveSignal(cComponent *source, simsignal_t signalID, intval_t value, cObject *details) {
     Enter_Method_Silent();
 
-    double listenARSEndTime = par("numContentionSlots").intValue() * (propDelayARS + par("arsPropDelayGuard").doubleValue());
+    double listenARSEndTime = par("numContentionSlots").intValue() * this->arsTimeSlot;
     bool isContentionSlot = simTime() < this->listenARSStartTime + listenARSEndTime;
     if (isContentionSlot) {
         const char *signalName = getSignalName(signalID);
-        if (strcmp(signalName, "LoRaGWRadioReceptionFinishedCorrect") ==0 && (int)value == par("satIndex").intValue()) {
+        if (strcmp(signalName, "LoRaGWRadioReceptionFinishedCorrect") == 0 && (int) value == par("satIndex").intValue()) {
             scheduleAt(simTime(), this->eventARSSuccess);
-        } else if (strcmp(signalName, "LoRaGWRadioReceptionFinishedIgnoring") ==0 && (int)value == par("satIndex").intValue()) {
+        } else if (strcmp(signalName, "LoRaGWRadioReceptionFinishedIgnoring") == 0 && (int) value == par("satIndex").intValue()) {
             scheduleAt(simTime(), this->eventARSCollision);
         }
     }
 }
-
-double DQSatelliteMac::computePropagationDelay(int packetLenBits, int SF) {
-    double PL = (double) packetLenBits / 8;       // Packect Length of PHYpayload [bytes]  //64;//uniform(24, 65);
-    int num_channelOrthogonal = SF - 7;  // Orthogonal channel representing SF
-
-    const int BW = 125e3;               // Bandwith of operation [Hz]
-    const double CR = 1;                // Coding Rate ( CodingRate = 4/5 )
-
-    const int n_preamble = 8;           // Programmed preamble length ( n_preamble = 8 symbols por default para EU y US en [3] )
-    const bool IH = 0;                  // IH = 1 when Implicit Header mode is enabled, and IH = 0( uplink[3,1], downlink[3] ) when Explicit Header mode is used [2].
-    const bool CRC = 1;                 // CRC indicates the presence of the payload, CRC = 1( uplink[3,1]) when ON and CRC = 0 ( downlink[3] ) when OFF.
-    const int SW = 8;                   // SW is the length of synchronization word ( SW = 8 bits por default para EU y US en [3,1] ).
-
-    bool DE = 0;                     // DE set to 1 indicates the use of the low data rate optimization, 0 when disabled
-    if( BW == 125e3 )                // Low Data Rate Optimization [5,6]
-    {
-       if( SF == 11 or SF == 12)
-       {
-          DE = 1;
-       }
-    }
-    else if( BW == 250e3 and SF == 12)
-    {
-       DE = 1;
-    }
-
-
-    // ******  Computed values [2] ******
-
-    double T_sym = pow(2,SF) / BW;    // Symbol time
-
-    double CodingRate = 4 /(CR + 4);  // Coding Rate
-
-    double N = 8*PL - 4*SF + 28 + 16*CRC - 20*IH;   // N = (-4*SF + 28 - 20*IH) + 8*PL + 16*CRC = NO_se_sabe + bits_PHYPayload + bits_PayloadCRC
-    double D = 4*(SF - 2*DE);
-    double value_cmp_1 = ceil( N/D )*(CR + 4);      // N/D -> Conversión de bits a símbolos porque se divide entre SF con DE = 0. // Multiplicar por (nCR + 4) -> Codificación de los symbolos del payload conformado por los bits_PHYPayload + bits_CRC
-    double value_cmp_2 = 0;
-    double numSymbols_Header_codedPHYPayload_codedPayloadCRC = 8 + std::max(value_cmp_1, value_cmp_2); // Number of symbols from coded payload plus 8 symbols from Header
-    double numSymbols_Preamble = (n_preamble + 4.25);                                             // El "n_preamble" para LoRa es el número de símbolos que representa el preambulo.
-
-    double T_Header_codedPHYPayload_codedPayloadCRC = numSymbols_Header_codedPHYPayload_codedPayloadCRC * T_sym;
-    double T_Preamble = numSymbols_Preamble * T_sym;                                              // Preamble duration
-
-    return T_Preamble + T_Header_codedPHYPayload_codedPayloadCRC;                                  // Time on air of frame LoRa for current transmission [seg]
-}
-
 
 MacAddress DQSatelliteMac::getAddress() {
     return address;

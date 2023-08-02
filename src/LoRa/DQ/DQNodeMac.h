@@ -57,9 +57,15 @@ class DQNodeMac : public LoRaMacBase {
 
         MacAddress address;
 
-        double propDelayARS;
-        double propDelayData;
-        double propDelayFBP;
+        double arsTimeSlot;
+        double dataTimeSlot;
+        double fbpTimeSlot;
+
+        int LoRaSF;
+        int LoRaCR;
+        double LoRaTP;
+        double LoRaCF;
+        int LoRaBW;
 
         IRadio *radio = nullptr;
         IRadio::TransmissionState transmissionState = IRadio::TRANSMISSION_STATE_UNDEFINED;
@@ -69,8 +75,6 @@ class DQNodeMac : public LoRaMacBase {
         virtual Packet *encapsulate(Packet *msg);
 
         virtual void receiveSignal(cComponent *source, simsignal_t signalID, intval_t value, cObject *details) override;
-
-        double computePropagationDelay(int packetLenBits, int SF);
 
     private:
 

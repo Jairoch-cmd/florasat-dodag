@@ -48,8 +48,14 @@ class RESSIoTNodeMac : public LoRaMacBase {
         MacAddress address;
         MacAddress satelliteAddr;
 
-        double propDelayRTS;
-        double propDelayData;
+        double dataTimeSlot;
+        double rtsTimeSlot;
+
+        int LoRaSF;
+        int LoRaCR;
+        double LoRaTP;
+        double LoRaCF;
+        int LoRaBW;
 
         IRadio *radio = nullptr;
         IRadio::TransmissionState transmissionState = IRadio::TRANSMISSION_STATE_UNDEFINED;
@@ -71,8 +77,6 @@ class RESSIoTNodeMac : public LoRaMacBase {
         void reserve();
 
         virtual Packet *encapsulate(Packet *msg);
-
-        double computePropagationDelay(int packetLenBits, int SF);
 
     private:
 

@@ -28,7 +28,7 @@ cplusplus {{
 class DQFrame extends LoRaMacFrameBase {
 	int kind @enum(FrameKind);
 	
-	int contentionSlots[5];
+	int contentionSlots[3];
 }
 
 enum FrameKind {

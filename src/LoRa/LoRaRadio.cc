@@ -184,18 +184,18 @@ void LoRaRadio::handleUpperPacket(Packet *packet)
     if (isTransmitterMode(radioMode)) {
         auto tag = packet->removeTag<LoRaTag>();
         auto preamble = makeShared<LoRaPhyPreamble>();
+        const auto & frame =  packet->peekAtFront<LoRaMacFrameBase>();
 
-        preamble->setBandwidth(tag->getBandwidth());
-        preamble->setCenterFrequency(tag->getCenterFrequency());
-        preamble->setCodeRendundance(tag->getCodeRendundance());
-        preamble->setPower(tag->getPower());
-        preamble->setSpreadFactor(tag->getSpreadFactor());
-        preamble->setUseHeader(tag->getUseHeader());
-        const auto & loraHeader =  packet->peekAtFront<LoRaMacFrameBase>();
-        preamble->setReceiverAddress(loraHeader->getReceiverAddress());
+        preamble->setBandwidth(frame->getLoRaBW());
+        preamble->setCenterFrequency(frame->getLoRaCF());
+        preamble->setCodeRendundance(frame->getLoRaCR());
+        preamble->setPower(mW(frame->getLoRaTP()));
+        preamble->setSpreadFactor(frame->getLoRaSF());
+        preamble->setUseHeader(frame->getLoRaUseHeader());
+        preamble->setReceiverAddress(frame->getReceiverAddress());
 
         auto signalPowerReq = packet->addTagIfAbsent<SignalPowerReq>();
-        signalPowerReq->setPower(tag->getPower());
+        signalPowerReq->setPower(mW(frame->getLoRaTP()));
 
         preamble->setChunkLength(b(16));
         packet->insertAtFront(preamble);

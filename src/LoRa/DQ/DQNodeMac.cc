@@ -68,6 +68,13 @@ void DQNodeMac::initialize(int stage) {
         radioModule->subscribe(IRadio::transmissionStateChangedSignal, this);
         radio = check_and_cast<IRadio *>(radioModule);
 
+        // LoRa parameters
+        LoRaSF = par("LoRaSF");
+        LoRaTP = par("LoRaTP");
+        LoRaCF = par("LoRaCF");
+        LoRaBW = par("LoRaBW");
+        LoRaCR = par("LoRaCR");
+
         const char *addressString = par("address");
         if (!strcmp(addressString, "auto")) {
             // assign automatic address
@@ -81,9 +88,20 @@ void DQNodeMac::initialize(int stage) {
 
         txQueue = check_and_cast<queueing::IPacketQueue *>(getSubmodule("queue"));
 
-        this->propDelayARS = this->computePropagationDelay(par("arsPacketLengthBits"), par("LoRaSF"));
-        this->propDelayData = this->computePropagationDelay(par("dataPacketLengthBits"), par("LoRaSF"));
-        this->propDelayFBP = this->computePropagationDelay(par("fbpPacketLengthBits"), par("LoRaSF"));
+        double satelliteAltitude = 600.0 * 1000; // meters
+        double propagationSpeed = 299792458.0; // Speed of light m/s
+        double propagationDelay = satelliteAltitude / propagationSpeed;
+
+        double propDelayGuard = par("propDelayGuard").doubleValue();
+
+        double dataTransmissionDelay = this->computeTimeOnAir(par("dataPacketLenBits"), par("LoRaSF"), par("LoRaBW"), par("LoRaCR"));
+        this->dataTimeSlot = dataTransmissionDelay + propagationDelay + propDelayGuard;
+
+        double arsTransmissionDelay = this->computeTimeOnAir(par("arsPacketLenBits"), par("LoRaSF"), par("LoRaBW"), par("LoRaCR"));
+        this->arsTimeSlot = arsTransmissionDelay + propagationDelay + propDelayGuard;
+
+        double fbpTransmissionDelay = this->computeTimeOnAir(par("fbpPacketLenBits"), par("LoRaSF"), par("LoRaBW"), par("LoRaCR"));
+        this->fbpTimeSlot = fbpTransmissionDelay + propagationDelay + propDelayGuard;
 
         this->state = IDLE;
         scheduleAt(simTime(), this->eventFrameStart);
@@ -114,13 +132,13 @@ void DQNodeMac::handleSelfMessage(cMessage *msg) {
         case IDLE: {
             if (msg == this->eventFrameStart) {
                 // In all cases schedule the bound for the listening period for the FBP
-                double transmitARSEndTime = par("numContentionSlots").intValue() * (propDelayARS + par("arsPropDelayGuard").doubleValue());
-                double transmitDataEndTime = this->dtqLen > 0 ? this->propDelayData + par("dataPropDelayGuard").doubleValue() : 0;
+                double transmitARSEndTime = par("numContentionSlots").intValue() * this->arsTimeSlot;
+                double transmitDataEndTime = this->dtqLen > 0 ? this->dataTimeSlot : 0;
                 double listenFBPStartTime = transmitARSEndTime + transmitDataEndTime;
                 scheduleAt(simTime() + listenFBPStartTime, this->eventListenFBP);
 
-                double frameEndTime = listenFBPStartTime + this->propDelayFBP + par("fbpPropDelayGuard").doubleValue() + par("ifsGuard").doubleValue();
-                scheduleAt(simTime() + frameEndTime, this->eventFrameStart);
+//                double frameEndTime = listenFBPStartTime + this->fbpTimeSlot + par("ifsGuard").doubleValue();
+//                scheduleAt(simTime() + frameEndTime, this->eventFrameStart);
 
                 if (this->dtqPos == 0) {
                     this->state = TRANSMITTING_DATA;
@@ -155,11 +173,14 @@ void DQNodeMac::handleSelfMessage(cMessage *msg) {
                 auto packet = new Packet("ARS");
                 auto frame = makeShared<DQFrame>();
                 frame->setKind(DQ_ARS);
-
                 frame->setReceiverAddress(MacAddress::BROADCAST_ADDRESS);
                 frame->setTransmitterAddress(this->getAddress());
-
-                frame->setChunkLength(B(par("headerLength").intValue()));
+                frame->setLoRaSF(LoRaSF);
+                frame->setLoRaTP(LoRaTP);
+                frame->setLoRaCR(LoRaCR);
+                frame->setLoRaBW(inet::units::values::Hz(LoRaBW));
+                frame->setLoRaCF(inet::units::values::Hz(LoRaCF));
+                frame->setChunkLength(b(par("arsPacketLenBits").intValue()));
 
                 // Set frame tags
                 auto protocolTag = packet->addTagIfAbsent<PacketProtocolTag>();
@@ -210,7 +231,6 @@ void DQNodeMac::handleSelfMessage(cMessage *msg) {
                 this->dtqLen = std::max(this->dtqLen - 1, 0);
                 this->crqLen = std::max(this->crqLen - 1, 0);
 
-                EV << msg << endl;
                 auto pkt = check_and_cast<Packet *>(msg);
                 const auto &frame = pkt->peekAtFront<DQFrame>();
 
@@ -279,6 +299,8 @@ void DQNodeMac::handleSelfMessage(cMessage *msg) {
                 this->contentionSlot = -1;
 
                 this->state = IDLE;
+                scheduleAt(simTime(), this->eventFrameStart);
+
                 delete msg;
             }
 
@@ -313,10 +335,10 @@ void DQNodeMac::reserveSlot() {
         int contentionSlot = intuniform(0, par("numContentionSlots").intValue() - 1);
         this->contentionSlot = contentionSlot;
 
-        double slotDuration = propDelayARS + par("arsPropDelayGuard").doubleValue();
+        double slotDuration = this->arsTimeSlot;
         contentionSlotOffset = contentionSlot * slotDuration;
     } else if (strcmp(par("distribution").stringValue(), "exponential") == 0) {
-        double slotDuration = propDelayARS + par("arsPropDelayGuard").doubleValue();
+        double slotDuration = this->arsTimeSlot;
         double maxDuration = slotDuration * par("numContentionSlots").intValue();
 
         double mean = 2.0;
@@ -355,54 +377,16 @@ Packet *DQNodeMac::encapsulate(Packet *msg) {
     frame->setKind(DQ_DATA);
     frame->setTransmitterAddress(this->getAddress());
     frame->setReceiverAddress(MacAddress::BROADCAST_ADDRESS);
-    frame->setChunkLength(B(par("headerLength").intValue()));
+    frame->setLoRaSF(LoRaSF);
+    frame->setLoRaTP(LoRaTP);
+    frame->setLoRaCR(LoRaCR);
+    frame->setLoRaBW(inet::units::values::Hz(LoRaBW));
+    frame->setLoRaCF(inet::units::values::Hz(LoRaCF));
+    frame->setChunkLength(b(par("dataPacketLenBits").intValue() - 80));
 
     msg->insertAtFront(frame);
 
     return msg;
-}
-
-double DQNodeMac::computePropagationDelay(int packetLenBits, int SF) {
-    double PL = (double) packetLenBits / 8;
-    int num_channelOrthogonal = SF - 7;
-
-    const int BW = 125e3;
-    const double CR = 1;
-
-    const int n_preamble = 8;
-    const bool IH = 0;
-    const bool CRC = 1;
-    const int SW = 8;
-
-    bool DE = 0;
-    if( BW == 125e3 )
-    {
-       if( SF == 11 or SF == 12)
-       {
-          DE = 1;
-       }
-    }
-    else if( BW == 250e3 and SF == 12)
-    {
-       DE = 1;
-    }
-
-
-    double T_sym = pow(2,SF) / BW;
-
-    double CodingRate = 4 /(CR + 4);
-
-    double N = 8*PL - 4*SF + 28 + 16*CRC - 20*IH;
-    double D = 4*(SF - 2*DE);
-    double value_cmp_1 = ceil( N/D )*(CR + 4);
-    double value_cmp_2 = 0;
-    double numSymbols_Header_codedPHYPayload_codedPayloadCRC = 8 + std::max(value_cmp_1, value_cmp_2);
-    double numSymbols_Preamble = (n_preamble + 4.25);
-
-    double T_Header_codedPHYPayload_codedPayloadCRC = numSymbols_Header_codedPHYPayload_codedPayloadCRC * T_sym;
-    double T_Preamble = numSymbols_Preamble * T_sym;
-
-    return T_Preamble + T_Header_codedPHYPayload_codedPayloadCRC;
 }
 
 MacAddress DQNodeMac::getAddress() {

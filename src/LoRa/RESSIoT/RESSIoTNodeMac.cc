@@ -73,6 +73,13 @@ void RESSIoTNodeMac::initialize(int stage) {
         radioModule->subscribe(IRadio::transmissionStateChangedSignal, this);
         radio = check_and_cast<IRadio *>(radioModule);
 
+        // LoRa parameters
+        LoRaSF = par("LoRaSF");
+        LoRaTP = par("LoRaTP");
+        LoRaCF = par("LoRaCF");
+        LoRaBW = par("LoRaBW");
+        LoRaCR = par("LoRaCR");
+
         const char *addressString = par("address");
         if (!strcmp(addressString, "auto")) {
             // assign automatic address
@@ -86,8 +93,17 @@ void RESSIoTNodeMac::initialize(int stage) {
 
         txQueue = check_and_cast<queueing::IPacketQueue *>(getSubmodule("queue"));
 
-        this->propDelayRTS = this->computePropagationDelay(par("rtsPacketLengthBits"), par("spreadFactorLoRa"));
-        this->propDelayData = this->computePropagationDelay(par("dataPacketLengthBits"), par("spreadFactorLoRa"));
+        double satelliteAltitude = 600.0 * 1000; // meters
+        double propagationSpeed = 299792458.0; // Speed of light m/s
+        double propagationDelay = satelliteAltitude / propagationSpeed;
+
+        double propDelayGuard = par("propDelayGuard").doubleValue();
+
+        double dataTransmissionDelay = this->computeTimeOnAir(par("dataPacketLenBits"), par("LoRaSF"), par("LoRaBW"), par("LoRaCR"));
+        this->dataTimeSlot = dataTransmissionDelay + propagationDelay + propDelayGuard;
+
+        double rtsTransmissionDelay = this->computeTimeOnAir(par("rtsPacketLenBits"), par("LoRaSF"), par("LoRaBW"), par("LoRaCR"));
+        this->rtsTimeSlot = rtsTransmissionDelay + propagationDelay + propDelayGuard;
 
         this->state = LISTENING;
         scheduleAt(simTime(), this->eventListenBeacon);
@@ -99,7 +115,7 @@ void RESSIoTNodeMac::initialize(int stage) {
 void RESSIoTNodeMac::finish() {
     recordScalar("numRTSPacketsSent", numRTSPacketsSent);
 
-    recordScalar("rtsPacketTime", this->propDelayRTS + par("rtsPropDelayGuard").doubleValue());
+    recordScalar("rtsPacketTime", this->rtsTimeSlot);
 }
 
 void RESSIoTNodeMac::configureNetworkInterface() {
@@ -173,8 +189,7 @@ void RESSIoTNodeMac::handleSelfMessage(cMessage *msg) {
     }
 }
 
-void RESSIoTNodeMac::handleUpperMessage(cMessage *msg)
-{
+void RESSIoTNodeMac::handleUpperMessage(cMessage *msg) {
     // Store packet from app layer in queue, packets are only send from device during transmission phase
     auto pkt = check_and_cast<Packet *>(msg);
     pkt->addTagIfAbsent<PacketProtocolTag>()->setProtocol(&Protocol::apskPhy);
@@ -183,8 +198,7 @@ void RESSIoTNodeMac::handleUpperMessage(cMessage *msg)
     this->txQueue->enqueuePacket(pktEncap);
 }
 
-void RESSIoTNodeMac::handleLowerMessage(cMessage *msg)
-{
+void RESSIoTNodeMac::handleLowerMessage(cMessage *msg) {
     auto pkt = check_and_cast<Packet *>(msg);
     const auto &frame = pkt->peekAtFront<RESSIoTFrame>();
 
@@ -205,15 +219,13 @@ void RESSIoTNodeMac::reserve() {
     // Select time slot and schedule wake up to send RTS packet based on an inverse exponential distribution
     // then cap value to a maximum and finally clamp the time to the nearest slot
     double maxBackOff = par("wrx").doubleValue();
-    double mediaExp = 0.2;
-    double iaTime = exponential(maxBackOff * mediaExp);
-    iaTime = std::min(iaTime, maxBackOff);
-    iaTime = maxBackOff - iaTime;
+    double sample = exponential(maxBackOff * par("alpha").doubleValue());
+    sample = std::min(sample, maxBackOff);
+    sample = maxBackOff - sample;
 
-    double guardedPropDelayRTS = this->propDelayRTS + par("rtsPropDelayGuard").doubleValue();
-
-    double timeSlot = guardedPropDelayRTS * round(iaTime / guardedPropDelayRTS);
-    timeSlot = std::min(timeSlot, par("wrx").doubleValue() - guardedPropDelayRTS);
+    double miniSlot = this->rtsTimeSlot * par("miniSlotMultiplier").doubleValue();
+    double timeSlot = miniSlot * round(sample / miniSlot);
+    timeSlot = std::min(timeSlot, par("wrx").doubleValue() - this->rtsTimeSlot);
     scheduleAt(simTime() + timeSlot, this->eventSleepRTSEnd);
 
     // Wake up at end of Wrx time period to start listening for VCTS frame
@@ -264,24 +276,23 @@ void RESSIoTNodeMac::receiveVCTS(cMessage *msg) {
         }
     }
 
-    double guardedPropDelayData = this->propDelayData + par("dataPropDelayGuard").doubleValue();
     if (inFrame) {
         this->state = SLEEPING;
         scheduleAt(simTime(), this->eventSleep);
 
         // Wake up when its our turn to send data
-        double timeSlot = pos * guardedPropDelayData;
+        double timeSlot = pos * this->dataTimeSlot;
         scheduleAt(simTime() + timeSlot, this->eventSleepDataEnd);
 
         // Wake up at end of transmission phase
-        double drx = ctsCount * guardedPropDelayData;
+        double drx = ctsCount * this->dataTimeSlot;
         scheduleAt(simTime() + drx, this->eventSleepDrxEnd);
     } else {
         this->state = SLEEPING;
         scheduleAt(simTime(), this->eventSleep);
 
         // Wake up at end of transmission phase
-        double drx = ctsCount * guardedPropDelayData;
+        double drx = ctsCount * this->dataTimeSlot;
         scheduleAt(simTime() + drx, this->eventSleepDrxEnd);
     }
 
@@ -299,8 +310,13 @@ void RESSIoTNodeMac::sendRTS() {
 
     frame->setReceiverAddress(this->satelliteAddr);
     frame->setTransmitterAddress(this->getAddress());
+    frame->setLoRaSF(LoRaSF);
+    frame->setLoRaTP(LoRaTP);
+    frame->setLoRaCR(LoRaCR);
+    frame->setLoRaBW(inet::units::values::Hz(LoRaBW));
+    frame->setLoRaCF(inet::units::values::Hz(LoRaCF));
 
-    frame->setChunkLength(B(par("headerLength").intValue()));
+    frame->setChunkLength(b(par("rtsPacketLenBits").intValue()));
 
     // Set frame tags
     auto protocolTag = rtsPacket->addTagIfAbsent<PacketProtocolTag>();
@@ -361,56 +377,18 @@ Packet *RESSIoTNodeMac::encapsulate(Packet *msg) {
 
     // The receiver address is defined layer when the packet is being sent out in case the satellite overhead
     // changes while the packet is in the queue
-    frame->setTransmitterAddress(address);
+    frame->setTransmitterAddress(this->getAddress());
+    frame->setLoRaSF(LoRaSF);
+    frame->setLoRaTP(LoRaTP);
+    frame->setLoRaCR(LoRaCR);
+    frame->setLoRaBW(inet::units::values::Hz(LoRaBW));
+    frame->setLoRaCF(inet::units::values::Hz(LoRaCF));
 
-    frame->setChunkLength(B(par("headerLength").intValue()));
+    frame->setChunkLength(b(par("dataPacketLenBits").intValue() - 80));
 
     msg->insertAtFront(frame);
 
     return msg;
-}
-
-double RESSIoTNodeMac::computePropagationDelay(int packetLenBits, int SF) {
-    double PL = (double) packetLenBits / 8;
-    int num_channelOrthogonal = SF - 7;
-
-    const int BW = 125e3;
-    const double CR = 1;
-
-    const int n_preamble = 8;
-    const bool IH = 0;
-    const bool CRC = 1;
-    const int SW = 8;
-
-    bool DE = 0;
-    if( BW == 125e3 )
-    {
-       if( SF == 11 or SF == 12)
-       {
-          DE = 1;
-       }
-    }
-    else if( BW == 250e3 and SF == 12)
-    {
-       DE = 1;
-    }
-
-
-    double T_sym = pow(2,SF) / BW;
-
-    double CodingRate = 4 /(CR + 4);
-
-    double N = 8*PL - 4*SF + 28 + 16*CRC - 20*IH;
-    double D = 4*(SF - 2*DE);
-    double value_cmp_1 = ceil( N/D )*(CR + 4);
-    double value_cmp_2 = 0;
-    double numSymbols_Header_codedPHYPayload_codedPayloadCRC = 8 + std::max(value_cmp_1, value_cmp_2);
-    double numSymbols_Preamble = (n_preamble + 4.25);
-
-    double T_Header_codedPHYPayload_codedPayloadCRC = numSymbols_Header_codedPHYPayload_codedPayloadCRC * T_sym;
-    double T_Preamble = numSymbols_Preamble * T_sym;
-
-    return T_Preamble + T_Header_codedPHYPayload_codedPayloadCRC;
 }
 
 MacAddress RESSIoTNodeMac::getAddress() {

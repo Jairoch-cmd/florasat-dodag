@@ -25,24 +25,21 @@ module DQSatelliteMac extends MacProtocolBase like IMacProtocol
         @class(DQSatelliteMac);
         
         // Protocol specific
-        int numContentionSlots = default(5);
+        double propDelayGuard = default(0.005);
         
-	    int arsPacketLengthBits = default(1500);
-        double arsPropDelayGuard = default(0.25);
+        double ifsGuard = default(0.4);
         
-	    int dataPacketLengthBits = default(1500);
-        double dataPropDelayGuard = default(0.25);
+        int dataPacketLenBits = 504;
+        int arsPacketLenBits = 24;
+        int fbpPacketLenBits = 88;
         
-        double ifsGuard = default(0.25);
-        
-	    int fbpPacketLengthBits = default(1500);
-        double fbpPropDelayGuard = default(0.25);
-        
+        int numContentionSlots = default(3);
+                
     	// LoRa parameters
         int LoRaSF = default(10);
         double LoRaTP = default(25);
         double LoRaCF= default(868000000);
-        double LoRaBW = default(125000);
+        int LoRaBW = default(125000);
         int LoRaCR = default(1);
         	    
         // Setup

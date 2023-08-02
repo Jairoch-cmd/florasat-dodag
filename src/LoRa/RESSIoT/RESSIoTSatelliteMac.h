@@ -67,13 +67,15 @@ class RESSIoTSatelliteMac: public LoRaMacBase {
         int outGate = -1;
         MacAddress address;
 
-        double propDelayData;
+        double dataTimeSlot;
+        double beaconTimeSlot;
+        double vctsTimeSlot;
 
         int LoRaSF;
-        int LoRaCR = -1;
+        int LoRaCR;
         double LoRaTP;
         double LoRaCF;
-        double LoRaBW;
+        int LoRaBW;
 
         inet::physicallayer::IRadio *radio = nullptr;
 
@@ -82,8 +84,6 @@ class RESSIoTSatelliteMac: public LoRaMacBase {
         void sendBeacon();
         void sendVCTS();
         void receiveRTS(cMessage *msg);
-
-        double computePropagationDelay(int packetLenBits, int SF);
 
     private:
 

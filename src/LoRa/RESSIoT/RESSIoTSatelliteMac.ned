@@ -24,6 +24,18 @@ module RESSIoTSatelliteMac extends MacProtocolBase like IMacProtocol
     parameters:
         @class(RESSIoTSatelliteMac);
         
+        // Protocol specific
+        double propDelayGuard = default(0.005);
+        
+        int dataPacketLenBits = 504;
+        int beaconPacketLenBits = 24;
+        int vctsPacketLenBits = 88;
+        
+        double wrx = default(9);
+        double wrxGuard = default(0.40); // Allows time for nodes to switch their radios to receiving before VCTS frame is broadcast
+        
+	    double drxGuard = default(0.40); // Allows time for nodes to switch their radios to receiving before Beacon frame is broadcast
+        
         string radioModule = default("^.radio"); // The path to the Radio module  //FIXME remove default value
         string address @mutable = default("auto"); 
         
@@ -40,19 +52,9 @@ module RESSIoTSatelliteMac extends MacProtocolBase like IMacProtocol
         int LoRaSF = default(10);
         double LoRaTP = default(25);
         double LoRaCF= default(868000000);
-        double LoRaBW = default(125000);
+        int LoRaBW = default(125000);
         int LoRaCR = default(1);
-        
-        double wrx = default(10);
-        double wrxGuard = default(0.5); // Allows time for nodes to switch their radios to receiving before VCTS frame is broadcast
-        
-	    double drxGuard = default(0.5); // Allows time for nodes to switch their radios to receiving before Beacon frame is broadcast
-	    
-	    int beaconPacketLengthBits = default(1500);
-	    int vctsPacketLengthBits = default(1500);
-    	int dataPacketLengthBits = default(1500);
-	    double dataPropDelayGuard = default(0.25);
-    	
+            	
     	// Statistics
     	@signal[drxTimes](type="double");
     	@statistic[drxTimes](source="drxTimes"; record=vector; interpolationmode=none);

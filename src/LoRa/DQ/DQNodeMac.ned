@@ -25,29 +25,30 @@ module DQNodeMac extends MacProtocolBase like IMacProtocol
         @class(DQNodeMac);
         
         // Protocol specific
+        double propDelayGuard = default(0.005);
+        
+        double ifsGuard = default(0.4);
+        
+        int dataPacketLenBits = 504;
+        int arsPacketLenBits = 24;
+        int fbpPacketLenBits = 88;
+        
         string distribution = default("uniform");
         
         int numContentionSlots = default(3);
-        
-	    int arsPacketLengthBits = default(1500);
-        double arsPropDelayGuard = default(0.25);
-        
-	    int dataPacketLengthBits = default(1500);
-        double dataPropDelayGuard = default(0.25);
-        
-        double ifsGuard = default(0.25);
-        
-	    int fbpPacketLengthBits = default(1500);
-        double fbpPropDelayGuard = default(0.25);
-        
-        // LoRa parameters
-        int LoRaSF = default(10);
-        
+                
         // Setup
         string radioModule = default("^.radio"); // The path to the Radio module  //FIXME remove default value
         string address @mutable = default("auto"); 
         int headerLength @unit(B) = default(8B);
     	int mtu = default(1500);
+    	
+	    // lora parameters
+        int LoRaSF = default(10);
+        double LoRaTP = default(25);
+        double LoRaCF= default(868000000);
+        int LoRaBW = default(125000);
+        int LoRaCR = default(1);
         
     gates:
         input upperMgmtIn;

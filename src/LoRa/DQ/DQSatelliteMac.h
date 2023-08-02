@@ -76,15 +76,19 @@ class DQSatelliteMac: public LoRaMacBase {
 
         simtime_t listenARSStartTime;
 
-        double propDelayARS;
-        double propDelayData;
-        double propDelayFBP;
+        double arsTimeSlot;
+        double dataTimeSlot;
+        double fbpTimeSlot;
+
+        int LoRaSF;
+        int LoRaCR;
+        double LoRaTP;
+        double LoRaCF;
+        int LoRaBW;
 
         inet::physicallayer::IRadio *radio = nullptr;
 
         virtual void receiveSignal(cComponent *source, simsignal_t signalID, intval_t value, cObject *details) override;
-
-        double computePropagationDelay(int packetLenBits, int SF);
 
     private:
 

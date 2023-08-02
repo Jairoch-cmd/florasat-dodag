@@ -24,6 +24,16 @@ module RESSIoTNodeMac extends MacProtocolBase like IMacProtocol
     parameters:
         @class(RESSIoTNodeMac);
         
+        // Protocol specific
+        double propDelayGuard = default(0.005);
+        
+        int dataPacketLenBits = 504;
+        int rtsPacketLenBits = 24;
+        
+    	double wrx = default(9);
+    	double alpha = default(0.15);
+    	double miniSlotMultiplier = default(0.1);
+        
         string radioModule = default("^.radio"); // The path to the Radio module  //FIXME remove default value
         
         string address @mutable = default("auto"); 
@@ -31,16 +41,13 @@ module RESSIoTNodeMac extends MacProtocolBase like IMacProtocol
         int headerLength @unit(B) = default(8B);
     	
     	int mtu = default(1500);
-    	
-    	double wrx = default(10);
-    	
-    	int rtsPacketLengthBits = default(1500);
-    	double rtsPropDelayGuard = default(0.25);
-    	
-    	int dataPacketLengthBits = default(1500);
-    	double dataPropDelayGuard = default(0.25);
-    	
-    	int spreadFactorLoRa = default(10);
+    	    	
+        // lora parameters
+        int LoRaSF = default(10);
+        double LoRaTP = default(25);
+        double LoRaCF= default(868000000);
+        int LoRaBW = default(125000);
+        int LoRaCR = default(1);
        
     gates:
         input upperMgmtIn;
