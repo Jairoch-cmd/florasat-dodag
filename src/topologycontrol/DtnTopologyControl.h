@@ -22,6 +22,7 @@ namespace topologycontrol {
 class DtnTopologyControl : public TopologyControlBase {
    protected:
     virtual void initialize(int stage) override;
+    virtual void initTopology() override;
     virtual void updateTopology() override;
 
    private:

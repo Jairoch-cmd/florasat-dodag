@@ -16,6 +16,20 @@ void DtnTopologyControl::initialize(int stage) {
     TopologyControlBase::initialize(stage);
 }
 
+void DtnTopologyControl::initTopology() {
+    core::Timer timer = core::Timer();
+    // update ISL links and groundlinks
+    topologyChanged = false;
+    // updateIntraSatelliteLinks();
+    updateInterSatelliteLinks();
+    updateGroundstationLinksDtn();
+
+    EV << "TC: Calculation took " << timer.getTime() / 1000 / 1000 << "ms" << endl;
+    // if there was any change to the topology, track current contacts
+    if (topologyChanged)
+        trackTopologyChange();
+}
+
 void DtnTopologyControl::updateTopology() {
     core::Timer timer = core::Timer();
     // update ISL links and groundlinks
