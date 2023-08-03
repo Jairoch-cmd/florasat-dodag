@@ -63,6 +63,8 @@ DQNodeMac::~DQNodeMac() {
 void DQNodeMac::initialize(int stage) {
     MacProtocolBase::initialize(stage);
     if (stage == INITSTAGE_LOCAL) {
+        this->dataPacketDelaySignal = registerSignal("dataPacketDelays");
+
         // subscribe for the information of the carrier sense
         cModule *radioModule = getModuleFromPar<cModule>(par("radioModule"), this);
         radioModule->subscribe(IRadio::transmissionStateChangedSignal, this);
@@ -207,6 +209,11 @@ void DQNodeMac::handleSelfMessage(cMessage *msg) {
                 this->popTxQueue();
 
                 auto frameCopy = currentTxFrame->dup();
+
+                const auto &framePart = frameCopy->peekAtFront<DQFrame>();
+                double packetDelay = simTime().dbl() - framePart->getQueuedAt();
+                emit(this->dataPacketDelaySignal, packetDelay);
+
                 sendDown(frameCopy);
 
                 if (hasGUI()) getParentModule()->getParentModule()->bubble("SENT DATA FRAME");
@@ -382,12 +389,60 @@ Packet *DQNodeMac::encapsulate(Packet *msg) {
     frame->setLoRaCR(LoRaCR);
     frame->setLoRaBW(inet::units::values::Hz(LoRaBW));
     frame->setLoRaCF(inet::units::values::Hz(LoRaCF));
+
+    frame->setQueuedAt(simTime().dbl());
+
     frame->setChunkLength(b(par("dataPacketLenBits").intValue() - 80));
 
     msg->insertAtFront(frame);
 
     return msg;
 }
+
+double DQNodeMac::computePropagationDelay() {
+    double PL = (double) 63;
+    int SF = 10;
+    int num_channelOrthogonal = SF - 7;
+
+    const int BW = 125e3;
+    const double CR = 1;
+
+    const int n_preamble = 8;
+    const bool IH = 0;
+    const bool CRC = 1;
+    const int SW = 8;
+
+    bool DE = 0;
+    if( BW == 125e3 )
+    {
+       if( SF == 11 or SF == 12)
+       {
+          DE = 1;
+       }
+    }
+    else if( BW == 250e3 and SF == 12)
+    {
+       DE = 1;
+    }
+
+
+    double T_sym = pow(2,SF) / BW;
+
+    double CodingRate = 4 /(CR + 4);
+
+    double N = 8*PL - 4*SF + 28 + 16*CRC - 20*IH;
+    double D = 4*(SF - 2*DE);
+    double value_cmp_1 = ceil( N/D )*(CR + 4);
+    double value_cmp_2 = 0;
+    double numSymbols_Header_codedPHYPayload_codedPayloadCRC = 8 + std::max(value_cmp_1, value_cmp_2);
+    double numSymbols_Preamble = (n_preamble + 4.25);
+
+    double T_Header_codedPHYPayload_codedPayloadCRC = numSymbols_Header_codedPHYPayload_codedPayloadCRC * T_sym;
+    double T_Preamble = numSymbols_Preamble * T_sym;
+
+    return T_Preamble + T_Header_codedPHYPayload_codedPayloadCRC;
+}
+
 
 MacAddress DQNodeMac::getAddress() {
     return address;

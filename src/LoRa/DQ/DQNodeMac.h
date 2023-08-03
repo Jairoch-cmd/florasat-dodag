@@ -76,11 +76,14 @@ class DQNodeMac : public LoRaMacBase {
 
         virtual void receiveSignal(cComponent *source, simsignal_t signalID, intval_t value, cObject *details) override;
 
+        double computePropagationDelay();
+
     private:
 
         // Statistics
         long numARSPacketsSent = 0;
         int contentionSlotNumbers[5] = {0, 0, 0, 0, 0};
+        simsignal_t dataPacketDelaySignal;
 };
 
 } // namespace flora

@@ -76,7 +76,6 @@ const ITransmission *LoRaTransmitter::createTransmission(const IRadio *transmitt
     simtime_t Tpayload = 0.5 * (8+payloadSymbNb) * Tsym;
 
     const simtime_t duration = Tpreamble + Theader + Tpayload;
-
     const simtime_t endTime = startTime + duration;
     IMobility *mobility = transmitter->getAntenna()->getMobility();
     const Coord startPosition = mobility->getCurrentPosition();

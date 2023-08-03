@@ -31,6 +31,8 @@ class RESSIoTFrame extends LoRaMacFrameBase {
 	
 	int ctsCount;
 	int clearToSendIds[10];
+	
+	double queuedAt;
 }
 
 enum FrameType {

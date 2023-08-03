@@ -79,9 +79,10 @@ class RESSIoTNodeMac : public LoRaMacBase {
         virtual Packet *encapsulate(Packet *msg);
 
     private:
-
         // Statistics
         long numRTSPacketsSent = 0;
+        simsignal_t dataPacketDelaySignal;
+
 };
 
 } // namespace flora

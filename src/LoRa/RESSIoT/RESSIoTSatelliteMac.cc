@@ -49,7 +49,6 @@ RESSIoTSatelliteMac::~RESSIoTSatelliteMac() {
 void RESSIoTSatelliteMac::initialize(int stage) {
     MacProtocolBase::initialize(stage);
     if (stage == INITSTAGE_LOCAL) {
-        drxTimesSignal = registerSignal("drxTimes");
         vctsSizesSignal = registerSignal("vctsSizes");
 
         outGate = findGate("upperMgmtOut");
@@ -232,7 +231,6 @@ void RESSIoTSatelliteMac::sendVCTS() {
     // If no nodes sent a RTS frame to the satellite then immediately start another reservation phase
     // by broadcasting a new beacon
     if (this->rtsNodeIds.empty()) {
-        emit(this->drxTimesSignal, 0.0);
         emit(this->vctsSizesSignal, 0);
 
         this->state = BROADCASTING;
@@ -281,9 +279,6 @@ void RESSIoTSatelliteMac::sendVCTS() {
     // State transition to start listening for nodes sending data packets
     this->state = LISTENING;
     double guardedDrx = (this->rtsNodeIds.size() * this->dataTimeSlot) + par("drxGuard").doubleValue();
-
-    emit(this->drxTimesSignal, guardedDrx);
-
     scheduleAt(simTime() + guardedDrx, this->eventListenDataEnd);
 
     // Empty out list of RTS node ids after they have all been added to the VCTS frame
