@@ -139,9 +139,6 @@ void DQNodeMac::handleSelfMessage(cMessage *msg) {
                 double listenFBPStartTime = transmitARSEndTime + transmitDataEndTime;
                 scheduleAt(simTime() + listenFBPStartTime, this->eventListenFBP);
 
-//                double frameEndTime = listenFBPStartTime + this->fbpTimeSlot + par("ifsGuard").doubleValue();
-//                scheduleAt(simTime() + frameEndTime, this->eventFrameStart);
-
                 if (this->dtqPos == 0) {
                     this->state = TRANSMITTING_DATA;
                     scheduleAt(simTime() + transmitARSEndTime, this->eventTransmitData);
