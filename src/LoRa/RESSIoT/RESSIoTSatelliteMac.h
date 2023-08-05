@@ -19,6 +19,7 @@
 #include <unordered_map>
 #include <vector>
 
+#include "LoRa/MacBase.h"
 #include "inet/common/INETDefs.h"
 #include "inet/physicallayer/wireless/common/contract/packetlevel/IRadio.h"
 #include "inet/linklayer/contract/IMacProtocol.h"
@@ -27,11 +28,10 @@
 #include "inet/linklayer/common/MacAddressTag_m.h"
 #include "inet/common/ModuleAccess.h"
 #include "RESSIoTFrame_m.h"
-#include "LoRa/LoRaMacBase.h"
 
 namespace flora {
 
-class RESSIoTSatelliteMac: public LoRaMacBase {
+class RESSIoTSatelliteMac: public MacBase {
     public:
 
         virtual ~RESSIoTSatelliteMac();

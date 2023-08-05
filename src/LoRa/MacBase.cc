@@ -1,8 +1,8 @@
-#include "LoRaMacBase.h"
+#include "MacBase.h"
 
 namespace flora {
 
-double LoRaMacBase::computeTimeOnAir(int packetLenBits, int SF, int BW, int CR) {
+double MacBase::computeTimeOnAir(int packetLenBits, int SF, int BW, int CR) {
     int nPreamble = 8;
     int payloadBytes = (double) packetLenBits / 8.0;
 

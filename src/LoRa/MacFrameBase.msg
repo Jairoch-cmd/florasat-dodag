@@ -24,7 +24,7 @@ cplusplus {{
 	using namespace inet;
 }}
 
-class LoRaMacFrameBase extends inet::FieldsChunk {
+class MacFrameBase extends inet::FieldsChunk {
 	inet::MacAddress transmitterAddress;
     inet::MacAddress receiverAddress;
     

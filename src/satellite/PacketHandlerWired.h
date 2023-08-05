@@ -23,7 +23,7 @@
 
 #include "../LoRaPhy/LoRaRadioControlInfo_m.h"
 #include "LoRa/LoRaMacControlInfo_m.h"
-#include "LoRa/LoRaMacFrame_m.h"
+#include "LoRa/LoRaMac/LoRaMacFrame_m.h"
 
 namespace flora {
 

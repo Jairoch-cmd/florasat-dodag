@@ -1,18 +1,18 @@
 #ifndef __DQNODEMAC_H
 #define __DQNODEMAC_H
 
+#include "LoRa/MacBase.h"
 #include "inet/physicallayer/wireless/common/contract/packetlevel/IRadio.h"
 #include "inet/linklayer/contract/IMacProtocol.h"
 #include "inet/common/FSMA.h"
 #include "inet/queueing/contract/IPacketQueue.h"
 #include "inet/common/Protocol.h"
 #include "DQFrame_m.h"
-#include "LoRa/LoRaMacBase.h"
 #include "LoRa/LoRaRadio.h"
 
 namespace flora {
 
-class DQNodeMac : public LoRaMacBase {
+class DQNodeMac : public MacBase {
     public:
 
         virtual ~DQNodeMac();

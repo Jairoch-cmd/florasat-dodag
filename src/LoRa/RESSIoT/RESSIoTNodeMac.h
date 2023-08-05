@@ -1,18 +1,18 @@
 #ifndef __RESSIOTNODEMAC_H
 #define __RESSIOTNODEMAC_H
 
+#include "LoRa/MacBase.h"
 #include "inet/physicallayer/wireless/common/contract/packetlevel/IRadio.h"
 #include "inet/linklayer/contract/IMacProtocol.h"
 #include "inet/common/FSMA.h"
 #include "inet/queueing/contract/IPacketQueue.h"
 #include "inet/common/Protocol.h"
 #include "RESSIoTFrame_m.h"
-#include "LoRa/LoRaMacBase.h"
 #include "LoRa/LoRaRadio.h"
 
 namespace flora {
 
-class RESSIoTNodeMac : public LoRaMacBase {
+class RESSIoTNodeMac : public MacBase {
     public:
         virtual ~RESSIoTNodeMac();
 

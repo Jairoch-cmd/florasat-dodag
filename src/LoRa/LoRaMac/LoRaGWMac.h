@@ -16,6 +16,7 @@
 #ifndef LORA_LORAGWMAC_H_
 #define LORA_LORAGWMAC_H_
 
+#include "LoRa/MacBase.h"
 #include "inet/common/INETDefs.h"
 #include "inet/physicallayer/wireless/common/contract/packetlevel/IRadio.h"
 #include "inet/linklayer/contract/IMacProtocol.h"
@@ -24,9 +25,7 @@
 #include "inet/linklayer/common/MacAddressTag_m.h"
 #include "inet/common/ModuleAccess.h"
 //#include "inet/transportlayer/contract/udp/UdpSocket.h"
-#include "LoRaMacBase.h"
-
-#include "LoRaMacControlInfo_m.h"
+#include "LoRa/LoRaMacControlInfo_m.h"
 #include "LoRaMacFrame_m.h"
 //#include "LoRaApp/LoRaAppPacket_m.h"
 
@@ -38,7 +37,7 @@ namespace flora {
 using namespace inet;
 using namespace inet::physicallayer;
 
-class LoRaGWMac: public LoRaMacBase {
+class LoRaGWMac: public MacBase {
 public:
 
     virtual void initialize(int stage) override;

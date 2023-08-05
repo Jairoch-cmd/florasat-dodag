@@ -16,6 +16,7 @@
 #ifndef LORAPHY_LORARECEIVER_H_
 #define LORAPHY_LORARECEIVER_H_
 
+#include "../LoRa/MacBase.h"
 #include "inet/physicallayer/wireless/common/contract/packetlevel/IRadioMedium.h"
 #include "inet/physicallayer/wireless/common/radio/packetlevel/ReceptionResult.h"
 #include "inet/physicallayer/wireless/common/radio/packetlevel/BandListening.h"
@@ -32,8 +33,7 @@
 #include "LoRaApp/SimpleLoRaApp.h"
 //#include "LoRa/RESSIoTNodeMac.h"
 //#include "LoRa/RESSIoTSatelliteMac.h"
-#include "LoRa/LoRaMacBase.h"
-#include "LoRa/LoRaMacFrameBase_m.h"
+#include "LoRa/MacFrameBase_m.h"
 
 #include "LoRaRadioControlInfo_m.h"
 

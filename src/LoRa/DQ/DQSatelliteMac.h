@@ -18,6 +18,7 @@
 
 #include <unordered_map>
 
+#include "LoRa/MacBase.h"
 #include "inet/common/INETDefs.h"
 #include "inet/physicallayer/wireless/common/contract/packetlevel/IRadio.h"
 #include "inet/linklayer/contract/IMacProtocol.h"
@@ -26,11 +27,10 @@
 #include "inet/linklayer/common/MacAddressTag_m.h"
 #include "inet/common/ModuleAccess.h"
 #include "DQFrame_m.h"
-#include "LoRa/LoRaMacBase.h"
 
 namespace flora {
 
-class DQSatelliteMac: public LoRaMacBase {
+class DQSatelliteMac: public MacBase {
     public:
 
         virtual ~DQSatelliteMac();

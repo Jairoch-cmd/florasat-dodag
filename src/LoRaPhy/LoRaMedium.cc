@@ -28,7 +28,7 @@
 #include "inet/physicallayer/wireless/common/contract/packetlevel/IErrorModel.h"
 
 #include "libnorad/cEcef.h"
-#include "LoRa/LoRaMacFrame_m.h"
+#include "LoRa/MacFrameBase_m.h"
 #include "LoRaTransmission.h"
 
 namespace flora {
@@ -53,7 +53,7 @@ void LoRaMedium::initialize(int stage)
 bool LoRaMedium::matchesMacAddressFilter(const IRadio *radio, const Packet *packet) const
 {
     const auto &chunk = packet->peekAtFront<Chunk>();
-    const auto & loraHeader = dynamicPtrCast<const LoRaMacFrame>(chunk);
+    const auto & loraHeader = dynamicPtrCast<const MacFrameBase>(chunk);
     if (loraHeader == nullptr)
         return false;
     MacAddress address = MacAddress(loraHeader->getReceiverAddress().getInt());

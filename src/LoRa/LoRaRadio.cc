@@ -22,7 +22,7 @@
 #include "inet/physicallayer/wireless/common/medium/RadioMedium.h"
 #include "LoRaPhy/LoRaTransmitter.h"
 #include "LoRaPhy/LoRaReceiver.h"
-#include "LoRaMacFrameBase_m.h"
+#include "MacFrameBase_m.h"
 #include "LoRaTagInfo_m.h"
 #include "../LoRaPhy/LoRaPhyPreamble_m.h"
 #include "inet/physicallayer/wireless/common/contract/packetlevel/SignalTag_m.h"
@@ -184,7 +184,7 @@ void LoRaRadio::handleUpperPacket(Packet *packet)
     if (isTransmitterMode(radioMode)) {
         auto tag = packet->removeTag<LoRaTag>();
         auto preamble = makeShared<LoRaPhyPreamble>();
-        const auto & frame =  packet->peekAtFront<LoRaMacFrameBase>();
+        const auto & frame =  packet->peekAtFront<MacFrameBase>();
 
         preamble->setBandwidth(frame->getLoRaBW());
         preamble->setCenterFrequency(frame->getLoRaCF());

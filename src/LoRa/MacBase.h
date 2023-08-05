@@ -1,11 +1,11 @@
-#ifndef __LORAMACBASE_H
-#define __LORAMACBASE_H
+#ifndef __MACBASE_H
+#define __MACBASE_H
 
 #include "inet/linklayer/base/MacProtocolBase.h"
 
 namespace flora {
 
-class LoRaMacBase : public inet::MacProtocolBase {
+class MacBase : public inet::MacProtocolBase {
     public:
         virtual inet::MacAddress getAddress() = 0;
 
@@ -15,4 +15,4 @@ class LoRaMacBase : public inet::MacProtocolBase {
 
 }
 
-#endif // ifndef __LORAMACBASE_H
+#endif // ifndef __MACBASE_H
