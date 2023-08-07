@@ -138,14 +138,22 @@ void PacketGenerator::handleMessage(cMessage *msg) {
         } else {
             encapsulate(pkt, dstGs, firstSat, lastSat);
             send(pkt, satLink);
-            pkt->addTagIfAbsent<SendAtTag>()->setSendAt(channel->getTransmissionFinishTime());
+            
+            // transmission delay
+            simtime_t transmissionFinishTime = channel->getTransmissionFinishTime();
+            simtime_t transmissionTime = transmissionFinishTime - simTime();
+            ASSERT(transmissionTime > 0);
+            pkt->getTagForUpdate<inet::TransmissionTimeTag>()->appendTotalTimes(transmissionTime);
+            // init for propagation delay
+            pkt->addTagIfAbsent<SendAtTag>()->setSendAt(transmissionFinishTime);
         }
     } else if (msg->isSelfMessage()) {
         auto tag = pkt->getTag<GroundLinkTag>();
         auto gateIndex = tag->getGateIndex();
         cGate *satLink = gate("satelliteLink$o", gateIndex);
+        cChannel *channel = satLink->getTransmissionChannel();
         if (satLink->getTransmissionChannel()->isBusy()) {
-            scheduleAt(satLink->getTransmissionChannel()->getTransmissionFinishTime(), pkt);
+            scheduleAt(channel->getTransmissionFinishTime(), pkt);
         } else if (!satLink->isConnectedOutside()) {
             // reset pkt and start sending again -> has arrived on transportIn
             pkt->removeTag<GroundLinkTag>();
@@ -156,8 +164,16 @@ void PacketGenerator::handleMessage(cMessage *msg) {
             auto firstSat = tag->getFirstSat();
             auto lastSat = tag->getLastSat();
             pkt->removeTag<GroundLinkTag>();
+
             encapsulate(pkt, dstGs, firstSat, lastSat);
             send(pkt, satLink);
+            // transmission delay
+            simtime_t transmissionFinishTime = channel->getTransmissionFinishTime();
+            simtime_t transmissionTime = transmissionFinishTime - simTime();
+            ASSERT(transmissionTime > 0);
+            pkt->getTagForUpdate<inet::TransmissionTimeTag>()->appendTotalTimes(transmissionTime);
+            // init for propagation delay
+            pkt->addTagIfAbsent<SendAtTag>()->setSendAt(transmissionFinishTime);
         }
     } else {
         error("Unexpected gate");
