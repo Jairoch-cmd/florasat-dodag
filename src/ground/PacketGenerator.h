@@ -12,6 +12,7 @@
 
 #include "GroundLinkTag_m.h"
 #include "core/Utils.h"
+#include "ground/PacketGeneratorBase.h"
 #include "inet/common/INETDefs.h"
 #include "inet/common/ModuleAccess.h"
 #include "inet/common/Simsignals.h"
@@ -24,14 +25,14 @@
 #include "inet/queueing/base/ActivePacketSinkBase.h"
 #include "networklayer/ConstellationRoutingTable.h"
 #include "routing/CstRoutingTag_m.h"
-#include "routing/core/NoSuchRouteException.h"
-#include "routing/RoutingBaseGs.h"
 #include "routing/ReceivedOnTag_m.h"
+#include "routing/RoutingBaseGs.h"
 #include "routing/SendOnTag_m.h"
 #include "routing/core/DijkstraShortestPath.h"
+#include "routing/core/NoSuchRouteException.h"
 #include "satellite/SendAtTag_m.h"
+#include "statistics/PacketRecorder.h"
 #include "topologycontrol/TopologyControlBase.h"
-#include "ground/PacketGeneratorBase.h"
 
 using namespace omnetpp;
 using namespace inet;
@@ -49,12 +50,16 @@ class PacketGenerator : public cSimpleModule {
     void decapsulate(Packet *packet);
 
    protected:
+    // stored ptr
     topologycontrol::TopologyControlBase *topologycontrol = nullptr;
     routing::RoutingBaseGs *routingModule = nullptr;
     networklayer::ConstellationRoutingTable *routingTable = nullptr;
+    statistics::PacketRecorder *packetRecorder = nullptr;
 
     // data
     int maxHops = 0;
+    int groundStationId;
+    int numGroundStations;
 
     // statistics
     int numDropped = 0;
@@ -63,10 +68,7 @@ class PacketGenerator : public cSimpleModule {
     int numSent = 0;
     B sentBytes = B(0);
     B receivedBytes = B(0);
-
-    int groundStationId;
-    int numGroundStations;
-
+    
     cOutVector numDroppedVector;
 
     cHistogram hopCountStats;

@@ -24,6 +24,7 @@ import flora.routing.disco.DiscoRouting;
 import flora.mobility.SatMobilityOrchestrator;
 import flora.networklayer.ConstellationRoutingTable;
 import flora.events.EventManager;
+import flora.statistics.PacketRecorder;
 
 
 @license(LGPL);
@@ -64,6 +65,10 @@ network Routing
 
         eventManager: EventManager {
             @display("p=25,973.375");
+        }
+
+        packetRecorder: PacketRecorder {
+            @display("p=25,1073.375");
         }
 
     connections allowunconnected:

@@ -34,7 +34,7 @@ int RoutingBase::getGroundlinkIndex(int satelliteId, int groundstationId) {
     return -1;
 }
 
-inet::Packet* RoutingBase::createControlPacketBase(const char* name, int ttl) {
+inet::Packet* RoutingBase::createControlPacketBase(const char* name, int dstSat, int dstGs, int ttl) {
     auto pkt = new Packet(name);
 
     pkt->addTagIfAbsent<inet::CreationTimeTag>();
@@ -47,6 +47,8 @@ inet::Packet* RoutingBase::createControlPacketBase(const char* name, int ttl) {
     auto routingTag = pkt->addTagIfAbsent<routing::CstRoutingTag>();
     routingTag->setType(flora::routing::CstPacketType::CONTROL);
     routingTag->setSrcSat(satId);
+    routingTag->setDstSat(dstSat);
+    routingTag->setDstGs(dstGs);
     routingTag->setMaxHops(ttl);
     return pkt;
 }

@@ -18,6 +18,7 @@ void PacketGenerator::initialize(int stage) {
         topologycontrol = check_and_cast<topologycontrol::TopologyControlBase *>(getSystemModule()->getSubmodule("topologyControl"));
         routingTable = check_and_cast<networklayer::ConstellationRoutingTable *>(getSystemModule()->getSubmodule("constellationRoutingTable"));
         routingModule = check_and_cast<routing::RoutingBaseGs *>(getParentModule()->getSubmodule("routing"));
+        packetRecorder = check_and_cast<statistics::PacketRecorder *>(getSystemModule()->getSubmodule("packetRecorder"));
 
         maxHops = par("maxHops").intValue();
 
@@ -90,6 +91,8 @@ void PacketGenerator::handleMessage(cMessage *msg) {
         ASSERT(propagationDelay > 0);
         pkt->getTagForUpdate<inet::PropagationTimeTag>()->appendTotalTimes(propagationDelay);
 
+        packetRecorder->recordPacket(pkt);
+
         auto routingTag = pkt->getTag<routing::CstRoutingTag>();
 
         if (routingTag->getType() == routing::CstPacketType::NORMAL) {
@@ -115,6 +118,7 @@ void PacketGenerator::handleMessage(cMessage *msg) {
         } catch (const std::exception &NoSuchRouteException) {
             numDropped++;
             numDroppedVector.record(numDropped);
+            packetRecorder->recordPacket(pkt, PacketDropReason::NO_ROUTE_FOUND);
             delete pkt;
             return;
         }

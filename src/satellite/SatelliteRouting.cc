@@ -25,6 +25,9 @@ void SatelliteRouting::initialize(int stage) {
 
         subscribe(packetDroppedSignal, this);
 
+        // cached pointers
+        packetRecorder = check_and_cast<statistics::PacketRecorder *>(getSystemModule()->getSubmodule("packetRecorder"));
+
         // statistics
         numPacketSent = 0;
         bytesPacketSent = B(0);
@@ -71,13 +74,17 @@ void SatelliteRouting::receiveSignal(cComponent *source, simsignal_t signalID, c
         numPacketSent++;
         bytesPacketSent += pkt->getTotalLength();
     } else if (signalID == packetReceivedSignal) {
+        auto pkt = static_cast<inet::Packet *>(obj);
         numPacketReceived++;
+        packetRecorder->recordPacket(pkt);
     } else if (signalID == controlPacketSentSignal) {
         auto pkt = static_cast<inet::Packet *>(obj);
         numControlPacketSent++;
         bytesControlPacketSent += pkt->getTotalLength();
     } else if (signalID == controlPacketReceivedSignal) {
+        auto pkt = static_cast<inet::Packet *>(obj);
         numControlPacketReceived++;
+        packetRecorder->recordPacket(pkt);
     } else {
         error("Unhandled received signal.");
     }
@@ -100,6 +107,7 @@ void SatelliteRouting::handlePacketDropped(inet::Packet *pkt, inet::PacketDropDe
     } else {
         error("Unhandled drop reason: %d", reason->getReason());
     }
+    packetRecorder->recordPacket(pkt, reason->getReason());
 }
 
 }  // namespace satellite

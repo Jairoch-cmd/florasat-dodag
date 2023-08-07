@@ -87,7 +87,7 @@ class RoutingBase : public cSimpleModule {
     /**
      * Creates the base of a packet used to control protocol orchestration.
     */
-    inet::Packet* createControlPacketBase(const char* name, int ttl = 1);
+    inet::Packet* createControlPacketBase(const char* name, int dstSat, int dstGs, int ttl = 1);
 
    protected:
     int numInitStages() const override { return inet::NUM_INIT_STAGES; }

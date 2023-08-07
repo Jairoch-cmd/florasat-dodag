@@ -15,6 +15,7 @@
 #include "inet/common/INETDefs.h"
 #include "inet/common/Simsignals.h"
 #include "inet/common/packet/Packet.h"
+#include "statistics/PacketRecorder.h"
 
 using namespace omnetpp;
 using namespace inet;
@@ -35,6 +36,9 @@ class SatelliteRouting : public SatelliteRoutingBase, cListener {
     void handlePacketDropped(inet::Packet *pkt, inet::PacketDropDetails *reason);
 
    private:
+    // stored ptr
+    statistics::PacketRecorder *packetRecorder;
+
     // statistics
     long numPacketSent;
     B bytesPacketSent;
