@@ -58,9 +58,10 @@ class DDRARouting : public ClockUserModuleMixin<RoutingBase> {
     void initialize(int stage) override;
     void handleMessage(cMessage *msg) override;
     void calculateRoutingTable();
-    inet::Packet *createControlPacket(PacketType type, int failureTargetSat = -1);
+    // inet::Packet *createControlPacket(PacketType type, int failureTargetSat = -1);
+    void createControlPacket(PacketType type, int failureTargetSat = -1);
     void handleControlPacket(inet::Ptr<const flora::routing::ddra::DDRARoutingHeader> header);
-    void broadcastPacket(inet::Packet *pkt);
+    // void broadcastPacket(inet::Packet *pkt);
 };
 
 }  // namespace ddra

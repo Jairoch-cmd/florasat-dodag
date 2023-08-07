@@ -68,11 +68,11 @@ void PacketHandlerRouting::handleMessage(cMessage *msg) {
         ASSERT(propagationDelay > 0);
         pkt->getTagForUpdate<inet::PropagationTimeTag>()->appendTotalTimes(propagationDelay);
 
-        if (isProcessing) {                 // queue packet
+        if (isProcessing) {  // queue packet
             routing->handleQueueSize(queue->getNumPackets() + 1, maxQueueSize);
             pkt->addTag<QueueInsertionTimeTag>();
             send(msg, "out");
-        } else {                            // start processing immediately
+        } else {  // start processing immediately
             startProcessPacket(pkt);
         }
     }
@@ -116,10 +116,12 @@ void PacketHandlerRouting::processPacket(inet::Packet *pkt) {
     auto hops = tag->getHops() + 1;
     tag->setHops(hops);
 
-    if (tag->getType() == routing::CstPacketType::NORMAL) {
-        emit(packetReceivedSignal, pkt);
-    } else {
-        emit(controlPacketReceivedSignal, pkt);
+    if (tag->getDstSat() == satIndex) {
+        if (tag->getType() == routing::CstPacketType::NORMAL) {
+            emit(packetReceivedSignal, pkt);
+        } else {
+            emit(controlPacketReceivedSignal, pkt);
+        }
     }
 
     // handle packet
@@ -128,6 +130,7 @@ void PacketHandlerRouting::processPacket(inet::Packet *pkt) {
     } else {
         routing->handleMaxHopsReached(pkt);
     }
+    delete pkt;
 
     // if there is a next pkt continue with it
     isProcessing = false;
@@ -147,7 +150,7 @@ void PacketHandlerRouting::processPacket(inet::Packet *pkt) {
 
 void PacketHandlerRouting::sendMessage(Packet *sendPkt, isldirection::ISLDirection dir, bool silent, int dstGs) {
     Enter_Method("sendMessage");
-    Packet *pkt = sendPkt->dup();
+    auto pkt = sendPkt->dup();
 
     ASSERT(dir != isldirection::ISLDirection::GROUNDLINK || (dir == isldirection::ISLDirection::GROUNDLINK && dstGs != -1));
 

@@ -158,7 +158,6 @@ void DDRARouting::handleMaxHopsReached(Packet *pkt) {
         sender->dropPacket(pkt, PacketDropReason::HOP_LIMIT_REACHED, false);
     } else {
         handleControlPacket(header);
-        delete pkt;
     }
 }
 
@@ -239,8 +238,9 @@ void DDRARouting::handlePacketDrop(Packet *pkt, PacketDropReason reason) {
         dynamicRoutesCreated = true;
 
         // broadcast to neighbor satellites
-        inet::Packet *controlPacket = createControlPacket(PacketType::FAILURE, dropId);
-        broadcastPacket(controlPacket);
+        createControlPacket(PacketType::FAILURE, dropId);
+        // inet::Packet *controlPacket = createControlPacket(PacketType::FAILURE, dropId);
+        // broadcastPacket(controlPacket);
     }
 }
 
@@ -249,14 +249,15 @@ void DDRARouting::handleQueueSize(int queueSize, int maxQueueSize) {
 
     if (queueSize > queueThreshold && !congestedMsgSent) {
         congestedMsgSent = true;
-        inet::Packet *controlPacket = createControlPacket(PacketType::CONGESTED);
-        broadcastPacket(controlPacket);
+        createControlPacket(PacketType::CONGESTED);
+        // inet::Packet *controlPacket = createControlPacket(PacketType::CONGESTED);
+        // broadcastPacket(controlPacket);
     } else if (queueSize < queueThreshold && congestedMsgSent) {
         congestedMsgSent = false;
     }
 }
 
-inet::Packet *DDRARouting::createControlPacket(PacketType type, int failureTargetSat) {
+void DDRARouting::createControlPacket(PacketType type, int failureTargetSat) {
     if (type == PacketType::NORMAL)
         error("DDRARouting::createControlPacket: PacketType::NORMAL not allowed!");
 
@@ -267,44 +268,72 @@ inet::Packet *DDRARouting::createControlPacket(PacketType type, int failureTarge
         name = "DDRA-FAILURE";
     }
 
-    inet::Packet *pkt = createControlPacketBase(name);
-
-    // create ddra specific header
     auto header = makeShared<DDRARoutingHeader>();
     header->setSrcSat(satId);
     header->setDstGs(-1);
     header->setType(type);
     header->setFailureTarget(failureTargetSat);
     header->setChunkLength(B(20));
-    pkt->insertAtFront(header);
-    return pkt;
-}
 
-void DDRARouting::broadcastPacket(inet::Packet *pkt) {
     // satellites
     if (sat->hasLeftSat() && leftDrops < 3) {
-        sender->sendMessage(pkt->dup(), ISLDirection::LEFT, true);
+        inet::Packet *pkt = createControlPacketBase(name, sat->getLeftSatId(), -1, 1);
+        pkt->insertAtFront(header->dupShared());
+        sender->sendMessage(pkt, ISLDirection::LEFT, true);
     }
     if (sat->hasUpSat() && upDrops < 3) {
-        sender->sendMessage(pkt->dup(), ISLDirection::UP, true);
+        inet::Packet *pkt = createControlPacketBase(name, sat->getUpSatId(), -1, 1);
+        pkt->insertAtFront(header->dupShared());
+        sender->sendMessage(pkt, ISLDirection::UP, true);
     }
     if (sat->hasRightSat() && rightDrops < 3) {
-        sender->sendMessage(pkt->dup(), ISLDirection::RIGHT, true);
+        inet::Packet *pkt = createControlPacketBase(name, sat->getRightSatId(), -1, 1);
+        pkt->insertAtFront(header->dupShared());
+        sender->sendMessage(pkt, ISLDirection::RIGHT, true);
     }
     if (sat->hasDownSat() && downDrops < 3) {
-        sender->sendMessage(pkt->dup(), ISLDirection::DOWN, true);
+        inet::Packet *pkt = createControlPacketBase(name, sat->getDownSatId(), -1, 1);
+        pkt->insertAtFront(header->dupShared());
+        sender->sendMessage(pkt, ISLDirection::DOWN, true);
     }
 
     // groundstations
     int numGs = topologyControl->getNumberOfGroundstations();
     for (size_t gsId = 0; gsId < numGs; gsId++) {
         if (getGroundlinkIndex(satId, gsId) != -1) {
-            sender->sendMessage(pkt->dup(), ISLDirection::GROUNDLINK, true, gsId);
+            inet::Packet *pkt = createControlPacketBase(name, -1, gsId, 1);
+            header->setDstGs(gsId);
+            pkt->insertAtFront(header->dupShared());
+            sender->sendMessage(pkt, ISLDirection::GROUNDLINK, true, gsId);
         }
     }
-
-    delete pkt;
 }
+
+// void DDRARouting::broadcastPacket(inet::Packet *pkt) {
+//     // satellites
+//     if (sat->hasLeftSat() && leftDrops < 3) {
+//         sender->sendMessage(pkt->dup(), ISLDirection::LEFT, true);
+//     }
+//     if (sat->hasUpSat() && upDrops < 3) {
+//         sender->sendMessage(pkt->dup(), ISLDirection::UP, true);
+//     }
+//     if (sat->hasRightSat() && rightDrops < 3) {
+//         sender->sendMessage(pkt->dup(), ISLDirection::RIGHT, true);
+//     }
+//     if (sat->hasDownSat() && downDrops < 3) {
+//         sender->sendMessage(pkt->dup(), ISLDirection::DOWN, true);
+//     }
+
+//     // groundstations
+//     int numGs = topologyControl->getNumberOfGroundstations();
+//     for (size_t gsId = 0; gsId < numGs; gsId++) {
+//         if (getGroundlinkIndex(satId, gsId) != -1) {
+//             sender->sendMessage(pkt->dup(), ISLDirection::GROUNDLINK, true, gsId);
+//         }
+//     }
+
+//     delete pkt;
+// }
 
 }  // namespace ddra
 }  // namespace routing
