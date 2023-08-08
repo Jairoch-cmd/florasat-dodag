@@ -35,6 +35,11 @@ namespace mobility {
 class SatMobility : public inet::MobilityBase {
    public:
    protected:
+
+    // cached ptrs
+    INorad* norad = nullptr;
+    
+    // data
     int mapX, mapY;
     inet::Coord velocity;
     inet::Quaternion angularVelocity;

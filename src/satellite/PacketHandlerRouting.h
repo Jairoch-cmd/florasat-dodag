@@ -68,7 +68,7 @@ class PacketHandlerRouting : public ClockUserModuleMixin<ActivePacketSinkBase>, 
 
    public:
 
-    void sendMessage(Packet *sendPkt, isldirection::ISLDirection dir, bool silent, int gsId = -1) override;
+    void sendMessage(Packet *pkt, isldirection::ISLDirection dir, bool silent, int gsId = -1) override;
     void dropPacket(Packet *dropPkt, PacketDropReason reason, bool silent) override;
 
     virtual void handleCanPullPacketChanged(cGate *gate) override;

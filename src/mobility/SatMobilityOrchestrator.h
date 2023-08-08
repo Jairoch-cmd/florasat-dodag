@@ -41,9 +41,10 @@ class SatMobilityOrchestrator : public inet::ClockUserModuleMixin<omnetpp::cSimp
     cPar *updateIntervalParameter = nullptr;
     inet::ClockEvent *updateTimer = nullptr;
 
-   private:
     /** @brief Used to store sat mobilities. */
     SatMobVector satMobVector;
+    int numSatellites;
+
 };
 
 }  // namespace mobility

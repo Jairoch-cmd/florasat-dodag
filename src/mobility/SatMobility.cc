@@ -13,6 +13,7 @@ SatMobility::SatMobility() {
 void SatMobility::initialize(int stage) {
     if (stage == inet::INITSTAGE_LOCAL) {
         MobilityBase::initialize(0);
+        norad = check_and_cast<INorad*>(getParentModule()->getSubmodule("NoradModule"));
         WATCH(currentPosition);
         WATCH(lastPosition);
         WATCH(currentOrientation);
@@ -20,7 +21,7 @@ void SatMobility::initialize(int stage) {
         mapX = std::atoi(getParentModule()->getParentModule()->getDisplayString().getTagArg("bgb", 0));
         mapY = std::atoi(getParentModule()->getParentModule()->getDisplayString().getTagArg("bgb", 1));
     } else if (stage == inet::INITSTAGE_GROUP_MOBILITY) {
-        (check_and_cast<INorad*>(getParentModule()->getSubmodule("NoradModule")))->initializeMobility(SimTime::ZERO);
+        norad->initializeMobility(SimTime::ZERO);
     }
 }
 

@@ -1,12 +1,3 @@
 <!--This has no real use and is more of an example-->
 <scenario>
-    <at t="0s">
-        <set-isl-state satid="21" dir="UP" value="DISABLED" />
-        <set-isl-state satid="19" dir="RIGHT" value="DISABLED" />
-    </at>
-    <at t="200s">
-        <set-isl-state satid="21" dir="UP" value="WORKING" />
-        <set-isl-state satid="21" dir="DOWN" value="DISABLED" />
-        <set-isl-state satid="19" dir="RIGHT" value="WORKING" />
-    </at>
 </scenario>

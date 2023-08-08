@@ -7,6 +7,19 @@ enum CstPacketType {
     CONTROL = 1;
 };
 
+enum HopType {
+    GS = 0;
+    SAT = 1;
+}
+
+struct Hop
+{
+    HopType type;
+    int id;
+    double lat;
+    double lon;
+}
+
 class CstRoutingTag extends inet::TagBase {
     CstPacketType type;
     int srcGs = -1;
@@ -15,4 +28,5 @@ class CstRoutingTag extends inet::TagBase {
     int dstSat = -1;
     int hops = 0;
     int maxHops = -1;
+    Hop route[];
 }

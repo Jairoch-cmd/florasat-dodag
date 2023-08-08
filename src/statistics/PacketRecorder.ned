@@ -19,5 +19,8 @@ simple PacketRecorder
 {
     parameters:
         @class(statistics::PacketRecorder);
-        string fileName;
+        string algName;
+        string constName;
+        string simName;
+        string repetition;
 }

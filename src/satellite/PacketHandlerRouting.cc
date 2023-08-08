@@ -63,6 +63,19 @@ void PacketHandlerRouting::handleMessage(cMessage *msg) {
             receivedOnTag->setDir(isldirection::ISLDirection::DOWN);
         }
 
+        // update hops
+        auto tag = pkt->getTagForUpdate<routing::CstRoutingTag>();
+        auto hops = tag->getHops() + 1;
+        tag->setHops(hops);
+
+        // insert hop
+        auto hop = routing::Hop();
+        hop.type = routing::HopType::SAT;
+        hop.id = satIndex;
+        hop.lat = parentModule->getLatitude();
+        hop.lon = parentModule->getLongitude();
+        tag->appendRoute(hop);
+
         // update propagation delay
         simtime_t propagationDelay = simTime() - pkt->removeTag<SendAtTag>()->getSendAt();
         ASSERT(propagationDelay > 0);
@@ -112,9 +125,8 @@ void PacketHandlerRouting::processPacket(inet::Packet *pkt) {
     }
 
     // update hops
-    auto tag = pkt->getTagForUpdate<routing::CstRoutingTag>();
-    auto hops = tag->getHops() + 1;
-    tag->setHops(hops);
+    auto tag = pkt->getTag<routing::CstRoutingTag>();
+    auto hops = tag->getHops();
 
     if (tag->getDstSat() == satIndex) {
         if (tag->getType() == routing::CstPacketType::NORMAL) {
@@ -130,7 +142,6 @@ void PacketHandlerRouting::processPacket(inet::Packet *pkt) {
     } else {
         routing->handleMaxHopsReached(pkt);
     }
-    delete pkt;
 
     // if there is a next pkt continue with it
     isProcessing = false;
@@ -148,9 +159,8 @@ void PacketHandlerRouting::processPacket(inet::Packet *pkt) {
 //     // TODO: Store packet
 // }
 
-void PacketHandlerRouting::sendMessage(Packet *sendPkt, isldirection::ISLDirection dir, bool silent, int dstGs) {
+void PacketHandlerRouting::sendMessage(Packet *pkt, isldirection::ISLDirection dir, bool silent, int dstGs) {
     Enter_Method("sendMessage");
-    auto pkt = sendPkt->dup();
 
     ASSERT(dir != isldirection::ISLDirection::GROUNDLINK || (dir == isldirection::ISLDirection::GROUNDLINK && dstGs != -1));
 

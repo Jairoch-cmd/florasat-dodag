@@ -13,15 +13,19 @@ Define_Module(PacketGenerator);
 
 void PacketGenerator::initialize(int stage) {
     if (stage == INITSTAGE_LOCAL) {
+        // local
         groundStationId = getParentModule()->getIndex();
         numGroundStations = getSystemModule()->getSubmoduleVectorSize("groundStation");
+        maxHops = par("maxHops").intValue();
+
+        // cached ptrs
         topologycontrol = check_and_cast<topologycontrol::TopologyControlBase *>(getSystemModule()->getSubmodule("topologyControl"));
         routingTable = check_and_cast<networklayer::ConstellationRoutingTable *>(getSystemModule()->getSubmodule("constellationRoutingTable"));
         routingModule = check_and_cast<routing::RoutingBaseGs *>(getParentModule()->getSubmodule("routing"));
         packetRecorder = check_and_cast<statistics::PacketRecorder *>(getSystemModule()->getSubmodule("packetRecorder"));
+        parentModule = check_and_cast<ground::GroundStationRoutingBase *>(getParentModule());
 
-        maxHops = par("maxHops").intValue();
-
+        // statistics
         numSent = 0;
         numReceived = 0;
         sentBytes = B(0);
@@ -91,9 +95,16 @@ void PacketGenerator::handleMessage(cMessage *msg) {
         ASSERT(propagationDelay > 0);
         pkt->getTagForUpdate<inet::PropagationTimeTag>()->appendTotalTimes(propagationDelay);
 
-        packetRecorder->recordPacket(pkt);
+        // insert hop
+        auto routingTag = pkt->getTagForUpdate<routing::CstRoutingTag>();
+        auto hop = routing::Hop();
+        hop.type = routing::HopType::GS;
+        hop.id = groundStationId;
+        hop.lat = parentModule->getLatitude();
+        hop.lon = parentModule->getLongitude();
+        routingTag->appendRoute(hop);
 
-        auto routingTag = pkt->getTag<routing::CstRoutingTag>();
+        packetRecorder->recordPacket(pkt);
 
         if (routingTag->getType() == routing::CstPacketType::NORMAL) {
             decapsulate(pkt);
@@ -138,7 +149,7 @@ void PacketGenerator::handleMessage(cMessage *msg) {
         } else {
             encapsulate(pkt, dstGs, firstSat, lastSat);
             send(pkt, satLink);
-            
+
             // transmission delay
             simtime_t transmissionFinishTime = channel->getTransmissionFinishTime();
             simtime_t transmissionTime = transmissionFinishTime - simTime();
@@ -192,6 +203,14 @@ void PacketGenerator::encapsulate(Packet *packet, int dstGs, int firstSat, int l
     routingTag->setSrcGs(groundStationId);
     routingTag->setDstGs(dstGs);
     routingTag->setMaxHops(maxHops);
+    // insert hop
+    auto hop = routing::Hop();
+    hop.type = routing::HopType::GS;
+    hop.id = groundStationId;
+    hop.lat = parentModule->getLatitude();
+    hop.lon = parentModule->getLongitude();
+    routingTag->appendRoute(hop);
+
     numSent++;
     sentBytes += packet->getTotalLength();
     emit(packetSentSignal, packet);

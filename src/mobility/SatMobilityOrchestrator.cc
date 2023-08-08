@@ -13,7 +13,7 @@ namespace mobility {
 Define_Module(SatMobilityOrchestrator);
 
 SatMobilityOrchestrator::SatMobilityOrchestrator() : updateTimer(nullptr),
-                                         updateIntervalParameter(0) {
+                                                     updateIntervalParameter(0) {
 }
 
 SatMobilityOrchestrator::~SatMobilityOrchestrator() {
@@ -38,9 +38,9 @@ SatMobVector SatMobilityOrchestrator::loadSatMobilities() {
     if (parent == nullptr) {
         error("Error in SatMobilityOrchestrator::loadSatellites: Could not find parent.");
     }
-    int numSats = parent->getSubmoduleVectorSize("loRaGW");
+    numSatellites = parent->getSubmoduleVectorSize("loRaGW");
     SatMobVector satellites;
-    for (size_t i = 0; i < numSats; i++) {
+    for (size_t i = 0; i < numSatellites; i++) {
         cModule *sat = parent->getSubmodule("loRaGW", i);
         if (sat == nullptr) {
             error("Error in SatMobilityOrchestrator::loadSatellites: Could not find sat with id %d.", i);
@@ -51,10 +51,10 @@ SatMobVector SatMobilityOrchestrator::loadSatMobilities() {
         }
         satellites.emplace_back(satMobility);
 
-        INorad *noradModule = check_and_cast<INorad *>(sat->getSubmodule("NoradModule"));
-        if (satMobility == nullptr) {
-            error("Error in SatMobilityOrchestrator::loadSatellites: Could not find sat norad module for sat %d.", i);
-        }
+        // INorad *noradModule = check_and_cast<INorad *>(sat->getSubmodule("NoradModule"));
+        // if (satMobility == nullptr) {
+        //     error("Error in SatMobilityOrchestrator::loadSatellites: Could not find sat norad module for sat %d.", i);
+        // }
         // noradModule->initializeMobility(simTime());
     }
     return satellites;
@@ -92,8 +92,8 @@ void SatMobilityOrchestrator::updatePositions() {
     EV << "Update satellite positions." << endl;
     core::Timer timer = core::Timer();
     SimTime currentTime = simTime();
-    for (auto sm : satMobVector) {
-        sm->updatePosition(currentTime);
+    for (size_t i = 0; i < numSatellites; i++) {
+        satMobVector[i]->updatePosition(currentTime);
     }
     EV << "FSM: Calculation took " << timer.getTime() / 1000 / 1000 << "ms" << endl;
 }

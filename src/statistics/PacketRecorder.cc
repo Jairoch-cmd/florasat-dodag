@@ -17,25 +17,55 @@ PacketRecorder::PacketRecorder() {
 }
 
 PacketRecorder::~PacketRecorder() {
+    fileStats.close();
+    fileRoutes.close();
 }
 
 /** OMNETPP */
 void PacketRecorder::initialize() {
-    filename = std::to_string(intrand(9999999)) + "-" + par("fileName").stdstringValue();
+    // read configuration parameters
+    std::string constName = par("constName").stdstringValue();
+    std::string algName = par("algName").stdstringValue();
+    std::string simName = par("simName").stdstringValue();
+    std::string repetition = par("repetition").stdstringValue();
 
-    std::ofstream myFile;
+    // create folder structure
+    std::string baseBath = "results/" + algName;
+    if (mkdir(baseBath.c_str(), 0777) && errno != EEXIST) {
+        error("mkdir failed: %s", strerror(errno));
+    }
+    baseBath = baseBath + "/" + constName;
+    if (mkdir(baseBath.c_str(), 0777) && errno != EEXIST) {
+        error("mkdir failed: %s", strerror(errno));
+    }
+    baseBath = baseBath + "/" + simName;
+    if (mkdir(baseBath.c_str(), 0777) && errno != EEXIST) {
+        error("mkdir failed: %s", strerror(errno));
+    }
+    baseBath = baseBath + "/" + repetition;
+    std::string filenameStats = baseBath + ".stats.csv";
+    std::string filenameRoutes = baseBath + ".routes.csv";
 
-    myFile.open(filename);
+    // write header for stats file
+    std::ofstream fileStatsTmp;
+    fileStatsTmp.open(filenameStats);
+    fileStatsTmp << "pid,type,dropReason,size,srcSat,dstSat,srcGs,dstGs,hops,created,recorded,queueDelay,procDelay,transDelay,propDelay";
+    fileStatsTmp << "\n";
+    fileStatsTmp.close();
 
-    // write header
-    myFile << "type,dropReason,size,srcSat,dstSat,srcGs,dstGs,hops,created,recorded,queueDelay,procDelay,transDelay,propDelay";
-    myFile << "\n";
+    // write header for route file
+    std::ofstream fileRouteTmp;
+    fileRouteTmp.open(filenameRoutes);
+    fileRouteTmp << "pid,type,id,lat,long";
+    fileRouteTmp << "\n";
+    fileRouteTmp.close();
 
-    myFile.close();
+    // open files for appending
+    fileStats.open(filenameStats, std::ios_base::app);
+    fileRoutes.open(filenameRoutes, std::ios_base::app);
 }
 
 void PacketRecorder::finish() {
-    // writeCsv();
 }
 
 void PacketRecorder::handleMessage(cMessage *msg) {
@@ -45,6 +75,8 @@ void PacketRecorder::handleMessage(cMessage *msg) {
 /** IMPLEMENTATION */
 void PacketRecorder::recordPacket(inet::Packet *packet, PacketDropReason reason) {
     auto routingTag = packet->getTag<routing::CstRoutingTag>();
+
+    msgid_t pid = packet->getId();
 
     routing::CstPacketType type = routingTag->getType();
 
@@ -79,6 +111,7 @@ void PacketRecorder::recordPacket(inet::Packet *packet, PacketDropReason reason)
     int64_t transDelay = 0;
     auto transTag = packet->getTag<inet::TransmissionTimeTag>();
     for (size_t i = 0; i < transTag->getTotalTimesArraySize(); i++) {
+        EV << transTag->getTotalTimes(i) << endl;
         transDelay += transTag->getTotalTimes(i).inUnit(SimTimeUnit::SIMTIME_US);
     }
 
@@ -89,72 +122,61 @@ void PacketRecorder::recordPacket(inet::Packet *packet, PacketDropReason reason)
         propDelay += propTag->getTotalTimes(i).inUnit(SimTimeUnit::SIMTIME_US);
     }
 
-    PacketRepr pkt = PacketRepr{
-        type,
-        reason,
-        size.get(),
-        srcSat,
-        dstSat,
-        srcGs,
-        dstGs,
-        hops,
-        created.inUnit(SimTimeUnit::SIMTIME_US),
-        recorded.inUnit(SimTimeUnit::SIMTIME_US),
-        queueDelay,
-        procDelay,
-        transDelay,
-        propDelay};
-
-    packets.emplace_back(pkt);
-
-    numPackets++;
-
-    if(numPackets >= 10000) {
-        writeCsv();
+    // write statistics
+    // id
+    fileStats << pid;
+    // type
+    if (type == routing::CstPacketType::NORMAL) {
+        fileStats << ","
+                  << "N";
+    } else if (type == routing::CstPacketType::CONTROL) {
+        fileStats << ","
+                  << "C";
+    } else {
+        error("UNSUPPORTED PKTTYPE %d", type);
     }
-}
+    // reason
+    fileStats << "," << reason;
+    // size
+    fileStats << "," << size.get();
+    // src/dst
+    fileStats << "," << srcSat;
+    fileStats << "," << dstSat;
+    fileStats << "," << srcGs;
+    fileStats << "," << dstGs;
+    // hops
+    fileStats << "," << hops;
+    // times
+    fileStats << "," << created.inUnit(SimTimeUnit::SIMTIME_US);
+    fileStats << "," << recorded.inUnit(SimTimeUnit::SIMTIME_US);
+    // delays
+    fileStats << "," << queueDelay;
+    fileStats << "," << procDelay;
+    fileStats << "," << transDelay;
+    fileStats << "," << propDelay;
+    fileStats << "\n";
 
-void PacketRecorder::writeCsv() {
-    std::ofstream myFile;
-
-    myFile.open(filename, std::ios_base::app);
-
-    for (PacketRepr &pkt : packets) {
+    // write route
+    for (size_t i = 0; i < routingTag->getRouteArraySize(); i++) {
+        auto hop = routingTag->getRoute(i);
+        // id
+        fileRoutes << pid;
         // type
-        if (pkt.type == routing::CstPacketType::NORMAL) {
-            myFile << "N";
-        } else if (pkt.type == routing::CstPacketType::CONTROL) {
-            myFile << "C";
+        if (hop.type == routing::HopType::GS) {
+            fileRoutes << ","
+                       << "G";
+        } else if (hop.type == routing::HopType::SAT) {
+            fileRoutes << ","
+                       << "S";
         } else {
-            error("UNSUPPORTED");
+            error("UNSUPPORTED HOPTYPE %d", hop.type);
         }
-        // reason
-        myFile << "," << pkt.reason;
-        // size
-        myFile << "," << pkt.size;
-        // src/dst
-        myFile << "," << pkt.srcSat;
-        myFile << "," << pkt.dstSat;
-        myFile << "," << pkt.srcGs;
-        myFile << "," << pkt.dstGs;
-        // hops
-        myFile << "," << pkt.hops;
-        // times
-        myFile << "," << pkt.created;
-        myFile << "," << pkt.recorded;
-        // delays
-        myFile << "," << pkt.queueDelay;
-        myFile << "," << pkt.procDelay;
-        myFile << "," << pkt.transDelay;
-        myFile << "," << pkt.propDelay;
+        fileRoutes << "," << hop.id;
+        fileRoutes << "," << round(hop.lat * 100) / 100;
+        fileRoutes << "," <<  round(hop.lon * 100) / 100;
 
-        myFile << "\n";
+        fileRoutes << "\n";
     }
-
-    packets.clear();
-    numPackets = 0;
-
-    myFile.close();
 }
 
 }  // namespace statistics

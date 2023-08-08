@@ -51,6 +51,7 @@ class PacketGenerator : public cSimpleModule {
 
    protected:
     // stored ptr
+    ground::GroundStationRoutingBase *parentModule = nullptr;
     topologycontrol::TopologyControlBase *topologycontrol = nullptr;
     routing::RoutingBaseGs *routingModule = nullptr;
     networklayer::ConstellationRoutingTable *routingTable = nullptr;

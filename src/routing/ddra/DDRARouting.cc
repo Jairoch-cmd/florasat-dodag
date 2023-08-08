@@ -149,6 +149,7 @@ void DDRARouting::handlePacket(inet::Packet *pkt) {
         }
     } else {
         handleControlPacket(header);
+        delete pkt;
     }
 }
 
@@ -158,6 +159,7 @@ void DDRARouting::handleMaxHopsReached(Packet *pkt) {
         sender->dropPacket(pkt, PacketDropReason::HOP_LIMIT_REACHED, false);
     } else {
         handleControlPacket(header);
+        delete pkt;
     }
 }
 

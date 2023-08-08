@@ -24,23 +24,6 @@ using namespace inet;
 namespace flora {
 namespace statistics {
 
-struct PacketRepr {
-    routing::CstPacketType type;
-    inet::PacketDropReason reason;
-    int64_t size;
-    int srcSat;
-    int dstSat;
-    int srcGs;
-    int dstGs;
-    int hops;
-    int64_t created;
-    int64_t recorded;
-    int64_t queueDelay;
-    int64_t procDelay;
-    int64_t transDelay;
-    int64_t propDelay;
-};
-
 class PacketRecorder : public cSimpleModule {
    public:
     PacketRecorder();
@@ -54,12 +37,10 @@ class PacketRecorder : public cSimpleModule {
     virtual void finish() override;
     virtual void handleMessage(cMessage *msg) override;
 
-    void writeCsv();
-
    protected:
-    std::vector<PacketRepr> packets;
     int numPackets = 0;
-    std::string filename;
+    std::ofstream fileStats;
+    std::ofstream fileRoutes;
 };
 
 }  // namespace statistics
