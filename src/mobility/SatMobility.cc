@@ -30,7 +30,6 @@ void SatMobility::handleSelfMessage(cMessage* message) {
 }
 
 void SatMobility::updatePosition(SimTime currentTime) {
-    INorad* norad = (INorad*)(getParentModule()->getSubmodule("NoradModule"));
     norad->updateTime(currentTime);
     lastPosition.x = currentPosition.x;
     lastPosition.y = currentPosition.y;
@@ -61,8 +60,9 @@ void SatMobility::orient() {
 }
 
 double SatMobility::getXCanvas(double lon) const {
-    double x = mapX * lon / 360 + (mapX / 2);
-    return static_cast<int>(x) % static_cast<int>(mapX);
+    // double x = mapX * lon / 360 + (mapX / 2);
+    // return static_cast<int>(x) % static_cast<int>(mapX);
+    return ((mapX * lon) / 360) + (mapX / 2);
 }
 
 double SatMobility::getYCanvas(double lat) const {

@@ -21,14 +21,22 @@ Register_Abstract_Class(INorad);
  * Return longitude of the node.
  */
 double INorad::getLongitude() {
-    return rad2deg(geoCoord.m_Lon);
+    double lonRad = geoCoord.m_Lon;
+    // fix west not negative
+    if(lonRad > PI) {
+        lonRad -= TWOPI;
+    }
+    ASSERT(lonRad >= -TWOPI || lonRad <= TWOPI);
+    return rad2deg(lonRad);
 }
 
 /**
  * Return latitude of the node.
  */
 double INorad::getLatitude() {
-    return rad2deg(geoCoord.m_Lat);
+    double lat = geoCoord.m_Lat;
+    ASSERT(lat >= -PI || lat <= PI);
+    return rad2deg(lat);
 }
 
 double INorad::getElevation(const double& refLatitude, const double& refLongitude, const double& refAltitude) {
