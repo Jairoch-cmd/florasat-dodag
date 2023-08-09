@@ -104,6 +104,15 @@ void PacketGenerator::handleMessage(cMessage *msg) {
         hop.lon = parentModule->getLongitude();
         routingTag->appendRoute(hop);
 
+        // check if this groundstation is destination
+        if (groundStationId != routingTag->getDstGs()) {
+            numDropped++;
+            numDroppedVector.record(numDropped);
+            packetRecorder->recordPacket(pkt, PacketDropReason::NOT_ADDRESSED_TO_US);
+            delete pkt;
+            return;
+        }
+
         packetRecorder->recordPacket(pkt);
 
         if (routingTag->getType() == routing::CstPacketType::NORMAL) {
@@ -111,13 +120,17 @@ void PacketGenerator::handleMessage(cMessage *msg) {
             // fix for packet interception and feed in; TODO: Should be handled better.
             pkt->addTagIfAbsent<InterfaceInd>()->setInterfaceId(101);
             send(pkt, "transportOut");
-        } else {
+        } else if (routingTag->getType() == routing::CstPacketType::CONTROL) {
             routingModule->handlePacket(pkt);
             delete pkt;
+        } else {
+            error("Unimplemented");
         }
     } else if (pkt->arrivedOn("transportIn")) {
         auto frame = pkt->peekAtFront<Ipv4Header>();
         int dstGs = routingTable->getGroundstationFromAddress(L3Address(frame->getDestAddress()));
+
+        encapsulate(pkt, dstGs);
 
         // determine first and last sat
         int firstSat = -1;
@@ -141,15 +154,10 @@ void PacketGenerator::handleMessage(cMessage *msg) {
         cChannel *channel = satLink->getTransmissionChannel();
         if (channel->isBusy()) {
             auto tag = pkt->addTagIfAbsent<GroundLinkTag>();
-            tag->setDstGs(dstGs);
-            tag->setFirstSat(firstSat);
-            tag->setLastSat(lastSat);
             tag->setGateIndex(gateIndex);
             scheduleAt(channel->getTransmissionFinishTime(), pkt);
         } else {
-            encapsulate(pkt, dstGs, firstSat, lastSat);
             send(pkt, satLink);
-
             // transmission delay
             simtime_t transmissionFinishTime = channel->getTransmissionFinishTime();
             simtime_t transmissionTime = transmissionFinishTime - simTime();
@@ -168,15 +176,16 @@ void PacketGenerator::handleMessage(cMessage *msg) {
         } else if (!satLink->isConnectedOutside()) {
             // reset pkt and start sending again -> has arrived on transportIn
             pkt->removeTag<GroundLinkTag>();
+            pkt->removeTag<inet::CreationTimeTag>();
+            pkt->removeTag<inet::QueueingTimeTag>();
+            pkt->removeTag<inet::ProcessingTimeTag>();
+            pkt->removeTag<inet::TransmissionTimeTag>();
+            pkt->removeTag<inet::PropagationTimeTag>();
+            pkt->removeTag<routing::CstRoutingTag>();
             pkt->setArrival(getId(), gate("transportIn")->getId());
             handleMessage(pkt);
         } else {
-            auto dstGs = tag->getDstGs();
-            auto firstSat = tag->getFirstSat();
-            auto lastSat = tag->getLastSat();
             pkt->removeTag<GroundLinkTag>();
-
-            encapsulate(pkt, dstGs, firstSat, lastSat);
             send(pkt, satLink);
             // transmission delay
             simtime_t transmissionFinishTime = channel->getTransmissionFinishTime();
@@ -191,7 +200,7 @@ void PacketGenerator::handleMessage(cMessage *msg) {
     }
 }
 
-void PacketGenerator::encapsulate(Packet *packet, int dstGs, int firstSat, int lastSat) {
+void PacketGenerator::encapsulate(Packet *packet, int dstGs) {
     packet->addTagIfAbsent<inet::CreationTimeTag>();
     packet->addTagIfAbsent<inet::QueueingTimeTag>();
     packet->addTagIfAbsent<inet::ProcessingTimeTag>();
@@ -218,8 +227,6 @@ void PacketGenerator::encapsulate(Packet *packet, int dstGs, int firstSat, int l
 
 void PacketGenerator::decapsulate(Packet *packet) {
     auto routingTag = packet->removeTag<routing::CstRoutingTag>();
-
-    VALIDATE(routingTag->getDstGs() == groundStationId);
 
     // hop count (+ final hop from sat to this gs)
     hopCountVector.record(routingTag->getHops() + 1);

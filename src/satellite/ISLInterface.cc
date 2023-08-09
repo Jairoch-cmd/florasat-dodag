@@ -35,21 +35,25 @@ void ISLInterface::collectPacket() {
     if (!provider->canPullSomePacket(gate)) {
         return;
     }
-    Packet *pkt = provider->pullPacket(gate);
-    take(pkt);
-
-    handlePacketProcessed(pkt);
 
     cChannel *channel = islOutGate->findTransmissionChannel();
     if (channel == nullptr) {
+        Packet *pkt = provider->pullPacket(gate);
+        take(pkt);
+
+        handlePacketProcessed(pkt);
         numDroppedPackets++;
-        sender->dropPacket(pkt, PacketDropReason::INTERFACE_DOWN, false);
+        sender->dropPacket(pkt, PacketDropReason::INTERFACE_DOWN, true);
     } else {
         if (channel->isBusy()) {
             if (!collectionTimer->isScheduled()) {
                 scheduleClockEventAfter(channel->getTransmissionFinishTime(), collectionTimer);
             }
         } else {
+            Packet *pkt = provider->pullPacket(gate);
+            take(pkt);
+
+            handlePacketProcessed(pkt);
             send(pkt, "islOut");
             simtime_t transmissionFinishTime = channel->getTransmissionFinishTime();
             // update transmission delay

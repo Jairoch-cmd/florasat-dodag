@@ -161,6 +161,7 @@ void PacketHandlerRouting::processPacket(inet::Packet *pkt) {
 
 void PacketHandlerRouting::sendMessage(Packet *pkt, isldirection::ISLDirection dir, bool silent, int dstGs) {
     Enter_Method("sendMessage");
+    take(pkt);
 
     ASSERT(dir != isldirection::ISLDirection::GROUNDLINK || (dir == isldirection::ISLDirection::GROUNDLINK && dstGs != -1));
 
@@ -224,6 +225,7 @@ void PacketHandlerRouting::sendMessage(Packet *pkt, isldirection::ISLDirection d
 
 void PacketHandlerRouting::dropPacket(Packet *dropPkt, PacketDropReason reason, bool silent) {
     Enter_Method("dropPacket");
+    take(dropPkt);
 
     if (!silent) {
         routing->handlePacketDrop(dropPkt, reason);

@@ -46,7 +46,7 @@ class PacketGenerator : public cSimpleModule {
     virtual void finish() override;
     virtual void handleMessage(cMessage *msg) override;
 
-    void encapsulate(Packet *packet, int dstGs, int firstSat, int lastSat);
+    void encapsulate(Packet *packet, int dstGs);
     void decapsulate(Packet *packet);
 
    protected:
