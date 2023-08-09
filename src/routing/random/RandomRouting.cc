@@ -19,46 +19,34 @@ void RandomRouting::handlePacket(inet::Packet* pkt) {
     int dstGs = tag->getDstGs();
 
     // check if connected to destination groundstation
-    if (getGroundlinkIndex(sat->getIndex(), dstGs) != -1) {
+    if (getGroundlinkIndex(satId, dstGs) != -1) {
         sender->sendMessage(pkt, ISLDirection::GROUNDLINK, false, dstGs);
         return;
     }
 
-    ISLDirection dir;
-    int rounds = 0;
-    // if not connected to destination find random
-    while (true) {
-        int gate = intrand(4);
-        if (gate == 0) {
-            if (sat->hasLeftSat()) {
-                dir = ISLDirection::LEFT;
-                break;
-            }
-        } else if (gate == 1) {
-            if (sat->hasUpSat()) {
-                dir = ISLDirection::UP;
-                break;
-            }
-        } else if (gate == 2) {
-            if (sat->hasRightSat()) {
-                dir = ISLDirection::RIGHT;
-                break;
-            }
-        } else if (gate == 3) {
-            if (sat->hasDownSat()) {
-                dir = ISLDirection::DOWN;
-                break;
-            }
-        }
-        rounds++;
-        // if no direction was found in 5 rounds, drop packet
-        if (rounds == 5) {
-            sender->dropPacket(pkt, PacketDropReason::NO_ROUTE_FOUND, false);
-            return;
-        }
+    std::vector<ISLDirection> availableDirections;
+
+    // pre-plannable data
+    if (sat->hasLeftSat()) {
+        availableDirections.emplace_back(ISLDirection::LEFT);
+    }
+    if (sat->hasUpSat()) {
+        availableDirections.emplace_back(ISLDirection::UP);
+    }
+    if (sat->hasRightSat()) {
+        availableDirections.emplace_back(ISLDirection::RIGHT);
+    }
+    if (sat->hasDownSat()) {
+        availableDirections.emplace_back(ISLDirection::DOWN);
     }
 
-    sender->sendMessage(pkt, dir, false, -1);
+    if (availableDirections.empty()) {
+        sender->dropPacket(pkt, PacketDropReason::NO_ROUTE_FOUND, true);
+    } else {
+        int index = intrand(availableDirections.size());
+        ISLDirection dir = availableDirections[index];
+        sender->sendMessage(pkt, dir, false, -1);
+    }
 }
 
 }  // namespace routing
