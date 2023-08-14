@@ -50,6 +50,13 @@ inet::Packet* RoutingBase::createControlPacketBase(const char* name, int dstSat,
     routingTag->setDstSat(dstSat);
     routingTag->setDstGs(dstGs);
     routingTag->setMaxHops(ttl);
+    Hop hop = routing::Hop();
+    hop.type = routing::HopType::SAT;
+    hop.id = satId;
+    hop.lat = sat->getLatitude();
+    hop.lon = sat->getLongitude();
+    hop.alt = (int)round(sat->getAltitude());
+    routingTag->appendRoute(hop);
     return pkt;
 }
 

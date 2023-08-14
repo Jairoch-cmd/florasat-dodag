@@ -56,7 +56,7 @@ void PacketRecorder::initialize() {
     // write header for route file
     std::ofstream fileRouteTmp;
     fileRouteTmp.open(filenameRoutes);
-    fileRouteTmp << "pid,type,id,lat,long";
+    fileRouteTmp << "pid,type,id,lat,lon,alt";
     fileRouteTmp << "\n";
     fileRouteTmp.close();
 
@@ -74,6 +74,7 @@ void PacketRecorder::handleMessage(cMessage *msg) {
 
 /** IMPLEMENTATION */
 void PacketRecorder::recordPacket(inet::Packet *packet, PacketDropReason reason) {
+    Enter_Method("recordPacket");
     auto routingTag = packet->getTag<routing::CstRoutingTag>();
 
     msgid_t pid = packet->getId();
@@ -94,32 +95,32 @@ void PacketRecorder::recordPacket(inet::Packet *packet, PacketDropReason reason)
     simtime_t recorded = simTime();
 
     // Queuing delay
-    int64_t queueDelay = 0;
+    double queueDelay = 0.0;
     auto queueingTag = packet->getTag<inet::QueueingTimeTag>();
     for (size_t i = 0; i < queueingTag->getTotalTimesArraySize(); i++) {
-        queueDelay += queueingTag->getTotalTimes(i).inUnit(SimTimeUnit::SIMTIME_US);
+        queueDelay += queueingTag->getTotalTimes(i).dbl();
     }
 
     // Processing delay
-    int64_t procDelay = 0;
+    double procDelay = 0.0;
     auto procTag = packet->getTag<inet::ProcessingTimeTag>();
     for (size_t i = 0; i < procTag->getTotalTimesArraySize(); i++) {
-        procDelay += procTag->getTotalTimes(i).inUnit(SimTimeUnit::SIMTIME_US);
+        procDelay += procTag->getTotalTimes(i).dbl();
     }
 
     // Transmission delay
-    int64_t transDelay = 0;
+    double transDelay = 0.0;
     auto transTag = packet->getTag<inet::TransmissionTimeTag>();
     for (size_t i = 0; i < transTag->getTotalTimesArraySize(); i++) {
         EV << transTag->getTotalTimes(i) << endl;
-        transDelay += transTag->getTotalTimes(i).inUnit(SimTimeUnit::SIMTIME_US);
+        transDelay += transTag->getTotalTimes(i).dbl();
     }
 
     // Propagation delay
-    int64_t propDelay = 0;
+    double propDelay = 0.0;
     auto propTag = packet->getTag<inet::PropagationTimeTag>();
     for (size_t i = 0; i < propTag->getTotalTimesArraySize(); i++) {
-        propDelay += propTag->getTotalTimes(i).inUnit(SimTimeUnit::SIMTIME_US);
+        propDelay += propTag->getTotalTimes(i).dbl();
     }
 
     // write statistics
@@ -147,8 +148,8 @@ void PacketRecorder::recordPacket(inet::Packet *packet, PacketDropReason reason)
     // hops
     fileStats << "," << hops;
     // times
-    fileStats << "," << created.inUnit(SimTimeUnit::SIMTIME_US);
-    fileStats << "," << recorded.inUnit(SimTimeUnit::SIMTIME_US);
+    fileStats << "," << created.dbl();
+    fileStats << "," << recorded.dbl();
     // delays
     fileStats << "," << queueDelay;
     fileStats << "," << procDelay;

@@ -55,8 +55,8 @@ void ISLInterface::collectPacket() {
 
             handlePacketProcessed(pkt);
             send(pkt, "islOut");
+            // transmission delay
             simtime_t transmissionFinishTime = channel->getTransmissionFinishTime();
-            // update transmission delay
             simtime_t transmissionTime = transmissionFinishTime - simTime();
             ASSERT(transmissionTime > 0);
             pkt->getTagForUpdate<inet::TransmissionTimeTag>()->appendTotalTimes(transmissionTime);
