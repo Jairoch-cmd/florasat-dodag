@@ -18,6 +18,7 @@ struct Hop
     int id;
     double lat;
     double lon;
+    uint16_t alt;
 }
 
 class CstRoutingTag extends inet::TagBase {

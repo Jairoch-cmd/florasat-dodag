@@ -74,6 +74,7 @@ void PacketHandlerRouting::handleMessage(cMessage *msg) {
         hop.id = satIndex;
         hop.lat = parentModule->getLatitude();
         hop.lon = parentModule->getLongitude();
+        hop.alt = (int)round(parentModule->getAltitude());
         tag->appendRoute(hop);
 
         // update propagation delay

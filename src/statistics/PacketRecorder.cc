@@ -175,6 +175,7 @@ void PacketRecorder::recordPacket(inet::Packet *packet, PacketDropReason reason)
         fileRoutes << "," << hop.id;
         fileRoutes << "," << round(hop.lat * 100) / 100;
         fileRoutes << "," <<  round(hop.lon * 100) / 100;
+        fileRoutes << "," <<  hop.alt;
 
         fileRoutes << "\n";
     }

@@ -102,6 +102,7 @@ void PacketGenerator::handleMessage(cMessage *msg) {
         hop.id = groundStationId;
         hop.lat = parentModule->getLatitude();
         hop.lon = parentModule->getLongitude();
+        hop.alt = (int)round(parentModule->getAltitude());
         routingTag->appendRoute(hop);
 
         // check if this groundstation is destination
@@ -218,6 +219,7 @@ void PacketGenerator::encapsulate(Packet *packet, int dstGs) {
     hop.id = groundStationId;
     hop.lat = parentModule->getLatitude();
     hop.lon = parentModule->getLongitude();
+    hop.alt = (int)round(parentModule->getAltitude());
     routingTag->appendRoute(hop);
 
     numSent++;
