@@ -30,8 +30,8 @@ module DQSatelliteMac extends MacProtocolBase like IMacProtocol
         double ifsGuard = default(0.4);
         
         int dataPacketLenBits = 504;
-        int arsPacketLenBits = 24;
-        int fbpPacketLenBits = 88;
+        int arsPacketLenBits = 8;
+        int fbpPacketLenBits = 48;
         
         int numContentionSlots = default(3);
                 

@@ -29,7 +29,7 @@ module RESSIoTSatelliteMac extends MacProtocolBase like IMacProtocol
         
         int dataPacketLenBits = 504;
         int beaconPacketLenBits = 24;
-        int vctsPacketLenBits = 88;
+        int vctsPacketLenBits = 64;
         
         double wrx = default(9);
         double wrxGuard = default(0.40); // Allows time for nodes to switch their radios to receiving before VCTS frame is broadcast
