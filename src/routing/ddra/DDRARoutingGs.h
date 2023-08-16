@@ -34,6 +34,7 @@ class DDRARoutingGs : public ClockUserModuleMixin<RoutingBaseGs> {
    protected:
     virtual void initialize(int stage) override;
     virtual void handleMessage(cMessage *msg) override;
+    void applyDynamicRoutes();
 };
 
 }  // namespace ddra

@@ -21,7 +21,7 @@ void RoutingBase::initialize(int stage) {
 }
 
 void RoutingBase::handleMaxHopsReached(inet::Packet* pkt) {
-    EV << "Dropping: " << pkt << " has reached max hops." << endl;
+    EV_DEBUG << "Dropping: " << pkt << " has reached max hops." << endl;
     sender->dropPacket(pkt, PacketDropReason::HOP_LIMIT_REACHED, false);
 }
 

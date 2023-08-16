@@ -52,14 +52,12 @@ void DDRARouting::handleTopologyChange() {
 
 void DDRARouting::preparePacket(inet::Packet *pkt) {
     Enter_Method("preparePacket");
-
     auto cstHeader = pkt->getTag<routing::CstRoutingTag>();
-    auto ddraHeader = makeShared<DDRARoutingHeader>();
-    ddraHeader->setSrcSat(sat->getId());
-    ddraHeader->setDstGs(cstHeader->getDstGs());
-    ddraHeader->setType(PacketType::NORMAL);
-    ddraHeader->setChunkLength(B(20));
-    pkt->insertAtFront(ddraHeader);
+    int lastSat = cstHeader->getDstSat();
+    if (!assignRoute(pkt, std::set<int>{lastSat})) {
+        // if no route was found
+        throw routing::core::NoSuchRouteException(cstHeader->getDstGs());
+    }
 }
 
 void DDRARouting::wrapUpPacket(inet::Packet *pkt) {
@@ -73,7 +71,7 @@ void DDRARouting::wrapUpPacket(inet::Packet *pkt) {
 void DDRARouting::handlePacket(inet::Packet *pkt) {
     Enter_Method("handlePacket");
 
-    auto header = pkt->peekAtFront<DDRARoutingHeader>();
+    auto header = pkt->removeAtFront<DDRARoutingHeader>();
 
     if (header->getType() != PacketType::NORMAL) {
         handleControlPacket(header);
@@ -81,52 +79,58 @@ void DDRARouting::handlePacket(inet::Packet *pkt) {
         return;
     }
 
+    int hop = header->getHop();
     int dstGs = header->getDstGs();
-    if (costMatrix.empty()) {
-        int numSats = topologyControl->getNumberOfSatellites();
-        costMatrix = core::dspa::buildShortestPathCostMatrix(numSats, topologyControl->getSatellites());
+    int routeLength = header->getRouteArraySize();
+    header->setHop(hop + 1);
+    pkt->insertAtFront(header);
 
-        // apply known link failures
-        for (auto it = failedLinks.begin(); it != failedLinks.end(); it++) {
-            costMatrix[it->srcSat][it->dstSat] = INT_MAX;
-        }
+    EV << "We are at hop " << hop << " the route is " << routeLength << " long" << endl;
+    EV << "Next hops: ";
+    for (size_t i = 0; i < routeLength; i++) {
+        EV << header->getRoute(i) << ",";
+    }
+    EV << endl;
 
-        // apply congested sats
-        for (auto it = congestedSats.begin(); it != congestedSats.end(); it++) {
-            for (size_t i = 0; i < numSats; i++) {
-                costMatrix[i][*it] = INT_MAX;
+    if (hop >= routeLength) {
+        if (getGroundlinkIndex(satId, dstGs) != -1) {
+            sender->sendMessage(pkt, ISLDirection::GROUNDLINK, false, dstGs);
+        } else {
+            EV << "Route expired. Reroute..." << endl;
+            std::set<int> sats = topologyControl->getGroundstationInfo(dstGs)->getSatellites();
+            pkt->removeAtFront<DDRARoutingHeader>();
+            // try to find new route
+            if (assignRoute(pkt, sats)) {
+                // if new route was found
+                handlePacket(pkt);
+            } else {
+                // if no new route exists
+                sender->dropPacket(pkt, PacketDropReason::NO_ROUTE_FOUND, false);
             }
         }
-    }
-
-    // run dijkstra to get shortest path to all satellites
-    core::dspa::DijkstraResultFull dijkstraResultFull = core::dspa::runDijkstraFull(costMatrix, satId);
-    auto gs = topologyControl->getGroundstationInfo(dstGs);
-
-    // get lastSatellite with shortest distance
-    int nearestSat = nearestSat = core::dspa::getNearestId(dijkstraResultFull, gs->getSatellites());
-
-    // check if nearestSat was found
-    if (nearestSat == -1) {
-        sender->dropPacket(pkt, PacketDropReason::NO_ROUTE_FOUND, false);
-        return;
-    }
-
-    // forward packet
-    if (nearestSat == satId) {
-        sender->sendMessage(pkt, ISLDirection::GROUNDLINK, false, dstGs);
     } else {
-        int nextSatId = core::dspa::reconstructPath(dijkstraResultFull, nearestSat)[1];
-        if (sat->hasLeftSat() && sat->getLeftSatId() == nextSatId) {
+        int nextSatId = header->getRoute(hop);
+        // forward packet
+        if (sat->hasLeftSat() && sat->getLeftSatId() == nextSatId && leftDrops < 3) {
             sender->sendMessage(pkt, ISLDirection::LEFT, false, -1);
-        } else if (sat->hasUpSat() && sat->getUpSatId() == nextSatId) {
-            sender->sendMessage(pkt, ISLDirection::UP, false, -1);
+        } else if (sat->hasUpSat() && sat->getUpSatId() == nextSatId && upDrops < 3) {
+            sender->sendMessage(pkt, ISLDirection::UP, false, -1 && rightDrops < 3);
         } else if (sat->hasRightSat() && sat->getRightSatId() == nextSatId) {
             sender->sendMessage(pkt, ISLDirection::RIGHT, false, -1);
-        } else if (sat->hasDownSat() && sat->getDownSatId() == nextSatId) {
+        } else if (sat->hasDownSat() && sat->getDownSatId() == nextSatId && downDrops < 3) {
             sender->sendMessage(pkt, ISLDirection::DOWN, false, -1);
         } else {
-            error("Path not found.");
+            EV << "Route expired, congested or failed. Reroute..." << endl;
+            std::set<int> sats = topologyControl->getGroundstationInfo(dstGs)->getSatellites();
+            pkt->removeAtFront<DDRARoutingHeader>();
+            // try to find new route
+            if (assignRoute(pkt, sats)) {
+                // if new route was found
+                handlePacket(pkt);
+            } else {
+                // if no new route exists
+                sender->dropPacket(pkt, PacketDropReason::NO_ROUTE_FOUND, false);
+            }
         }
     }
 }
@@ -203,7 +207,7 @@ void DDRARouting::handlePacketDrop(Packet *pkt, PacketDropReason reason) {
             }
         } break;
         case ISLDirection::GROUNDLINK: {
-            error("Unexpected value in SendOnTag");
+            return;
         } break;
         default:
             break;
@@ -279,6 +283,63 @@ void DDRARouting::createControlPacket(PacketType type, int failureTargetSat) {
             header->setDstGs(gsId);
             pkt->insertAtFront(header->dupShared());
             sender->sendMessage(pkt, ISLDirection::GROUNDLINK, true, gsId);
+        }
+    }
+}
+
+bool DDRARouting::assignRoute(inet::Packet *pkt, const std::set<int> &pSats) {
+    auto cstHeader = pkt->getTag<routing::CstRoutingTag>();
+
+    if (pSats.empty()) {
+        return false;
+    }
+
+    applyDynamicRoutes();
+
+    // run dijkstra to get shortest path to all satellites
+    core::dspa::DijkstraResultEarlyAbort dijkstraEarlyAbort = core::dspa::runDijkstraEarlyAbort(costMatrix, satId, pSats);
+    std::vector<int> path = core::dspa::reconstructPath(dijkstraEarlyAbort);
+
+    if (path.empty()) {
+        return false;
+    }
+
+    // get header
+    auto ddraHeader = makeShared<DDRARoutingHeader>();
+
+    // set header fields
+    ddraHeader->setType(PacketType::NORMAL);
+    ddraHeader->setSrcSat(sat->getId());
+    ddraHeader->setDstGs(cstHeader->getDstGs());
+    ddraHeader->setChunkLength(B(45));
+    int pathLength = std::max(path.size() - 1, (size_t)0);
+    EV << "Calculated route:" << endl;
+    ddraHeader->setRouteArraySize(pathLength);
+    for (size_t i = 0; i < pathLength; i++) {
+        ddraHeader->setRoute(i, path[i + 1]);
+        EV << path[i + 1] << ",";
+    }
+    EV << endl;
+
+    pkt->insertAtFront(ddraHeader);
+
+    return true;
+}
+
+void DDRARouting::applyDynamicRoutes() {
+    int numSats = topologyControl->getNumberOfSatellites();
+    if (costMatrix.empty()) {
+        costMatrix = core::dspa::buildShortestPathCostMatrix(numSats, topologyControl->getSatellites());
+    }
+    // apply known link failures
+    for (auto it = failedLinks.begin(); it != failedLinks.end(); it++) {
+        costMatrix[it->srcSat][it->dstSat] = INT_MAX;
+    }
+
+    // apply congested sats
+    for (auto it = congestedSats.begin(); it != congestedSats.end(); it++) {
+        for (size_t i = 0; i < numSats; i++) {
+            costMatrix[i][*it] = INT_MAX;
         }
     }
 }

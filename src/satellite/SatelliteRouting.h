@@ -39,6 +39,8 @@ class SatelliteRouting : public SatelliteRoutingBase, cListener {
     // stored ptr
     statistics::PacketRecorder *packetRecorder;
 
+    uint16_t queueSize = 0;
+
     // statistics
     long numPacketSent;
     B bytesPacketSent;

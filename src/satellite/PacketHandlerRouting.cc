@@ -48,6 +48,8 @@ void PacketHandlerRouting::handleMessage(cMessage *msg) {
             // if there is a next pkt continue with it
             if (provider->canPullSomePacket(inputGate->getPathStartGate())) {
                 collectPacket();
+            } else {
+                isProcessing = false;
             }
             return;
         }
@@ -67,7 +69,11 @@ void PacketHandlerRouting::handleMessage(cMessage *msg) {
         // insert for measuring queuing at isl interface
         pkt->addTagIfAbsent<QueueInsertionTimeTag>()->setInsertionTime(simTime());
         cGate *gate = getGate(dir, gsId);
-        send(pkt, gate);
+        if (gate != nullptr) {
+            send(pkt, gate);
+        } else {
+            dropPacket(pkt, PacketDropReason::INTERFACE_DOWN, false);
+        }
     } else {
         // set received on tag
         Packet *pkt = check_and_cast<Packet *>(msg);
@@ -103,11 +109,12 @@ void PacketHandlerRouting::handleMessage(cMessage *msg) {
         ASSERT(propagationDelay > 0);
         pkt->getTagForUpdate<inet::PropagationTimeTag>()->appendTotalTimes(propagationDelay);
 
-        if (procFinishedMsg->isScheduled()) {  // queue packet
+        if (isProcessing) {  // queue packet
             routing->handleQueueSize(queue->getNumPackets() + 1, maxQueueSize);
             pkt->addTag<QueueInsertionTimeTag>();
             send(msg, "out");
         } else {  // start processing immediately
+            isProcessing = true;
             processPacket(pkt);
         }
     }
@@ -130,34 +137,39 @@ void PacketHandlerRouting::processPacket(inet::Packet *pkt) {
     handlePacketProcessed(pkt);
     updateDisplayString();
 
-    // if packet came from ground, initialize it at routing module
-    if (pkt->getTag<routing::ReceivedOnTag>()->getDir() == isldirection::ISLDirection::GROUNDLINK) {
-        routing->preparePacket(pkt);
-    }
-
-    // update hops
-    auto tag = pkt->getTag<routing::CstRoutingTag>();
-    auto hops = tag->getHops();
-
-    if (tag->getDstSat() == satIndex) {
-        if (tag->getType() == routing::CstPacketType::NORMAL) {
-            emit(packetReceivedSignal, pkt);
-        } else {
-            emit(controlPacketReceivedSignal, pkt);
-        }
-    }
-
-    // handle packet
     int64_t now = core::utils::getMillisSinceEpoch();
     pkt->addTag<ProcessPacketTag>()->setTime(now);
 
-    if (hops < tag->getMaxHops()) {
-        routing->handlePacket(pkt);
-    } else {
-        routing->handleMaxHopsReached(pkt);
+    // if packet came from ground, initialize it at routing module
+    try {
+        if (pkt->getTag<routing::ReceivedOnTag>()->getDir() == isldirection::ISLDirection::GROUNDLINK) {
+            routing->preparePacket(pkt);
+        }
+
+        // update hops
+        auto tag = pkt->getTag<routing::CstRoutingTag>();
+        auto hops = tag->getHops();
+
+        if (tag->getDstSat() == satIndex) {
+            if (tag->getType() == routing::CstPacketType::NORMAL) {
+                emit(packetReceivedSignal, pkt);
+            } else {
+                emit(controlPacketReceivedSignal, pkt);
+            }
+        }
+
+        // handle packet
+        if (hops < tag->getMaxHops()) {
+            routing->handlePacket(pkt);
+        } else {
+            routing->handleMaxHopsReached(pkt);
+        }
+    } catch (const std::exception &NoSuchRouteException) {
+        dropPacket(pkt, PacketDropReason::NO_ROUTE_FOUND, false);
     }
 
-    simtime_t procTime = core::utils::getSimtimeSinceStartMillis(now);
+    simtime_t procTime = core::utils::getSimtimeSinceStartMillis(now) + processingDelayParameter->doubleValue();
+    cancelClockEvent(procFinishedMsg);
     scheduleAfter(procTime, procFinishedMsg);
 }
 
@@ -250,6 +262,8 @@ void PacketHandlerRouting::dropPacket(Packet *dropPkt, PacketDropReason reason, 
     Enter_Method("dropPacket");
     take(dropPkt);
 
+    EV << "Drop packet" << dropPkt->getName() << ": " << reason << endl;
+
     // add processing delay
     auto procTag = dropPkt->removeTagIfPresent<ProcessPacketTag>();
     if (procTag != nullptr) {
@@ -285,7 +299,9 @@ cGate *PacketHandlerRouting::getGate(isldirection::ISLDirection dir, int gsId) {
         } break;
         case isldirection::ISLDirection::GROUNDLINK: {
             int gateIndex = routing->getGroundlinkIndex(satIndex, gsId);
-            if (gateIndex == -1) error("No valid groundlink index found between %d and %d.", satIndex, gsId);
+            if (gateIndex == -1) {
+                return nullptr;
+            }
             outputGate = gate("groundLinkOut", gateIndex);
         } break;
         default: {
@@ -298,7 +314,7 @@ cGate *PacketHandlerRouting::getGate(isldirection::ISLDirection dir, int gsId) {
 
 void PacketHandlerRouting::handleCanPullPacketChanged(cGate *gate) {
     Enter_Method("handleCanPullPacketChanged");
-    if (provider->canPullSomePacket(inputGate->getPathStartGate()) && !procFinishedMsg->isScheduled()) {
+    if (provider->canPullSomePacket(inputGate->getPathStartGate()) && !isProcessing) {
         collectPacket();
     }
 }

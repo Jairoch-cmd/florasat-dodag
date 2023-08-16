@@ -10,7 +10,6 @@
 
 #include <omnetpp.h>
 
-#include "GroundLinkTag_m.h"
 #include "core/Utils.h"
 #include "ground/PacketGeneratorBase.h"
 #include "inet/common/INETDefs.h"

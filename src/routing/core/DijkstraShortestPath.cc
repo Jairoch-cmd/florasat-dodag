@@ -17,7 +17,9 @@ namespace dspa {
 //
 
 DijkstraResultFull runDijkstraFull(const std::vector<std::vector<int>>& cost, int src) {
-    std::vector<DijkstraNode> nodes = detail::runDijkstra(cost, src);
+    const std::set<int> empty;
+    auto res = detail::runDijkstra(cost, src, empty);
+    std::vector<DijkstraNode> nodes = res.first;
     return DijkstraResultFull{src, nodes};
 }
 
@@ -27,9 +29,11 @@ DijkstraResultFull runDijkstraFull(const std::vector<std::vector<int>>& cost, in
 // DIJKSTRA WITH EARLY ABORT
 //
 
-DijkstraResultEarlyAbort runDijkstraEarlyAbort(const std::vector<std::vector<int>>& cost, int src, int dst) {
-    std::vector<DijkstraNode> nodes = detail::runDijkstra(cost, src, dst);
-    return DijkstraResultEarlyAbort{src, dst, nodes};
+DijkstraResultEarlyAbort runDijkstraEarlyAbort(const std::vector<std::vector<int>>& cost, int src, const std::set<int>& dsts) {
+    auto res = detail::runDijkstra(cost, src, dsts);
+    std::vector<DijkstraNode> nodes = res.first;
+    int dst = res.second;
+    return DijkstraResultEarlyAbort{src, dst, nodes};  // TODO:
 }
 
 //////////////////////////////////////////////
@@ -50,9 +54,6 @@ int getNearestId(const DijkstraResultFull& dijkstraResult, const std::set<int>& 
             nearestDistance = distance;
             nearestId = pId;
         }
-    }
-    if (nearestId == -1) {
-        throw new UnroutableException(dijkstraResult.src, -1);
     }
     return nearestId;
 }
@@ -121,10 +122,9 @@ bool isSatelliteConnected(const std::vector<std::vector<int>>& cost, int satId) 
 //
 namespace detail {
 
-std::vector<DijkstraNode> runDijkstra(const std::vector<std::vector<int>>& cost, int src, int dst) {
+std::pair<std::vector<DijkstraNode>, int> runDijkstra(const std::vector<std::vector<int>>& cost, int src, const std::set<int>& dsts) {
     int size = cost.size();
-    VALIDATE(src >= 0 && src < size);
-    VALIDATE(dst == -1 || dst >= 0 && dst < size);
+    int dst = -1;
 
     std::vector<DijkstraNode> nodes(size);
 
@@ -153,7 +153,10 @@ std::vector<DijkstraNode> runDijkstra(const std::vector<std::vector<int>>& cost,
         nodes[nearest].visited = true;
 
         // EARLY ABORT
-        if (nearest == dst) break;
+        if (flora::core::utils::set::contains(dsts, nearest)) {
+            dst = nearest;
+            break;
+        }
 
         for (size_t j = 0; j < size; j++) {
             // ignore visited nodes
@@ -168,7 +171,7 @@ std::vector<DijkstraNode> runDijkstra(const std::vector<std::vector<int>>& cost,
         }
     }
 
-    return nodes;
+    return std::make_pair(nodes, dst);
 }
 
 std::vector<int> reconstructPath(const std::vector<DijkstraNode>& nodes, int src, int dst) {
@@ -177,6 +180,10 @@ std::vector<int> reconstructPath(const std::vector<DijkstraNode>& nodes, int src
     int it = dst;
     while (it != src) {
         it = nodes[it].prev;
+        if(it == -1) {
+            EV_DEBUG << "Route from " << src << " to " << dst << " does not exist!" << endl;
+            return std::vector<int>();
+        }
         path.push_front(it);
     }
     std::vector<int> v(std::make_move_iterator(path.begin()),

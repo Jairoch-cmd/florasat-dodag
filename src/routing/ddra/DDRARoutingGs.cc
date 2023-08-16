@@ -47,6 +47,7 @@ void DDRARoutingGs::handlePacket(inet::Packet* pkt) {
     } else {
         error("Unexpected type");
     }
+    applyDynamicRoutes();
 }
 
 void DDRARoutingGs::handleTopologyChange() {
@@ -73,22 +74,7 @@ std::pair<int, int> DDRARoutingGs::calculateFirstAndLastSatellite(int dstGs) {
     EV_DEBUG << "Calculate first and last sat. Distances " << gsId << "->" << dstGs << ":" << endl;
 #endif
 
-    if (costMatrix.empty()) {
-        int numSats = topologyControl->getNumberOfSatellites();
-        costMatrix = core::dspa::buildShortestPathCostMatrix(numSats, topologyControl->getSatellites());
-
-        // apply known link failures
-        for (auto it = failedLinks.begin(); it != failedLinks.end(); it++) {
-            costMatrix[it->srcSat][it->dstSat] = INT_MAX;
-        }
-
-        // apply congested sats
-        for (auto it = congestedSats.begin(); it != congestedSats.end(); it++) {
-            for (size_t i = 0; i < numSats; i++) {
-                costMatrix[i][*it] = INT_MAX;
-            }
-        }
-    }
+    applyDynamicRoutes();
 
     // calculate potential first and last sat
     int firstSat = -1;
@@ -138,6 +124,24 @@ std::pair<int, int> DDRARoutingGs::calculateFirstAndLastSatellite(int dstGs) {
     }
 
     return std::make_pair(firstSat, lastSat);
+}
+
+void DDRARoutingGs::applyDynamicRoutes() {
+    int numSats = topologyControl->getNumberOfSatellites();
+    if (costMatrix.empty()) {
+        costMatrix = core::dspa::buildShortestPathCostMatrix(numSats, topologyControl->getSatellites());
+    }
+    // apply known link failures
+    for (auto it = failedLinks.begin(); it != failedLinks.end(); it++) {
+        costMatrix[it->srcSat][it->dstSat] = INT_MAX;
+    }
+
+    // apply congested sats
+    for (auto it = congestedSats.begin(); it != congestedSats.end(); it++) {
+        for (size_t i = 0; i < numSats; i++) {
+            costMatrix[i][*it] = INT_MAX;
+        }
+    }
 }
 
 }  // namespace ddra

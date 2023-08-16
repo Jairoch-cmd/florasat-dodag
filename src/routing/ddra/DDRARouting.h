@@ -63,6 +63,9 @@ class DDRARouting : public ClockUserModuleMixin<RoutingBase> {
     void createControlPacket(PacketType type, int failureTargetSat = -1);
     void handleControlPacket(inet::Ptr<const flora::routing::ddra::DDRARoutingHeader> header);
     // void broadcastPacket(inet::Packet *pkt);
+
+    bool assignRoute(inet::Packet *pkt, const std::set<int> &pSats);
+    void applyDynamicRoutes();
 };
 
 }  // namespace ddra

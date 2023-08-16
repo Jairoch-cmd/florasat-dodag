@@ -29,7 +29,7 @@ namespace flora {
 namespace satellite {
 
 class SatelliteRoutingBase : public cSimpleModule, public PositionAwareBase {
-   private:
+   protected:
     int satId = -1;
     int satPlane;
     int satNumberInPlane;

@@ -15,6 +15,7 @@
 #include <unordered_map>
 
 #include "UnroutableException.h"
+#include "core/utils/SetUtils.h"
 #include "core/utils/VectorUtils.h"
 #include "satellite/SatelliteRoutingBase.h"
 
@@ -63,7 +64,7 @@ struct DijkstraResultEarlyAbort {
 /**
  * @brief Runs Dijkstra shortest path from src id with given cost matrix to all other but early abort if dst is reached.
  */
-DijkstraResultEarlyAbort runDijkstraEarlyAbort(const std::vector<std::vector<double>>& cost, int src, int dst);
+DijkstraResultEarlyAbort runDijkstraEarlyAbort(const std::vector<std::vector<int>>& cost, int src, const std::set<int>& dsts);
 
 //////////////////////////////////////////////
 
@@ -116,7 +117,7 @@ bool isSatelliteConnected(const std::vector<std::vector<int>>& cost, int satId);
 
 namespace detail {
 
-std::vector<DijkstraNode> runDijkstra(const std::vector<std::vector<int>>& cost, int src, int dst = -1);
+std::pair<std::vector<DijkstraNode>, int> runDijkstra(const std::vector<std::vector<int>>& cost, int src, const std::set<int>& dsts);
 std::vector<int> reconstructPath(const std::vector<DijkstraNode>& prev, int src, int dst);
 
 }  // namespace detail

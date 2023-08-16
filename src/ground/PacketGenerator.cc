@@ -162,9 +162,9 @@ void PacketGenerator::handleTransportInPacket(inet::Packet *pkt) {
         firstSat = satPair.first;
         lastSat = satPair.second;
         ASSERT(firstSat != -1 && lastSat != -1);
-        int gateIndex = topologycontrol->getGroundstationSatConnection(groundStationId, firstSat).gsGateIndex;
-        auto tag = pkt->addTagIfAbsent<GroundLinkTag>();
-        tag->setGateIndex(gateIndex);
+        auto routingTag = pkt->getTagForUpdate<routing::CstRoutingTag>();
+        routingTag->setSrcSat(firstSat);
+        routingTag->setDstSat(lastSat);
     } catch (const std::exception &NoSuchRouteException) {
         procSimTime = timer.getElapsedSimTime();
         auto dropTag = pkt->addTagIfAbsent<satellite::DropPacketTag>();
@@ -192,12 +192,12 @@ void PacketGenerator::handleSelfMessage(inet::Packet *pkt) {
         pkt->getTagForUpdate<QueueingTimeTag>()->appendTotalTimes(enqueued);
     }
 
-    auto tag = pkt->getTag<GroundLinkTag>();
-    auto gateIndex = tag->getGateIndex();
+    auto tag = pkt->getTag<routing::CstRoutingTag>();
+    int firstSat = tag->getSrcSat();
+    int gateIndex = topologycontrol->getGroundstationSatConnection(groundStationId, firstSat).gsGateIndex;
     cGate *satLink = gate("satelliteLink$o", gateIndex);
     cChannel *channel = satLink->getTransmissionChannel();
     if (!satLink->isConnectedOutside()) {
-        pkt->removeTag<GroundLinkTag>();
         pkt->removeTag<routing::CstRoutingTag>();
         handleTransportInPacket(pkt);
     } else if (channel->isBusy()) {
@@ -205,7 +205,6 @@ void PacketGenerator::handleSelfMessage(inet::Packet *pkt) {
         pkt->addTagIfAbsent<QueueInsertionTimeTag>()->setInsertionTime(simTime());
         scheduleAt(transmissionFinishTime, pkt);
     } else {
-        pkt->removeTag<GroundLinkTag>();
         numSent++;
         sentBytes += pkt->getTotalLength();
         emit(packetSentSignal, pkt);
@@ -221,7 +220,6 @@ void PacketGenerator::handleSelfMessage(inet::Packet *pkt) {
         pkt->addTagIfAbsent<SendAtTag>()->setSendAt(transmissionFinishTime);
     }
 }
-
 
 void PacketGenerator::encapsulate(Packet *packet, int dstGs) {
     packet->addTagIfAbsent<inet::CreationTimeTag>();

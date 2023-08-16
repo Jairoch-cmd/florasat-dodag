@@ -19,6 +19,7 @@ simple PacketRecorder
 {
     parameters:
         @class(statistics::PacketRecorder);
+        double updateInterval @unit(s) = default(1s);
         string algName;
         string constName;
         string simName;

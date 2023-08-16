@@ -29,16 +29,17 @@ class PacketRecorder : public cSimpleModule {
     PacketRecorder();
 
     void recordPacket(inet::Packet *packet, PacketDropReason reason = PacketDropReason::OTHER_PACKET_DROP);
+    void recordQueueSize(int satId, u_int16_t queueSize);
 
    protected:
     virtual ~PacketRecorder();
 
     virtual void initialize() override;
-    virtual void finish() override;
     virtual void handleMessage(cMessage *msg) override;
 
    protected:
     int numPackets = 0;
+    std::ofstream fileQueue;
     std::ofstream fileStats;
     std::ofstream fileRoutes;
 };

@@ -43,8 +43,16 @@ void PacketRecorder::initialize() {
         error("mkdir failed: %s", strerror(errno));
     }
     baseBath = baseBath + "/" + repetition;
+    std::string filenameQueue = baseBath + ".queues.csv";
     std::string filenameStats = baseBath + ".stats.csv";
     std::string filenameRoutes = baseBath + ".routes.csv";
+
+    // write header for queue file
+    std::ofstream fileQueueTmp;
+    fileQueueTmp.open(filenameQueue);
+    fileQueueTmp << "satId,time,queueSize";
+    fileQueueTmp << "\n";
+    fileQueueTmp.close();
 
     // write header for stats file
     std::ofstream fileStatsTmp;
@@ -61,11 +69,9 @@ void PacketRecorder::initialize() {
     fileRouteTmp.close();
 
     // open files for appending
+    fileQueue.open(filenameQueue, std::ios_base::app);
     fileStats.open(filenameStats, std::ios_base::app);
     fileRoutes.open(filenameRoutes, std::ios_base::app);
-}
-
-void PacketRecorder::finish() {
 }
 
 void PacketRecorder::handleMessage(cMessage *msg) {
@@ -112,7 +118,6 @@ void PacketRecorder::recordPacket(inet::Packet *packet, PacketDropReason reason)
     double transDelay = 0.0;
     auto transTag = packet->getTag<inet::TransmissionTimeTag>();
     for (size_t i = 0; i < transTag->getTotalTimesArraySize(); i++) {
-        EV << transTag->getTotalTimes(i) << endl;
         transDelay += transTag->getTotalTimes(i).dbl();
     }
 
@@ -174,11 +179,19 @@ void PacketRecorder::recordPacket(inet::Packet *packet, PacketDropReason reason)
         }
         fileRoutes << "," << hop.id;
         fileRoutes << "," << round(hop.lat * 100) / 100;
-        fileRoutes << "," <<  round(hop.lon * 100) / 100;
-        fileRoutes << "," <<  hop.alt;
+        fileRoutes << "," << round(hop.lon * 100) / 100;
+        fileRoutes << "," << hop.alt;
 
         fileRoutes << "\n";
     }
+}
+
+void PacketRecorder::recordQueueSize(int satId, u_int16_t queueSize) {
+    simtime_t time = simTime().dbl();
+    fileQueue << satId << ",";
+    fileQueue << time << ",";
+    fileQueue << queueSize << ",";
+    fileQueue << "\n";
 }
 
 }  // namespace statistics

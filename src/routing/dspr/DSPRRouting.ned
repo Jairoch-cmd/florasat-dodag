@@ -5,5 +5,5 @@ import flora.routing.RoutingBase;
 simple DSPRRouting extends RoutingBase
 {
     parameters:
-        @class(routing::DSPRRouting);
+        @class(routing::dspr::DSPRRouting);
 }

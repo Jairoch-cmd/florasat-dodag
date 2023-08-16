@@ -58,6 +58,8 @@ class PacketHandlerRouting : public ClockUserModuleMixin<ActivePacketSinkBase>, 
     int satIndex = -1;
     int maxQueueSize = -1;
 
+    bool isProcessing = false;
+
    protected:
     // cModule
     virtual void initialize(int stage) override;

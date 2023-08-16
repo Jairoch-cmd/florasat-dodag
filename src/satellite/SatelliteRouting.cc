@@ -25,6 +25,10 @@ void SatelliteRouting::initialize(int stage) {
 
         subscribe(packetDroppedSignal, this);
 
+        // queue
+        subscribe(packetPushedSignal, this);
+        subscribe(packetPulledSignal, this);
+
         // cached pointers
         packetRecorder = check_and_cast<statistics::PacketRecorder *>(getSystemModule()->getSubmodule("packetRecorder"));
 
@@ -85,6 +89,12 @@ void SatelliteRouting::receiveSignal(cComponent *source, simsignal_t signalID, c
         auto pkt = static_cast<inet::Packet *>(obj);
         numControlPacketReceived++;
         packetRecorder->recordPacket(pkt);
+    } else if (signalID == packetPushedSignal) {
+        queueSize++;
+        packetRecorder->recordQueueSize(satId, queueSize);
+    } else if (signalID == packetPulledSignal) {
+        queueSize--;
+        packetRecorder->recordQueueSize(satId, queueSize);
     } else {
         error("Unhandled received signal.");
     }
@@ -98,6 +108,8 @@ void SatelliteRouting::handlePacketDropped(inet::Packet *pkt, inet::PacketDropDe
     } else if (reason->getReason() == PacketDropReason::QUEUE_OVERFLOW) {
         numDroppedFullQueue++;
         droppedFullQueueCountStats.record(numDroppedFullQueue);
+        queueSize--;
+        packetRecorder->recordQueueSize(satId, queueSize);
     } else if (reason->getReason() == PacketDropReason::INTERFACE_DOWN) {
         numDroppedIfDown++;
         droppedIfDownCountStats.record(numDroppedIfDown);

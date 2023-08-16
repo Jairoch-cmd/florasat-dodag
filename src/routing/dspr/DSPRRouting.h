@@ -12,6 +12,7 @@
 
 #include <vector>
 
+#include "DSPRRoutingHeader_m.h"
 #include "core/utils/VectorUtils.h"
 #include "inet/common/packet/Packet.h"
 #include "routing/ForwardingTable.h"
@@ -20,6 +21,7 @@
 
 namespace flora {
 namespace routing {
+namespace dspr {
 
 class DSPRRouting : public RoutingBase {
    protected:
@@ -27,9 +29,15 @@ class DSPRRouting : public RoutingBase {
 
    public:
     virtual void handleTopologyChange() override;
+    virtual void preparePacket(inet::Packet* pkt) override;
+    virtual void wrapUpPacket(inet::Packet* pkt) override;
     virtual void handlePacket(inet::Packet* pkt) override;
+
+   protected:
+    bool assignRoute(inet::Packet *pkt, const std::set<int> &pSats);
 };
 
+}  // namespace dspr
 }  // namespace routing
 }  // namespace flora
 
