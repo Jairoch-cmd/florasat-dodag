@@ -22,6 +22,9 @@ namespace flora {
 namespace routing {
 
 class DSPRRouting : public RoutingBase {
+   protected:
+    std::vector<std::vector<int>> costMatrix;
+
    public:
     virtual void handleTopologyChange() override;
     virtual void handlePacket(inet::Packet* pkt) override;

@@ -24,8 +24,10 @@ std::pair<int, int> DiscoRoutingGs::calculateFirstAndLastSatellite(int dstGs) {
         error("Error in Routing::calculateFirstAndLastSatellite: dstGsInfo has no satellite connections");
     }
 
+#ifndef NDEBUG
     EV_DEBUG << "<><><><><><><><>" << endl;
     EV_DEBUG << "Calculate first and last sat. Distances " << gsId << "->" << dstGs << ":" << endl;
+#endif
 
     int cHops = INT_MAX;
 
@@ -65,7 +67,7 @@ std::pair<int, int> DiscoRoutingGs::calculateFirstAndLastSatellite(int dstGs) {
         }
     }
 
-    if (cHops == INT_MAX) {
+    if (nearest.size() == 0) {
         throw routing::core::NoSuchRouteException(gsId);
     }
 
@@ -75,12 +77,13 @@ std::pair<int, int> DiscoRoutingGs::calculateFirstAndLastSatellite(int dstGs) {
     std::set<std::pair<int, int>>::iterator iter = nearest.begin();
     std::advance(iter, index);
 
+#ifndef NDEBUG
     ASSERT(iter->first != -1);
     ASSERT(iter->second != -1);
-
     EV_DEBUG << "Shortest path (" << gsId << "->" << dstGs << ") found with firstSat (" << iter->first << ") and lastSat (" << iter->second << ")"
              << "| Distance: " << cHops << " hops" << endl;
     EV_DEBUG << "<><><><><><><><>" << endl;
+#endif
 
     return *iter;
 }

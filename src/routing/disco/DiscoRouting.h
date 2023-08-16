@@ -28,7 +28,7 @@ class DiscoRouting : public RoutingBase {
     std::vector<int> discoRouteA2D(const core::MinHopsRes& minHops, const topologycontrol::TopologyControlBase* tC, int src, int dst);
 
    public:
-    virtual void handleTopologyChange() override;
+    // virtual void handleTopologyChange() override;
     virtual void handlePacket(inet::Packet* pkt) override;
 };
 

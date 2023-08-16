@@ -23,21 +23,21 @@ void RoutingBaseGs::initialize(int stage) {
 
 std::pair<int, int> RoutingBaseGs::calculateFirstAndLastSatellite(int dstGs) {
     GroundStationRoutingBase* dstGsInfo = topologyControl->getGroundstationInfo(dstGs);
-    if (!gs->isConnectedToAnySat()) {
-        error("Error in RoutingBase::calculateFirstAndLastSatellite: srcGsInfo has no satellite connections");
-    }
-    if (!dstGsInfo->isConnectedToAnySat()) {
-        error("Error in RoutingBase::calculateFirstAndLastSatellite: dstGsInfo has no satellite connections");
-    }
 
-    int firstSat = -1;
-    int lastSat = -1;
-    double minDistance = -1;
-
+#ifndef NDEBUG
     EV_DEBUG << "<><><><><><><><>" << endl;
     EV_DEBUG << "Calculate first and last sat. Distances " << gsId << "->" << dstGs << ":" << endl;
+#endif
 
-    std::vector<std::vector<int>> costMatrix = core::dspa::buildShortestPathCostMatrix(topologyControl->getNumberOfSatellites(), topologyControl->getSatellites());
+    if (costMatrix.empty()) {
+        int numSats = topologyControl->getNumberOfSatellites();
+        costMatrix = core::dspa::buildShortestPathCostMatrix(numSats, topologyControl->getSatellites());
+    }
+
+    // calculate potential first and last sat
+    int firstSat = -1;
+    int lastSat = -1;
+    double cDistance = INT_MAX;
 
     for (int pFirstSat : gs->getSatellites()) {
         // get routing table
@@ -45,6 +45,11 @@ std::pair<int, int> RoutingBaseGs::calculateFirstAndLastSatellite(int dstGs) {
 
         for (int pLastSat : dstGsInfo->getSatellites()) {
             int distance = result.nodes[pLastSat].distance;
+            // if there is no way to that satellite
+            if (distance == INT_MAX) {
+                continue;
+            }
+
             int glDistance = (int)round(dstGsInfo->getDistance(*topologyControl->getSatellite(pLastSat)));
 
 #ifndef NDEBUG
@@ -54,23 +59,30 @@ std::pair<int, int> RoutingBaseGs::calculateFirstAndLastSatellite(int dstGs) {
 
             distance = distance + glDistance;
 
-            if (minDistance == -1 || distance < minDistance) {
+            if (distance < cDistance) {
                 firstSat = pFirstSat;
                 lastSat = pLastSat;
-                minDistance = distance;
+                cDistance = distance;
             }
         }
     }
 
+#ifndef NDEBUG
     EV_DEBUG << "Shortest path (" << gsId << "->" << dstGs << ") found with firstSat (" << firstSat << ") and lastSat (" << lastSat << ")"
-             << "| Distance: " << minDistance << "km" << endl;
+             << "| Distance: " << cDistance << "km" << endl;
     EV_DEBUG << "<><><><><><><><>" << endl;
+#endif
 
-    ASSERT(firstSat != -1);
-    ASSERT(lastSat != -1);
-    ASSERT(minDistance != -1);
+    if (firstSat == -1 || lastSat == -1 || cDistance == INT_MAX) {
+        throw routing::core::NoSuchRouteException(gsId);
+    }
 
     return std::make_pair(firstSat, lastSat);
+}
+
+void RoutingBaseGs::handleTopologyChange() {
+    Enter_Method("handleTopologyChange");
+    costMatrix.clear();
 }
 
 }  // namespace routing

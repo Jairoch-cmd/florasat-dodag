@@ -19,6 +19,13 @@ int randomNumber(omnetpp::cModule* mod, int start, int end, int excluded) {
     return rn;
 }
 
+int64_t getMillisSinceEpoch() {
+    return (int64_t)round(std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::high_resolution_clock::now().time_since_epoch()).count());
+}
+
+omnetpp::simtime_t getSimtimeSinceStartMillis(int64_t start) {
+    return omnetpp::SimTime(core::utils::getMillisSinceEpoch() - start, omnetpp::SimTimeUnit::SIMTIME_US);
+}
 
 }  // namespace utils
 }  // namespace core

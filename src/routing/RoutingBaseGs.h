@@ -12,9 +12,10 @@
 
 #include <vector>
 
-#include "routing/core/DijkstraShortestPath.h"
-#include "topologycontrol/TopologyControlBase.h"
 #include "ground/GroundStationRoutingBase.h"
+#include "routing/core/DijkstraShortestPath.h"
+#include "routing/core/NoSuchRouteException.h"
+#include "topologycontrol/TopologyControlBase.h"
 
 namespace flora {
 namespace routing {
@@ -28,6 +29,8 @@ class RoutingBaseGs : public cSimpleModule {
     topologycontrol::TopologyControlBase *topologyControl = nullptr;
     GroundStationRoutingBase *gs = nullptr;
 
+    std::vector<std::vector<int>> costMatrix;
+
     int gsId = -1;
 
    public:
@@ -38,6 +41,13 @@ class RoutingBaseGs : public cSimpleModule {
      * Can be used for congestion control and similar.
      */
     virtual void handlePacket(inet::Packet *pkt){};
+
+    /**
+     * Handler that is called on all pre-plannable topology changes.
+     * E.g., is not called if ISL connection does no longer work.
+     * Can be used to simulate preplanned data.
+     */
+    virtual void handleTopologyChange();
 
    protected:
     int numInitStages() const override { return inet::NUM_INIT_STAGES; }

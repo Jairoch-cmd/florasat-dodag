@@ -11,6 +11,7 @@
 #include "TopologyControlBase.h"
 #include "core/Timer.h"
 #include "routing/RoutingBase.h"
+#include "routing/RoutingBaseGs.h"
 
 using namespace omnetpp;
 using namespace flora::satellite;

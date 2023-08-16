@@ -22,6 +22,8 @@ void PacketHandlerRouting::initialize(int stage) {
         routing = check_and_cast<routing::RoutingBase *>(getParentModule()->getSubmodule("routing"));
         tc = check_and_cast<TopologyControlBase *>(getSystemModule()->getSubmodule("topologyControl"));
 
+        procFinishedMsg = new cMessage("PROC-FINISHED");
+
         numDroppedPackets = 0;
         WATCH(numDroppedPackets);
 
@@ -34,19 +36,38 @@ void PacketHandlerRouting::initialize(int stage) {
     }
 }
 
+PacketHandlerRouting::~PacketHandlerRouting() {
+    cancelAndDelete(procFinishedMsg);
+}
+
 void PacketHandlerRouting::handleMessage(cMessage *msg) {
     // events
     if (msg->isSelfMessage()) {
+        // model processing time
+        if (msg == procFinishedMsg) {
+            // if there is a next pkt continue with it
+            if (provider->canPullSomePacket(inputGate->getPathStartGate())) {
+                collectPacket();
+            }
+            return;
+        }
+
         Packet *pkt = check_and_cast<Packet *>(msg);
 
         // handle packets designated to drop after time
-        auto dropPacketTag = pkt->findTag<DropPacketTag>();
+        auto dropPacketTag = pkt->removeTagIfPresent<DropPacketTag>();
         if (dropPacketTag != nullptr) {
-            dropPacket(pkt, PacketDropReason::INTERFACE_DOWN, dropPacketTag->getSilent());
-        } else {
-            ASSERT(isProcessing == true);
-            processPacket(pkt);
+            dropPacket(pkt, dropPacketTag->getReason(), dropPacketTag->getSilent());
+            return;
         }
+
+        auto satSendTag = pkt->removeTag<SatSendTag>();
+        isldirection::ISLDirection dir = satSendTag->getDir();
+        int gsId = satSendTag->getGsId();
+        // insert for measuring queuing at isl interface
+        pkt->addTagIfAbsent<QueueInsertionTimeTag>()->setInsertionTime(simTime());
+        cGate *gate = getGate(dir, gsId);
+        send(pkt, gate);
     } else {
         // set received on tag
         Packet *pkt = check_and_cast<Packet *>(msg);
@@ -82,19 +103,17 @@ void PacketHandlerRouting::handleMessage(cMessage *msg) {
         ASSERT(propagationDelay > 0);
         pkt->getTagForUpdate<inet::PropagationTimeTag>()->appendTotalTimes(propagationDelay);
 
-        if (isProcessing) {  // queue packet
+        if (procFinishedMsg->isScheduled()) {  // queue packet
             routing->handleQueueSize(queue->getNumPackets() + 1, maxQueueSize);
             pkt->addTag<QueueInsertionTimeTag>();
             send(msg, "out");
         } else {  // start processing immediately
-            startProcessPacket(pkt);
+            processPacket(pkt);
         }
     }
 }
 
 void PacketHandlerRouting::collectPacket() {
-    ASSERT(isProcessing == false);
-
     auto pkt = provider->pullPacket(inputGate->getPathStartGate());
     take(pkt);
 
@@ -102,16 +121,7 @@ void PacketHandlerRouting::collectPacket() {
     simtime_t enqueuedAt = pkt->removeTag<QueueInsertionTimeTag>()->getInsertionTime();
     pkt->getTagForUpdate<inet::QueueingTimeTag>()->appendTotalTimes(simTime() - enqueuedAt);
 
-    startProcessPacket(pkt);
-}
-
-void PacketHandlerRouting::startProcessPacket(inet::Packet *pkt) {
-    // update processing delay
-    simtime_t nextProcessingDelay = processingDelayParameter->doubleValue();
-    pkt->getTagForUpdate<inet::ProcessingTimeTag>()->appendTotalTimes(nextProcessingDelay);
-
-    isProcessing = true;
-    scheduleClockEventAfter(nextProcessingDelay, pkt);
+    processPacket(pkt);
 }
 
 void PacketHandlerRouting::processPacket(inet::Packet *pkt) {
@@ -138,17 +148,17 @@ void PacketHandlerRouting::processPacket(inet::Packet *pkt) {
     }
 
     // handle packet
+    int64_t now = core::utils::getMillisSinceEpoch();
+    pkt->addTag<ProcessPacketTag>()->setTime(now);
+
     if (hops < tag->getMaxHops()) {
         routing->handlePacket(pkt);
     } else {
         routing->handleMaxHopsReached(pkt);
     }
 
-    // if there is a next pkt continue with it
-    isProcessing = false;
-    if (provider->canPullSomePacket(inputGate->getPathStartGate())) {
-        collectPacket();
-    }
+    simtime_t procTime = core::utils::getSimtimeSinceStartMillis(now);
+    scheduleAfter(procTime, procFinishedMsg);
 }
 
 // void RoutingBase::recordControlPacket(inet::Packet* pkt) {
@@ -163,6 +173,10 @@ void PacketHandlerRouting::processPacket(inet::Packet *pkt) {
 void PacketHandlerRouting::sendMessage(Packet *pkt, isldirection::ISLDirection dir, bool silent, int dstGs) {
     Enter_Method("sendMessage");
     take(pkt);
+
+    // add processing delay if process tag was added
+    auto procTag = pkt->removeTag<ProcessPacketTag>();
+    simtime_t procTime = core::utils::getSimtimeSinceStartMillis(procTag->getTime());
 
     ASSERT(dir != isldirection::ISLDirection::GROUNDLINK || (dir == isldirection::ISLDirection::GROUNDLINK && dstGs != -1));
 
@@ -213,14 +227,22 @@ void PacketHandlerRouting::sendMessage(Packet *pkt, isldirection::ISLDirection d
         emit(controlPacketSentSignal, pkt);
     }
 
-    // drop or send packet
+    // get time for background processing delay
+    simtime_t nextProcDelay = processingDelayParameter->doubleValue();
+    simtime_t overallProcDelay = nextProcDelay + procTime;
+    EV << "Processing on sat took (" << procTime << "):" << overallProcDelay << endl;
+    pkt->getTagForUpdate<ProcessingTimeTag>()->appendTotalTimes(overallProcDelay);
+    // drop or schedule send of packet
     if (drop) {
         auto tag = pkt->addTagIfAbsent<DropPacketTag>();
         tag->setSilent(silent);
-        scheduleClockEventAfter(ackDelayParameter->doubleValue(), pkt);
+        tag->setReason(PacketDropReason::INTERFACE_DOWN);
+        scheduleClockEventAfter(overallProcDelay + ackDelayParameter->doubleValue(), pkt);
     } else {
-        cGate *gatePtr = getGate(dir, dstGs);
-        send(pkt, gatePtr);
+        auto tag = pkt->addTag<SatSendTag>();
+        tag->setDir(dir);
+        tag->setGsId(dstGs);
+        scheduleClockEventAfter(overallProcDelay, pkt);
     }
 }
 
@@ -228,12 +250,20 @@ void PacketHandlerRouting::dropPacket(Packet *dropPkt, PacketDropReason reason, 
     Enter_Method("dropPacket");
     take(dropPkt);
 
+    // add processing delay
+    auto procTag = dropPkt->removeTagIfPresent<ProcessPacketTag>();
+    if (procTag != nullptr) {
+        simtime_t procTime = core::utils::getSimtimeSinceStartMillis(procTag->getTime());
+        simtime_t nextProcDelay = processingDelayParameter->doubleValue();
+        simtime_t overallProcDelay = nextProcDelay + procTime;
+        dropPkt->getTagForUpdate<ProcessingTimeTag>()->appendTotalTimes(overallProcDelay);
+    }
+
     if (!silent) {
         routing->handlePacketDrop(dropPkt, reason);
     }
 
     numDroppedPackets++;
-
     PacketProcessorBase::dropPacket(dropPkt, reason);
     updateDisplayString();
 }
@@ -268,7 +298,7 @@ cGate *PacketHandlerRouting::getGate(isldirection::ISLDirection dir, int gsId) {
 
 void PacketHandlerRouting::handleCanPullPacketChanged(cGate *gate) {
     Enter_Method("handleCanPullPacketChanged");
-    if (provider->canPullSomePacket(inputGate->getPathStartGate()) && !isProcessing) {
+    if (provider->canPullSomePacket(inputGate->getPathStartGate()) && !procFinishedMsg->isScheduled()) {
         collectPacket();
     }
 }

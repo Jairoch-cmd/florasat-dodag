@@ -30,26 +30,35 @@ void DDRARoutingGs::handlePacket(inet::Packet* pkt) {
         // update state of satellite
         congestedSats.emplace(srcSat);
 
+#ifndef NDEBUG
         EV_DEBUG << "GS " << gsId << " received congested notification from " << srcSat << endl;
         EV_DEBUG << " -> " << gsId << "'s known congested sats: " << flora::core::utils::set::toString(congestedSats.begin(), congestedSats.end()) << endl;
+#endif
+
     } else if (header->getType() == PacketType::FAILURE) {
         int targetSat = header->getFailureTarget();
         ASSERT(targetSat != -1);
 
+#ifndef NDEBUG
         EV_DEBUG << "GS " << gsId << " received that " << srcSat << " has no longer a connection to " << targetSat << endl;
-
-        failedLinks[srcSat].insert(targetSat);
+#endif
+        FailedLink fLink = createFailedLink(srcSat, targetSat);
+        failedLinks.emplace_back(fLink);
     } else {
         error("Unexpected type");
     }
 }
 
+void DDRARoutingGs::handleTopologyChange() {
+    Enter_Method("handleTopologyChange");
+    costMatrix.clear();
+}
+
 void DDRARoutingGs::handleMessage(cMessage* msg) {
     if (msg == timeSliceTimer) {
         congestedSats.clear();
-        for (auto it = failedLinks.begin(); it != failedLinks.end(); it++) {
-            it->second.clear();
-        }
+        failedLinks.clear();
+        costMatrix.clear();
         scheduleClockEventAfter(timeSliceInterval, timeSliceTimer);
     } else {
         error("DDRARouting::handleMessage(): Unexpected events.");
@@ -57,33 +66,27 @@ void DDRARoutingGs::handleMessage(cMessage* msg) {
 }
 
 std::pair<int, int> DDRARoutingGs::calculateFirstAndLastSatellite(int dstGs) {
-    int numSats = topologyControl->getNumberOfSatellites();
     GroundStationRoutingBase* dstGsInfo = topologyControl->getGroundstationInfo(dstGs);
 
-    if (!gs->isConnectedToAnySat()) {
-        error("Error in Routing::calculateFirstAndLastSatellite: srcGsInfo has no satellite connections");
-    }
-    if (!dstGsInfo->isConnectedToAnySat()) {
-        error("Error in Routing::calculateFirstAndLastSatellite: dstGsInfo has no satellite connections");
-    }
-
+#ifndef NDEBUG
     EV_DEBUG << "<><><><><><><><>" << endl;
     EV_DEBUG << "Calculate first and last sat. Distances " << gsId << "->" << dstGs << ":" << endl;
+#endif
 
-    std::vector<std::vector<int>> costMatrix = core::dspa::buildShortestPathCostMatrix(numSats, topologyControl->getSatellites());
+    if (costMatrix.empty()) {
+        int numSats = topologyControl->getNumberOfSatellites();
+        costMatrix = core::dspa::buildShortestPathCostMatrix(numSats, topologyControl->getSatellites());
 
-    // apply known link failures
-    for (auto it = failedLinks.begin(); it != failedLinks.end(); it++) {
-        int from = it->first;
-        for (auto dest = it->second.begin(); dest != it->second.end(); dest++) {
-            costMatrix[from][*dest] = INT_MAX;
+        // apply known link failures
+        for (auto it = failedLinks.begin(); it != failedLinks.end(); it++) {
+            costMatrix[it->srcSat][it->dstSat] = INT_MAX;
         }
-    }
 
-    // apply congested sats
-    for (size_t i = 0; i < numSats; i++) {
+        // apply congested sats
         for (auto it = congestedSats.begin(); it != congestedSats.end(); it++) {
-            costMatrix[i][*it] = INT_MAX;
+            for (size_t i = 0; i < numSats; i++) {
+                costMatrix[i][*it] = INT_MAX;
+            }
         }
     }
 
@@ -124,9 +127,11 @@ std::pair<int, int> DDRARoutingGs::calculateFirstAndLastSatellite(int dstGs) {
         }
     }
 
+#ifndef NDEBUG
     EV_DEBUG << "Shortest path (" << gsId << "->" << dstGs << ") found with firstSat (" << firstSat << ") and lastSat (" << lastSat << ")"
              << "| Distance: " << cDistance << "km" << endl;
     EV_DEBUG << "<><><><><><><><>" << endl;
+#endif
 
     if (firstSat == -1 || lastSat == -1 || cDistance == INT_MAX) {
         throw routing::core::NoSuchRouteException(gsId);

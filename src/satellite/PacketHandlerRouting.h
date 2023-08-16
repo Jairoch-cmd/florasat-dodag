@@ -10,6 +10,10 @@
 
 #include <omnetpp.h>
 
+#include <chrono>
+
+#include "SatSendTag_m.h"
+#include "core/Utils.h"
 #include "inet/common/INETDefs.h"
 #include "inet/common/Simsignals.h"
 #include "inet/common/TimeTag.h"
@@ -25,6 +29,7 @@
 #include "routing/core/NoSuchRouteException.h"
 #include "satellite/DropPacketTag_m.h"
 #include "satellite/PacketSender.h"
+#include "satellite/ProcessPacketTag_m.h"
 #include "satellite/QueueInsertionTimeTag_m.h"
 #include "satellite/SatelliteRouting.h"
 #include "satellite/SendAtTag_m.h"
@@ -33,6 +38,7 @@
 using namespace omnetpp;
 using namespace inet::queueing;
 using namespace flora::topologycontrol;
+using namespace std::chrono;
 
 namespace flora {
 namespace satellite {
@@ -44,9 +50,10 @@ class PacketHandlerRouting : public ClockUserModuleMixin<ActivePacketSinkBase>, 
     flora::routing::RoutingBase *routing = nullptr;  // cached pointer
     TopologyControlBase *tc = nullptr;               // cached pointer
 
+    cMessage *procFinishedMsg;
+
     cPar *processingDelayParameter = nullptr;
     cPar *ackDelayParameter = nullptr;
-    bool isProcessing = false;
     int numDroppedPackets = -1;
     int satIndex = -1;
     int maxQueueSize = -1;
@@ -59,7 +66,6 @@ class PacketHandlerRouting : public ClockUserModuleMixin<ActivePacketSinkBase>, 
     // packet sink
     virtual void collectPacket();
 
-    void startProcessPacket(inet::Packet *pkt);
     void processPacket(inet::Packet *pkt);
 
     // packet handler
@@ -67,7 +73,7 @@ class PacketHandlerRouting : public ClockUserModuleMixin<ActivePacketSinkBase>, 
     cGate *getGate(isldirection::ISLDirection routingResult, int gsId);
 
    public:
-
+    ~PacketHandlerRouting();
     void sendMessage(Packet *pkt, isldirection::ISLDirection dir, bool silent, int gsId = -1) override;
     void dropPacket(Packet *dropPkt, PacketDropReason reason, bool silent) override;
 

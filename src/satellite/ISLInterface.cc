@@ -53,6 +53,11 @@ void ISLInterface::collectPacket() {
             Packet *pkt = provider->pullPacket(gate);
             take(pkt);
 
+            // add queuing time until now
+            auto tag = pkt->removeTag<QueueInsertionTimeTag>();
+            simtime_t queueTime = simTime() - tag->getInsertionTime();
+            pkt->getTagForUpdate<QueueingTimeTag>()->appendTotalTimes(queueTime);
+
             handlePacketProcessed(pkt);
             send(pkt, "islOut");
             // transmission delay

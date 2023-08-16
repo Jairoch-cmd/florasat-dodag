@@ -31,8 +31,11 @@
 #include "routing/core/DijkstraShortestPath.h"
 #include "routing/core/NoSuchRouteException.h"
 #include "satellite/SendAtTag_m.h"
+#include "satellite/QueueInsertionTimeTag_m.h"
+#include "satellite/DropPacketTag_m.h"
 #include "statistics/PacketRecorder.h"
 #include "topologycontrol/TopologyControlBase.h"
+#include "core/Timer.h"
 
 using namespace omnetpp;
 using namespace inet;
@@ -45,6 +48,10 @@ class PacketGenerator : public cSimpleModule {
     virtual void initialize(int stage) override;
     virtual void finish() override;
     virtual void handleMessage(cMessage *msg) override;
+
+    void handleSatelliteLinkPacket(inet::Packet *pkt);
+    void handleTransportInPacket(inet::Packet *pkt);
+    void handleSelfMessage(inet::Packet *pkt);
 
     void encapsulate(Packet *packet, int dstGs);
     void decapsulate(Packet *packet);
@@ -69,7 +76,7 @@ class PacketGenerator : public cSimpleModule {
     int numSent = 0;
     B sentBytes = B(0);
     B receivedBytes = B(0);
-    
+
     cOutVector numDroppedVector;
 
     cHistogram hopCountStats;

@@ -10,12 +10,18 @@
 
 #include <omnetpp.h>
 
+#include <chrono>
+
 namespace flora {
 namespace core {
 namespace utils {
 
 /** @brief Gets a random number from the interval [start, end] that is not equal to the excluded number. */
 int randomNumber(omnetpp::cModule* mod, int start, int end, int excluded);
+
+int64_t getMillisSinceEpoch();
+
+omnetpp::simtime_t getSimtimeSinceStartMillis(int64_t start);
 
 /**
  * @brief The \opp version of C's assert() macro. If expr evaluates to false, an exception

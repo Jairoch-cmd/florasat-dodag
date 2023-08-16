@@ -13,6 +13,7 @@
 #include <vector>
 
 #include "DDRARoutingHeader_m.h"
+#include "FailedLink.h"
 #include "core/utils/SetUtils.h"
 #include "core/utils/VectorUtils.h"
 #include "inet/common/clock/ClockUserModuleMixin.h"
@@ -41,9 +42,10 @@ class DDRARouting : public ClockUserModuleMixin<RoutingBase> {
 
     // dynamic state
     bool congestedMsgSent = false;
-    bool dynamicRoutesCreated = false;
+    std::vector<std::vector<int>> costMatrix;
+
     std::set<int> congestedSats;
-    std::unordered_map<int, std::set<int>> failedLinks;
+    std::vector<FailedLink> failedLinks;
 
    public:
     virtual void handleTopologyChange() override;
@@ -57,7 +59,6 @@ class DDRARouting : public ClockUserModuleMixin<RoutingBase> {
    protected:
     void initialize(int stage) override;
     void handleMessage(cMessage *msg) override;
-    void calculateRoutingTable();
     // inet::Packet *createControlPacket(PacketType type, int failureTargetSat = -1);
     void createControlPacket(PacketType type, int failureTargetSat = -1);
     void handleControlPacket(inet::Ptr<const flora::routing::ddra::DDRARoutingHeader> header);

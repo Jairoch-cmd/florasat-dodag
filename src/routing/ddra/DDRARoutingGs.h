@@ -8,11 +8,11 @@
 #ifndef __FLORA_ROUTING_DDRAROUTINGGS_H_
 #define __FLORA_ROUTING_DDRAROUTINGGS_H_
 
+#include "DDRARoutingHeader_m.h"
+#include "FailedLink.h"
+#include "core/utils/SetUtils.h"
 #include "inet/common/clock/ClockUserModuleMixin.h"
 #include "routing/RoutingBaseGs.h"
-#include "DDRARoutingHeader_m.h"
-#include "core/utils/SetUtils.h"
-#include "routing/core/NoSuchRouteException.h"
 
 namespace flora {
 namespace routing {
@@ -24,11 +24,12 @@ class DDRARoutingGs : public ClockUserModuleMixin<RoutingBaseGs> {
     ClockEvent *timeSliceTimer = nullptr;
 
     std::set<int> congestedSats;
-    std::unordered_map<int, std::set<int>> failedLinks;
+    std::vector<FailedLink> failedLinks;
 
    public:
     virtual std::pair<int, int> calculateFirstAndLastSatellite(int dstGs) override;
     virtual void handlePacket(inet::Packet *pkt) override;
+    virtual void handleTopologyChange() override;
 
    protected:
     virtual void initialize(int stage) override;

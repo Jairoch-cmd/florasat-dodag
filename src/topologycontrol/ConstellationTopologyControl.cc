@@ -253,6 +253,10 @@ void ConstellationTopologyControl::trackTopologyChange() {
     for (size_t i = 0; i < numSatellites; i++) {
         static_cast<routing::RoutingBase *>(satellites.at(i)->getSubmodule("routing"))->handleTopologyChange();
     }
+
+    for (size_t i = 0; i < numGroundStations; i++) {
+        static_cast<routing::RoutingBaseGs *>(groundStations.at(i)->getSubmodule("routing"))->handleTopologyChange();
+    }
 }
 
 }  // namespace topologycontrol
