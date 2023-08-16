@@ -43,6 +43,9 @@ inet::Packet* RoutingBase::createControlPacketBase(const char* name, int dstSat,
     pkt->addTagIfAbsent<inet::TransmissionTimeTag>();
     pkt->addTagIfAbsent<inet::PropagationTimeTag>();
 
+    int64_t now = flora::core::utils::getMillisSinceEpoch();
+    pkt->addTag<ProcessPacketTag>()->setTime(now);
+
     // create constellation specific tag, required for hop handling and statistic recording
     auto routingTag = pkt->addTagIfAbsent<routing::CstRoutingTag>();
     routingTag->setType(flora::routing::CstPacketType::CONTROL);

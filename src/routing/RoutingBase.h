@@ -12,13 +12,15 @@
 
 #include <vector>
 
+#include "core/Utils.h"
 #include "core/utils/VectorUtils.h"
-#include "inet/common/packet/Packet.h"
 #include "inet/common/TimeTag.h"
+#include "inet/common/packet/Packet.h"
 #include "routing/CstRoutingTag_m.h"
 #include "routing/core/DijkstraShortestPath.h"
 #include "routing/core/UnroutableException.h"
 #include "satellite/PacketSender.h"
+#include "satellite/ProcessPacketTag_m.h"
 #include "satellite/SatelliteRouting.h"
 #include "topologycontrol/TopologyControlBase.h"
 
@@ -50,12 +52,12 @@ class RoutingBase : public cSimpleModule {
     /**
      * Called after satellite received packet from ground station.
      */
-    virtual void preparePacket(inet::Packet *pkt) {};
+    virtual void preparePacket(inet::Packet *pkt){};
 
     /**
      * Called before satellite sends packet to ground station.
      */
-    virtual void wrapUpPacket(inet::Packet *pkt) {};
+    virtual void wrapUpPacket(inet::Packet *pkt){};
 
     /**
      * Handler for packets and messages exchanged between satellites to organize congestion control, etc.
@@ -86,8 +88,8 @@ class RoutingBase : public cSimpleModule {
 
     /**
      * Creates the base of a packet used to control protocol orchestration.
-    */
-    inet::Packet* createControlPacketBase(const char* name, int dstSat, int dstGs, int ttl = 1);
+     */
+    inet::Packet *createControlPacketBase(const char *name, int dstSat, int dstGs, int ttl = 1);
 
    protected:
     int numInitStages() const override { return inet::NUM_INIT_STAGES; }
