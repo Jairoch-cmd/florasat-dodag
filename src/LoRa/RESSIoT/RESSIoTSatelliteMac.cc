@@ -49,8 +49,6 @@ RESSIoTSatelliteMac::~RESSIoTSatelliteMac() {
 void RESSIoTSatelliteMac::initialize(int stage) {
     MacProtocolBase::initialize(stage);
     if (stage == INITSTAGE_LOCAL) {
-        vctsSizesSignal = registerSignal("vctsSizes");
-
         outGate = findGate("upperMgmtOut");
 
         cModule *radioModule = getModuleFromPar<cModule>(par("radioModule"), this);
@@ -111,6 +109,8 @@ void RESSIoTSatelliteMac::finish() {
     recordScalar("dataPacketTime", this->dataTimeSlot);
     recordScalar("beaconPacketTime", this->beaconTimeSlot);
     recordScalar("vctsPacketTime", this->vctsTimeSlot);
+
+    recordScalar("totalPacketDelay", this->totalPacketDelay);
 }
 
 void RESSIoTSatelliteMac::configureNetworkInterface() {
@@ -159,6 +159,9 @@ void RESSIoTSatelliteMac::handleSelfMessage(cMessage *msg) {
 
                         this->numDataPacketsReceived++;
                         this->numDataPacketsReceivedByNodeId[frame->getSrcId()]++;
+
+                        double packetDelay = simTime().dbl() - frame->getQueuedAt();
+                        this->totalPacketDelay += packetDelay;
 
                         delete msg;
                         break;
@@ -231,14 +234,10 @@ void RESSIoTSatelliteMac::sendVCTS() {
     // If no nodes sent a RTS frame to the satellite then immediately start another reservation phase
     // by broadcasting a new beacon
     if (this->rtsNodeIds.empty()) {
-        emit(this->vctsSizesSignal, 0);
-
         this->state = BROADCASTING;
         scheduleAt(simTime(), this->eventBroadcastBeacon);
         return;
     }
-
-    emit(this->vctsSizesSignal, (int) this->rtsNodeIds.size());
 
     // Build VCTS frame
     auto packet = new Packet("VCTS");

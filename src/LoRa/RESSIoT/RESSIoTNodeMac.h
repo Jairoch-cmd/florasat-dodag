@@ -81,8 +81,6 @@ class RESSIoTNodeMac : public MacBase {
     private:
         // Statistics
         long numRTSPacketsSent = 0;
-        simsignal_t dataPacketDelaySignal;
-
 };
 
 } // namespace flora

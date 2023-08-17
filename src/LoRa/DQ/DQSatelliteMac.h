@@ -95,6 +95,7 @@ class DQSatelliteMac: public MacBase {
         // Statistics
         long numFBPPacketsSent = 0;
         long numDataPacketsReceived = 0;
+        double totalPacketDelay = 0.0;
         std::unordered_map<std::string, long> numDataPacketsReceivedByNodeId;
 };
 

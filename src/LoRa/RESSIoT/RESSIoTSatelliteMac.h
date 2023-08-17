@@ -91,9 +91,8 @@ class RESSIoTSatelliteMac: public MacBase {
         long numBeaconPacketsSent = 0;
         long numVCTSPacketsSent = 0;
         long numDataPacketsReceived = 0;
+        double totalPacketDelay = 0.0;
         std::unordered_map<int, long> numDataPacketsReceivedByNodeId;
-
-        simsignal_t vctsSizesSignal;
 };
 
 }

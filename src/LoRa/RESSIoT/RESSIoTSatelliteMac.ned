@@ -54,11 +54,7 @@ module RESSIoTSatelliteMac extends MacProtocolBase like IMacProtocol
         double LoRaCF= default(868000000);
         int LoRaBW = default(125000);
         int LoRaCR = default(1);
-            	
-    	// Statistics   	
-    	@signal[vctsSizes](type="int");
-    	@statistic[vctsSizes](source="vctsSizes"; record=vector; interpolationmode=none);
-        
+                    
     gates:
         input upperMgmtIn;
         output upperMgmtOut;

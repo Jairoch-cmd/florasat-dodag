@@ -108,6 +108,8 @@ void DQSatelliteMac::finish() {
     recordScalar("dataPacketTime", this->dataTimeSlot);
     recordScalar("arsPacketTime", this->arsTimeSlot);
     recordScalar("fbpPacketTime", this->fbpTimeSlot);
+
+    recordScalar("totalPacketDelay", this->totalPacketDelay);
 }
 
 void DQSatelliteMac::configureNetworkInterface() {
@@ -197,6 +199,9 @@ void DQSatelliteMac::handleSelfMessage(cMessage *msg) {
                 auto pkt = check_and_cast<Packet *>(msg);
                 const auto &frame = pkt->peekAtFront<DQFrame>();
                 this->numDataPacketsReceivedByNodeId[frame->getTransmitterAddress().str()]++;
+
+                double packetDelay = simTime().dbl() - frame->getQueuedAt();
+                this->totalPacketDelay += packetDelay;
 
                 delete msg;
             }

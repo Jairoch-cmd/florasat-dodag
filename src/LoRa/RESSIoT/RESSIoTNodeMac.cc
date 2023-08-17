@@ -68,8 +68,6 @@ RESSIoTNodeMac::~RESSIoTNodeMac() {
 void RESSIoTNodeMac::initialize(int stage) {
     MacProtocolBase::initialize(stage);
     if (stage == INITSTAGE_LOCAL) {
-        this->dataPacketDelaySignal = registerSignal("dataPacketDelays");
-
         // subscribe for the information of the carrier sense
         cModule *radioModule = getModuleFromPar<cModule>(par("radioModule"), this);
         radioModule->subscribe(IRadio::transmissionStateChangedSignal, this);
@@ -347,9 +345,6 @@ void RESSIoTNodeMac::sendData() {
     auto frameCopy = currentTxFrame->dup();
     auto framePart = frameCopy->removeAtFront<RESSIoTFrame>();
     framePart->setReceiverAddress(this->satelliteAddr);
-
-    double packetDelay = simTime().dbl() - framePart->getQueuedAt();
-    emit(this->dataPacketDelaySignal, packetDelay);
 
     frameCopy->insertAtFront(framePart);
 

@@ -63,8 +63,6 @@ DQNodeMac::~DQNodeMac() {
 void DQNodeMac::initialize(int stage) {
     MacProtocolBase::initialize(stage);
     if (stage == INITSTAGE_LOCAL) {
-        this->dataPacketDelaySignal = registerSignal("dataPacketDelays");
-
         // subscribe for the information of the carrier sense
         cModule *radioModule = getModuleFromPar<cModule>(par("radioModule"), this);
         radioModule->subscribe(IRadio::transmissionStateChangedSignal, this);
@@ -206,11 +204,6 @@ void DQNodeMac::handleSelfMessage(cMessage *msg) {
                 this->popTxQueue();
 
                 auto frameCopy = currentTxFrame->dup();
-
-                const auto &framePart = frameCopy->peekAtFront<DQFrame>();
-                double packetDelay = simTime().dbl() - framePart->getQueuedAt();
-                emit(this->dataPacketDelaySignal, packetDelay);
-
                 sendDown(frameCopy);
 
                 if (hasGUI()) getParentModule()->getParentModule()->bubble("SENT DATA FRAME");
