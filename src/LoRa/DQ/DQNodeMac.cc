@@ -338,8 +338,7 @@ void DQNodeMac::reserveSlot() {
         double slotDuration = this->arsTimeSlot;
         double maxDuration = slotDuration * par("numContentionSlots").intValue();
 
-        double mean = 2.0;
-        double sample = exponential(mean);
+        double sample = exponential(maxDuration * par("alpha").doubleValue());
         sample = std::min(sample, maxDuration);
         sample = maxDuration - sample;
         sample = slotDuration * std::floor(sample / slotDuration);
