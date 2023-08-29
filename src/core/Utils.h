@@ -23,6 +23,8 @@ int64_t getMillisSinceEpoch();
 
 omnetpp::simtime_t getSimtimeSinceStartMillis(int64_t start);
 
+double roundTo(double value, int decimals = 0);
+
 /**
  * @brief The \opp version of C's assert() macro. If expr evaluates to false, an exception
  * will be thrown with file/line/function information.

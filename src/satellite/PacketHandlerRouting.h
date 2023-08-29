@@ -27,6 +27,7 @@
 #include "routing/RoutingBase.h"
 #include "routing/SendOnTag_m.h"
 #include "routing/core/NoSuchRouteException.h"
+#include "packetprocessing/DelayPacketTag_m.h"
 #include "satellite/DropPacketTag_m.h"
 #include "satellite/PacketSender.h"
 #include "satellite/ProcessPacketTag_m.h"
@@ -84,7 +85,7 @@ class PacketHandlerRouting : public ClockUserModuleMixin<ActivePacketSinkBase>, 
 
     const char *resolveDirective(char directive) const override;
 
-    int getSatId() {
+    inline int getSatId() {
         return satIndex;
     }
 };

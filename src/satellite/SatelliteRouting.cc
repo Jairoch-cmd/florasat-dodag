@@ -72,7 +72,7 @@ void SatelliteRouting::receiveSignal(cComponent *source, simsignal_t signalID, c
     if (signalID == packetDroppedSignal) {
         auto pkt = static_cast<inet::Packet *>(obj);
         auto reason = static_cast<inet::PacketDropDetails *>(details);
-        handlePacketDropped(pkt, reason);
+        handlePacketDropped(source, pkt, reason);
     } else if (signalID == packetSentSignal) {
         auto pkt = static_cast<inet::Packet *>(obj);
         numPacketSent++;
@@ -80,7 +80,6 @@ void SatelliteRouting::receiveSignal(cComponent *source, simsignal_t signalID, c
     } else if (signalID == packetReceivedSignal) {
         auto pkt = static_cast<inet::Packet *>(obj);
         numPacketReceived++;
-        packetRecorder->recordPacket(pkt);
     } else if (signalID == controlPacketSentSignal) {
         auto pkt = static_cast<inet::Packet *>(obj);
         numControlPacketSent++;
@@ -90,26 +89,38 @@ void SatelliteRouting::receiveSignal(cComponent *source, simsignal_t signalID, c
         numControlPacketReceived++;
         packetRecorder->recordPacket(pkt);
     } else if (signalID == packetPushedSignal) {
-        queueSize++;
-        packetRecorder->recordQueueSize(satId, queueSize);
+        // record queue size if it was pushed to main satellite queue
+        if (source->getParentModule()->getId() == cSimpleModule::getId()) {
+            EV_DEBUG << "Handle packet pushed" << endl;
+            queueSize++;
+            packetRecorder->recordQueueSize(satId, queueSize);
+        }
     } else if (signalID == packetPulledSignal) {
-        queueSize--;
-        packetRecorder->recordQueueSize(satId, queueSize);
+        // record packet if it was pulled from main satellite queue
+        if (source->getParentModule()->getId() == cSimpleModule::getId()) {
+            EV_DEBUG << "Handle packet pulled" << endl;
+            queueSize--;
+            packetRecorder->recordQueueSize(satId, queueSize);
+        }
     } else {
         error("Unhandled received signal.");
     }
 }
 
-void SatelliteRouting::handlePacketDropped(inet::Packet *pkt, inet::PacketDropDetails *reason) {
-    EV_INFO << "Dropped: " << pkt << " | Reason: " << reason->getReason() << EV_ENDL;
+void SatelliteRouting::handlePacketDropped(cComponent *source, inet::Packet *pkt, inet::PacketDropDetails *reason) {
+    EV_DEBUG << "Dropped: " << pkt << " | Reason: " << reason->getReason() << EV_ENDL;
     if (reason->getReason() == PacketDropReason::HOP_LIMIT_REACHED) {
         numDroppedMaxHop++;
         droppedMaxHopCountStats.record(numDroppedMaxHop);
     } else if (reason->getReason() == PacketDropReason::QUEUE_OVERFLOW) {
+        EV_DEBUG << "Handle queue overflow" << endl;
         numDroppedFullQueue++;
         droppedFullQueueCountStats.record(numDroppedFullQueue);
-        queueSize--;
-        packetRecorder->recordQueueSize(satId, queueSize);
+        // record packet if it was from main satellite queue
+        if (source->getParentModule()->getId() == cSimpleModule::getId()) {
+            queueSize--;
+            packetRecorder->recordQueueSize(satId, queueSize);
+        }
     } else if (reason->getReason() == PacketDropReason::INTERFACE_DOWN) {
         numDroppedIfDown++;
         droppedIfDownCountStats.record(numDroppedIfDown);

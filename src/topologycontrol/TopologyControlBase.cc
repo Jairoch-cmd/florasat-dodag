@@ -54,7 +54,7 @@ void TopologyControlBase::initialize(int stage) {
            << "islDelay: " << islDelay << "; "
            << "islDatarate: " << islDatarate << "; "
            << "minimumElevation: " << minimumElevation << endl;
-    } else if (stage == inet::INITSTAGE_PHYSICAL_LAYER) {
+    } else if (stage == inet::INITSTAGE_LINK_LAYER) {
         numSatellites = getSystemModule()->getSubmoduleVectorSize("loRaGW");
         numGroundStations = getSystemModule()->getSubmoduleVectorSize("groundStation");
 

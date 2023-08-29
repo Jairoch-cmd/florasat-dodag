@@ -33,7 +33,7 @@ class SatelliteRouting : public SatelliteRoutingBase, cListener {
     virtual void initialize(int stage) override;
 
    private:
-    void handlePacketDropped(inet::Packet *pkt, inet::PacketDropDetails *reason);
+    void handlePacketDropped(cComponent *source, inet::Packet *pkt, inet::PacketDropDetails *reason);
 
    private:
     // stored ptr

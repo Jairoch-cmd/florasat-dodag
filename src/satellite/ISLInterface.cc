@@ -26,6 +26,7 @@ void ISLInterface::initialize(int stage) {
 void ISLInterface::handleMessage(cMessage *msg) {
     // events
     if (msg == collectionTimer) {
+        EV_DEBUG << simTime().dbl() << ": Collect packet due to timer." << endl;
         collectPacket();
     }
 }
@@ -33,6 +34,7 @@ void ISLInterface::handleMessage(cMessage *msg) {
 void ISLInterface::collectPacket() {
     cGate *gate = inputGate->getPathStartGate();
     if (!provider->canPullSomePacket(gate)) {
+        EV_DEBUG << simTime().dbl() << ": Cannot pull another packet" << endl;
         return;
     }
 
@@ -41,21 +43,33 @@ void ISLInterface::collectPacket() {
         Packet *pkt = provider->pullPacket(gate);
         take(pkt);
 
+        EV_DEBUG << simTime().dbl() << ": Not connected, delete pkt" << pkt->getId() << endl;
+
+        // add queuing time until now
+        double insertedAt = pkt->removeTag<QueueInsertionTimeTag>()->getInsertionTime().dbl();
+        double now = simTime().dbl();
+        double queueTime = now - insertedAt;
+        pkt->getTagForUpdate<QueueingTimeTag>()->appendTotalTimes(queueTime);
+
         handlePacketProcessed(pkt);
         numDroppedPackets++;
         sender->dropPacket(pkt, PacketDropReason::INTERFACE_DOWN, true);
+        collectPacket();
     } else {
         if (channel->isBusy()) {
             if (!collectionTimer->isScheduled()) {
-                scheduleClockEventAfter(channel->getTransmissionFinishTime(), collectionTimer);
+                EV_DEBUG << simTime().dbl() << ": Channel busy, schedule new event at " << channel->getTransmissionFinishTime().dbl() << endl;
+                cancelClockEvent(collectionTimer);
+                scheduleClockEventAt(channel->getTransmissionFinishTime(), collectionTimer);
+            } else {
+                EV_DEBUG << simTime().dbl() << ": Channel busy, but event already scheduled for " << collectionTimer->getArrivalTime().dbl() << endl;
             }
         } else {
             Packet *pkt = provider->pullPacket(gate);
             take(pkt);
-
+            EV_DEBUG << simTime().dbl() << ": Send packet " << pkt->getId() << endl;
             // add queuing time until now
-            auto tag = pkt->removeTag<QueueInsertionTimeTag>();
-            simtime_t queueTime = simTime() - tag->getInsertionTime();
+            double queueTime = simTime().dbl() - pkt->removeTag<QueueInsertionTimeTag>()->getInsertionTime().dbl();
             pkt->getTagForUpdate<QueueingTimeTag>()->appendTotalTimes(queueTime);
 
             handlePacketProcessed(pkt);
@@ -67,6 +81,7 @@ void ISLInterface::collectPacket() {
             pkt->getTagForUpdate<inet::TransmissionTimeTag>()->appendTotalTimes(transmissionTime);
             // init for propagation delay
             pkt->addTagIfAbsent<SendAtTag>()->setSendAt(transmissionFinishTime);
+            collectPacket();
         }
     }
     updateDisplayString();
@@ -74,8 +89,8 @@ void ISLInterface::collectPacket() {
 
 void ISLInterface::handleCanPullPacketChanged(cGate *gate) {
     Enter_Method("handleCanPullPacketChanged");
-    // Simulates processing delay
     // if there is currently no packet in "processing", schedule the processing of the next package
+    EV_DEBUG << simTime().dbl() << ": Can pull packet" << endl;
     collectPacket();
 }
 

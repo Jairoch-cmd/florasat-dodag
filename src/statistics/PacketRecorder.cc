@@ -43,14 +43,14 @@ void PacketRecorder::initialize() {
         error("mkdir failed: %s", strerror(errno));
     }
     baseBath = baseBath + "/" + repetition;
-    std::string filenameQueue = baseBath + ".queues.csv";
+    std::string filenameQueue = baseBath + ".sats.csv";
     std::string filenameStats = baseBath + ".stats.csv";
     std::string filenameRoutes = baseBath + ".routes.csv";
 
     // write header for queue file
     std::ofstream fileQueueTmp;
     fileQueueTmp.open(filenameQueue);
-    fileQueueTmp << "satId,time,queueSize";
+    fileQueueTmp << "sat_id,timestamp,queue_size";
     fileQueueTmp << "\n";
     fileQueueTmp.close();
 
@@ -97,8 +97,8 @@ void PacketRecorder::recordPacket(inet::Packet *packet, PacketDropReason reason)
 
     int hops = routingTag->getHops();
 
-    simtime_t created = packet->getTag<inet::CreationTimeTag>()->getCreationTime();
-    simtime_t recorded = simTime();
+    double created = packet->getTag<inet::CreationTimeTag>()->getCreationTime().dbl();
+    double recorded = simTime().dbl();
 
     // Queuing delay
     double queueDelay = 0.0;
@@ -153,13 +153,13 @@ void PacketRecorder::recordPacket(inet::Packet *packet, PacketDropReason reason)
     // hops
     fileStats << "," << hops;
     // times
-    fileStats << "," << created.dbl();
-    fileStats << "," << recorded.dbl();
+    fileStats << "," << core::utils::roundTo(created, 6);
+    fileStats << "," << core::utils::roundTo(recorded, 6);
     // delays
-    fileStats << "," << queueDelay;
-    fileStats << "," << procDelay;
-    fileStats << "," << transDelay;
-    fileStats << "," << propDelay;
+    fileStats << "," << core::utils::roundTo(queueDelay, 6);
+    fileStats << "," << core::utils::roundTo(procDelay, 6);
+    fileStats << "," << core::utils::roundTo(transDelay, 6);
+    fileStats << "," << core::utils::roundTo(propDelay, 6);
     fileStats << "\n";
 
     // write route
@@ -178,8 +178,8 @@ void PacketRecorder::recordPacket(inet::Packet *packet, PacketDropReason reason)
             error("UNSUPPORTED HOPTYPE %d", hop.type);
         }
         fileRoutes << "," << hop.id;
-        fileRoutes << "," << round(hop.lat * 100) / 100;
-        fileRoutes << "," << round(hop.lon * 100) / 100;
+        fileRoutes << "," << core::utils::roundTo(hop.lat, 2);
+        fileRoutes << "," << core::utils::roundTo(hop.lon, 2);
         fileRoutes << "," << hop.alt;
 
         fileRoutes << "\n";
@@ -187,10 +187,10 @@ void PacketRecorder::recordPacket(inet::Packet *packet, PacketDropReason reason)
 }
 
 void PacketRecorder::recordQueueSize(int satId, u_int16_t queueSize) {
-    simtime_t time = simTime().dbl();
-    fileQueue << satId << ",";
-    fileQueue << time << ",";
-    fileQueue << queueSize << ",";
+    double time = core::utils::roundTo(simTime().dbl(), 6);
+    fileQueue << satId;
+    fileQueue << "," << time;
+    fileQueue << "," << queueSize;
     fileQueue << "\n";
 }
 

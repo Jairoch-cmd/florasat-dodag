@@ -22,6 +22,12 @@ bool contains(const std::set<T>& set, T value) {
     return std::find(set.begin(), set.end(), value) != set.end();
 }
 
+/** @brief Checks if a set contains a given value. */
+template <typename T>
+bool contains(const std::unordered_set<T>& set, T value) {
+    return std::find(set.begin(), set.end(), value) != set.end();
+}
+
 template <typename T>
 std::string toString(T begin, T end) {
     std::stringstream ss;

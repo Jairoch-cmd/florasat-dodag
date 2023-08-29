@@ -16,6 +16,7 @@
 #include "inet/common/Simsignals.h"
 #include "inet/common/TimeTag.h"
 #include "inet/common/packet/Packet.h"
+#include "core/Utils.h"
 #include "routing/CstRoutingTag_m.h"
 
 using namespace omnetpp;

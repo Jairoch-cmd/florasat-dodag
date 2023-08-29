@@ -45,6 +45,7 @@ void PacketHandlerRouting::handleMessage(cMessage *msg) {
     if (msg->isSelfMessage()) {
         // model processing time
         if (msg == procFinishedMsg) {
+            EV_DEBUG << simTime().dbl() << ": End Process " << endl;
             // if there is a next pkt continue with it
             if (provider->canPullSomePacket(inputGate->getPathStartGate())) {
                 collectPacket();
@@ -55,7 +56,6 @@ void PacketHandlerRouting::handleMessage(cMessage *msg) {
         }
 
         Packet *pkt = check_and_cast<Packet *>(msg);
-
         // handle packets designated to drop after time
         auto dropPacketTag = pkt->removeTagIfPresent<DropPacketTag>();
         if (dropPacketTag != nullptr) {
@@ -63,20 +63,11 @@ void PacketHandlerRouting::handleMessage(cMessage *msg) {
             return;
         }
 
-        auto satSendTag = pkt->removeTag<SatSendTag>();
-        isldirection::ISLDirection dir = satSendTag->getDir();
-        int gsId = satSendTag->getGsId();
-        // insert for measuring queuing at isl interface
-        pkt->addTagIfAbsent<QueueInsertionTimeTag>()->setInsertionTime(simTime());
-        cGate *gate = getGate(dir, gsId);
-        if (gate != nullptr) {
-            send(pkt, gate);
-        } else {
-            dropPacket(pkt, PacketDropReason::INTERFACE_DOWN, false);
-        }
+        error("Unreachable!");
     } else {
         // set received on tag
         Packet *pkt = check_and_cast<Packet *>(msg);
+        EV_DEBUG << simTime().dbl() << ": Recvd " << pkt->getId() << endl;
         auto receivedOnTag = pkt->addTagIfAbsent<routing::ReceivedOnTag>();
         if (pkt->arrivedOn("groundLinkIn")) {
             receivedOnTag->setDir(isldirection::ISLDirection::GROUNDLINK);
@@ -111,7 +102,10 @@ void PacketHandlerRouting::handleMessage(cMessage *msg) {
 
         if (isProcessing) {  // queue packet
             routing->handleQueueSize(queue->getNumPackets() + 1, maxQueueSize);
-            pkt->addTag<QueueInsertionTimeTag>();
+            // insert for measuring queuing at isl interface
+            simtime_t now = simTime();
+            EV_DEBUG << now << ": Enqueue " << pkt->getId() << endl;
+            pkt->addTagIfAbsent<QueueInsertionTimeTag>()->setInsertionTime(now);
             send(msg, "out");
         } else {  // start processing immediately
             isProcessing = true;
@@ -125,8 +119,14 @@ void PacketHandlerRouting::collectPacket() {
     take(pkt);
 
     // update queuing delay
-    simtime_t enqueuedAt = pkt->removeTag<QueueInsertionTimeTag>()->getInsertionTime();
-    pkt->getTagForUpdate<inet::QueueingTimeTag>()->appendTotalTimes(simTime() - enqueuedAt);
+    double enqueuedAt = pkt->removeTag<QueueInsertionTimeTag>()->getInsertionTime().dbl();
+    simtime_t now = simTime();
+
+    EV_DEBUG << now.dbl() << ": Collect " << pkt->getId() << endl;
+    if ((now.dbl() - enqueuedAt) > 0.25) {
+        error("QueueTime too long at %d, was %f", satIndex, now.dbl());
+    }
+    pkt->getTagForUpdate<inet::QueueingTimeTag>()->appendTotalTimes(now.dbl() - enqueuedAt);
 
     processPacket(pkt);
 }
@@ -136,6 +136,8 @@ void PacketHandlerRouting::processPacket(inet::Packet *pkt) {
 
     handlePacketProcessed(pkt);
     updateDisplayString();
+
+    EV_DEBUG << simTime().dbl() << ": Start Process " << pkt->getId() << endl;
 
     int64_t now = core::utils::getMillisSinceEpoch();
     pkt->addTag<ProcessPacketTag>()->setTime(now);
@@ -223,8 +225,6 @@ void PacketHandlerRouting::sendMessage(Packet *pkt, isldirection::ISLDirection d
         } break;
         case isldirection::ISLDirection::GROUNDLINK: {
             // groundlink has no state currently; TODO: Add state
-            pkt->removeTagIfPresent<routing::ReceivedOnTag>();
-            pkt->removeTagIfPresent<routing::SendOnTag>();
             routing->wrapUpPacket(pkt);
         } break;
         default: {
@@ -242,7 +242,7 @@ void PacketHandlerRouting::sendMessage(Packet *pkt, isldirection::ISLDirection d
     // get time for background processing delay
     simtime_t nextProcDelay = processingDelayParameter->doubleValue();
     simtime_t overallProcDelay = nextProcDelay + procTime;
-    EV << "Processing on sat took (" << procTime << "):" << overallProcDelay << endl;
+    EV_DEBUG << "Processing on sat took (" << procTime << "):" << overallProcDelay << endl;
     pkt->getTagForUpdate<ProcessingTimeTag>()->appendTotalTimes(overallProcDelay);
     // drop or schedule send of packet
     if (drop) {
@@ -251,10 +251,10 @@ void PacketHandlerRouting::sendMessage(Packet *pkt, isldirection::ISLDirection d
         tag->setReason(PacketDropReason::INTERFACE_DOWN);
         scheduleClockEventAfter(overallProcDelay + ackDelayParameter->doubleValue(), pkt);
     } else {
-        auto tag = pkt->addTag<SatSendTag>();
-        tag->setDir(dir);
-        tag->setGsId(dstGs);
-        scheduleClockEventAfter(overallProcDelay, pkt);
+        pkt->addTagIfAbsent<routing::SendOnTag>()->setDir(dir);
+        pkt->addTagIfAbsent<packetprocessing::DelayPacketTag>()->setDelay(overallProcDelay);
+        cGate *gate = getGate(dir, dstGs);
+        send(pkt, gate);
     }
 }
 

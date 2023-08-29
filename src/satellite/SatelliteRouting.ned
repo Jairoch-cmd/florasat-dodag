@@ -20,6 +20,7 @@ import flora.routing.ForwardingTable;
 import flora.routing.IRoutingBase;
 import flora.satellite.SatelliteRoutingBase;
 import flora.satellite.PacketHandlerRouting;
+import flora.satellite.packetprocessing.TagBasedPacketDelayer;
 import inet.queueing.queue.DropTailQueue;
 
 module SatelliteRouting extends SatelliteRoutingBase
@@ -44,6 +45,10 @@ module SatelliteRouting extends SatelliteRoutingBase
 			@display("p=900,100");
 		}
 
+        packetDelayer[numGroundLinks+4]: TagBasedPacketDelayer {
+            @display("p=900,300");
+        }
+
     connections allowunconnected:
         
         // queueing
@@ -56,13 +61,23 @@ module SatelliteRouting extends SatelliteRoutingBase
         packetHandler.rightIn <-- rightIn;
         packetHandler.downIn <-- downIn;
 
-        packetHandler.leftOut --> leftIf.in;
-        packetHandler.upOut --> upIf.in;
-        packetHandler.rightOut --> rightIf.in;
-        packetHandler.downOut --> downIf.in;
+
+
+        packetHandler.leftOut --> packetDelayer[40].in;
+        packetDelayer[40].out --> leftIf.in;
+
+        packetHandler.upOut --> packetDelayer[41].in;
+        packetDelayer[41].out --> upIf.in;
+
+        packetHandler.rightOut --> packetDelayer[42].in;
+        packetDelayer[42].out --> rightIf.in;
+
+        packetHandler.downOut --> packetDelayer[43].in;
+        packetDelayer[43].out --> downIf.in;
 
         for i=0..numGroundLinks-1 {
             packetHandler.groundLinkIn[i] <-- groundLinkIn[i];
-            packetHandler.groundLinkOut[i] --> glIf.in[i];
+            packetHandler.groundLinkOut[i] --> packetDelayer[i].in;
+            packetDelayer[i].out --> glIf.in[i];
         }
 }

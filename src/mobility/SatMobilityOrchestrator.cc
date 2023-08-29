@@ -24,7 +24,7 @@ void SatMobilityOrchestrator::initialize(int stage) {
     if (stage == inet::INITSTAGE_LOCAL) {
         updateIntervalParameter = &par("updateInterval");
         updateTimer = new inet::ClockEvent("UpdateTimer");
-    } else if (stage == inet::INITSTAGE_GROUP_MOBILITY) {
+    } else if (stage == inet::INITSTAGE_SINGLE_MOBILITY) {
         satMobVector = loadSatMobilities();
         updatePositions();
         if (!updateTimer->isScheduled()) {

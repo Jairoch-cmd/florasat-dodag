@@ -171,7 +171,7 @@ void PacketGenerator::handleTransportInPacket(inet::Packet *pkt) {
         dropTag->setReason(PacketDropReason::NO_ROUTE_FOUND);
     }
     pkt->getTagForUpdate<inet::ProcessingTimeTag>()->appendTotalTimes(procSimTime);
-    EV << "Add processing time of: " << procSimTime << endl;
+    EV_DEBUG << "Add processing time of: " << procSimTime << endl;
     scheduleAfter(procSimTime, pkt);
 }
 
