@@ -37,6 +37,18 @@ class RoutingBaseGs : public cSimpleModule {
     virtual std::pair<int, int> calculateFirstAndLastSatellite(int dstGs);
 
     /**
+     * Called if a normal packet arrives from a satellite.
+     * Can be used to remove headers.
+     */
+    virtual void receivePacket(inet::Packet *pkt){};
+
+    /**
+     * Called before a normal packet is send by satellite.
+     * Can be used to add headers.
+     */
+    virtual void prepareSendPacket(inet::Packet *pkt, int firstSat, int lastSat, int dstGs){};
+
+    /**
      * Called if a control packet arrives from a satellite.
      * Can be used for congestion control and similar.
      */

@@ -29,7 +29,7 @@ void TagBasedPacketDelayer::pushPacket(Packet *packet, cGate *gate) {
 
     auto tag = packet->removeTag<DelayPacketTag>();
     simtime_t delay = tag->getDelay();
-    EV << "Delaying packet " << packet->getId() << " for " << delay << endl;
+    EV_DEBUG << "Delaying packet " << packet->getId() << " for " << delay << endl;
     scheduleAfter(delay, packet);
     handlePacketProcessed(packet);
     updateDisplayString();

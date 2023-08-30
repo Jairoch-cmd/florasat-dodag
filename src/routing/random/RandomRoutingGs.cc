@@ -14,7 +14,6 @@ namespace random {
 Define_Module(RandomRoutingGs);
 
 std::pair<int, int> RandomRoutingGs::calculateFirstAndLastSatellite(int dstGs) {
-    int numSats = topologyControl->getNumberOfSatellites();
     GroundStationRoutingBase* gsDst = topologyControl->getGroundstationInfo(dstGs);
 
     if (!gs->isConnectedToAnySat()) {

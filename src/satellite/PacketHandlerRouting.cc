@@ -51,6 +51,7 @@ void PacketHandlerRouting::handleMessage(cMessage *msg) {
                 collectPacket();
             } else {
                 isProcessing = false;
+                routing->handleQueueSize(queue->getNumPackets(), maxQueueSize);
             }
             return;
         }

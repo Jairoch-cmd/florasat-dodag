@@ -14,7 +14,6 @@ namespace disco {
 Define_Module(DiscoRoutingGs);
 
 std::pair<int, int> DiscoRoutingGs::calculateFirstAndLastSatellite(int dstGs) {
-    int numSats = topologyControl->getNumberOfSatellites();
     GroundStationRoutingBase* dstGsInfo = topologyControl->getGroundstationInfo(dstGs);
 
     if (!gs->isConnectedToAnySat()) {

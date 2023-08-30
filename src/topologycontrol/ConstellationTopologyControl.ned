@@ -19,4 +19,5 @@ simple ConstellationTopologyControl extends TopologyControlBase
 {
     parameters:
         @class(topologycontrol::ConstellationTopologyControl);
+        double timeSliceLength @unit(s) = default(0s);
 }

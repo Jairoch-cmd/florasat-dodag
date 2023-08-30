@@ -23,10 +23,16 @@ namespace topologycontrol {
 
 class ConstellationTopologyControl : public TopologyControlBase {
    protected:
+    ~ConstellationTopologyControl();
     virtual void initialize(int stage) override;
+    void handleMessage(cMessage *msg) override;
     virtual void initTopology() override;
     virtual void updateTopology() override;
     virtual void trackTopologyChange() override;
+
+    double timeSliceInterval = -1;
+    ClockEvent *timeSliceTimer = nullptr;
+    simtime_t lastChange = 0;
 
    private:
     void updateIntraSatelliteLinks();

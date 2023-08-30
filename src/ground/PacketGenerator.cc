@@ -126,8 +126,15 @@ void PacketGenerator::handleSatelliteLinkPacket(inet::Packet *pkt) {
     }
 
     if (routingTag->getType() == routing::CstPacketType::NORMAL) {
+        // receive packet
+        core::Timer timer = core::Timer();
+        routingModule->receivePacket(pkt);
+        simtime_t procSimTime = timer.getElapsedSimTime();
+        pkt->getTagForUpdate<inet::ProcessingTimeTag>()->appendTotalTimes(procSimTime);
+
         packetRecorder->recordPacket(pkt);
         decapsulate(pkt);
+
         // fix for packet interception and feed in; TODO: Should be handled better.
         pkt->addTagIfAbsent<InterfaceInd>()->setInterfaceId(101);
         send(pkt, "transportOut");
@@ -194,6 +201,8 @@ void PacketGenerator::handleSelfMessage(inet::Packet *pkt) {
 
     auto tag = pkt->getTag<routing::CstRoutingTag>();
     int firstSat = tag->getSrcSat();
+    int lastSat = tag->getDstSat();
+    int dstGs = tag->getDstGs();
     int gateIndex = topologycontrol->getGroundstationSatConnection(groundStationId, firstSat).gsGateIndex;
     cGate *satLink = gate("satelliteLink$o", gateIndex);
     cChannel *channel = satLink->getTransmissionChannel();
@@ -205,6 +214,11 @@ void PacketGenerator::handleSelfMessage(inet::Packet *pkt) {
         pkt->addTagIfAbsent<QueueInsertionTimeTag>()->setInsertionTime(simTime());
         scheduleAt(transmissionFinishTime, pkt);
     } else {
+        core::Timer timer = core::Timer();
+        routingModule->prepareSendPacket(pkt, firstSat, lastSat, dstGs);
+        simtime_t procSimTime = timer.getElapsedSimTime();
+        pkt->getTagForUpdate<inet::ProcessingTimeTag>()->appendTotalTimes(procSimTime);
+
         numSent++;
         sentBytes += pkt->getTotalLength();
         emit(packetSentSignal, pkt);

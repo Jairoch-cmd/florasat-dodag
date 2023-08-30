@@ -23,16 +23,15 @@
 #include "routing/SendOnTag_m.h"
 #include "routing/core/DijkstraShortestPath.h"
 
+
 namespace flora {
 namespace routing {
 namespace ddra {
 
-class DDRARouting : public ClockUserModuleMixin<RoutingBase> {
+class DDRARouting : public RoutingBase, public ForwardingTable {
    protected:
     int broadcastId = 0;
     int queueThreshold = -1;
-    double timeSliceInterval = -1;
-    ClockEvent *timeSliceTimer = nullptr;
 
     // state
     int leftDrops = 0;
@@ -49,8 +48,6 @@ class DDRARouting : public ClockUserModuleMixin<RoutingBase> {
 
    public:
     virtual void handleTopologyChange() override;
-    virtual void preparePacket(inet::Packet *pkt) override;
-    virtual void wrapUpPacket(inet::Packet *pkt) override;
     virtual void handlePacket(inet::Packet *pkt) override;
     virtual void handlePacketDrop(inet::Packet *pkt, inet::PacketDropReason reason) override;
     virtual void handleQueueSize(int queueSize, int maxQueueSize) override;
@@ -59,13 +56,13 @@ class DDRARouting : public ClockUserModuleMixin<RoutingBase> {
    protected:
     void initialize(int stage) override;
     void handleMessage(cMessage *msg) override;
-    // inet::Packet *createControlPacket(PacketType type, int failureTargetSat = -1);
     void createControlPacket(PacketType type, int failureTargetSat = -1);
     void handleControlPacket(inet::Ptr<const flora::routing::ddra::DDRARoutingHeader> header);
     // void broadcastPacket(inet::Packet *pkt);
 
-    bool assignRoute(inet::Packet *pkt, const std::set<int> &pSats);
     void applyDynamicRoutes();
+
+    void recalculateRoutes();
 };
 
 }  // namespace ddra

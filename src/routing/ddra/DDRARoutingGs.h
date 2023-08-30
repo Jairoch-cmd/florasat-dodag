@@ -11,17 +11,16 @@
 #include "DDRARoutingHeader_m.h"
 #include "FailedLink.h"
 #include "core/utils/SetUtils.h"
-#include "inet/common/clock/ClockUserModuleMixin.h"
 #include "routing/RoutingBaseGs.h"
+#include "routing/GroundForwardingTable.h"
+
 
 namespace flora {
 namespace routing {
 namespace ddra {
 
-class DDRARoutingGs : public ClockUserModuleMixin<RoutingBaseGs> {
+class DDRARoutingGs : public RoutingBaseGs, public GroundForwardingTable {
    protected:
-    double timeSliceInterval = -1;
-    ClockEvent *timeSliceTimer = nullptr;
 
     std::set<int> congestedSats;
     std::vector<FailedLink> failedLinks;
@@ -29,12 +28,14 @@ class DDRARoutingGs : public ClockUserModuleMixin<RoutingBaseGs> {
    public:
     virtual std::pair<int, int> calculateFirstAndLastSatellite(int dstGs) override;
     virtual void handlePacket(inet::Packet *pkt) override;
+    virtual void prepareSendPacket(inet::Packet *pkt, int firstSat, int lastSat, int dstGs) override;
+    virtual void receivePacket(inet::Packet *pkt) override;
     virtual void handleTopologyChange() override;
 
    protected:
     virtual void initialize(int stage) override;
-    virtual void handleMessage(cMessage *msg) override;
     void applyDynamicRoutes();
+    void recalculateRoutes();
 };
 
 }  // namespace ddra

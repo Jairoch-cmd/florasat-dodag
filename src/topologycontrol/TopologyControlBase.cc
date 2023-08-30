@@ -174,7 +174,7 @@ void TopologyControlBase::connectSatellites(SatelliteRoutingBase *first, Satelli
 
 #ifndef NDEBUG
     EV << "<><><><><><><><><><><><>" << endl;
-    EV << "Connect " << first->getId() << " and " << second->getId() << " on " << to_string(direction) << endl;
+    EV << "Connect/Update " << first->getId() << " and " << second->getId() << " on " << to_string(direction) << endl;
 #endif
 
     double distance = first->getDistance(*second);

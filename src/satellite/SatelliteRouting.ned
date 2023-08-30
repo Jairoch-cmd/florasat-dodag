@@ -16,7 +16,6 @@
 package flora.satellite;
 
 import inet.node.inet.INetworkNode;
-import flora.routing.ForwardingTable;
 import flora.routing.IRoutingBase;
 import flora.satellite.SatelliteRoutingBase;
 import flora.satellite.PacketHandlerRouting;
@@ -29,10 +28,6 @@ module SatelliteRouting extends SatelliteRoutingBase
         @class(satellite::SatelliteRouting);
 
     submodules:
-        forwardingTable: ForwardingTable {
-            @display("p=500,100");
-        }
-
         packetHandler: PacketHandlerRouting {
             @display("p=700,100");
         }

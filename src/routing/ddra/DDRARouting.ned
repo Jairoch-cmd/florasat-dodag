@@ -7,5 +7,4 @@ simple DDRARouting extends RoutingBase
     parameters:
         @class(routing::ddra::DDRARouting);
         int queueThreshold;
-        double timeSliceLength @unit(s);
 }

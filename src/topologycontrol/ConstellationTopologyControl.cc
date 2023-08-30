@@ -14,19 +14,52 @@ Define_Module(ConstellationTopologyControl);
 
 void ConstellationTopologyControl::initialize(int stage) {
     TopologyControlBase::initialize(stage);
+
+    if (stage == INITSTAGE_LOCAL) {
+        timeSliceInterval = par("timeSliceLength").doubleValue();
+        timeSliceTimer = new ClockEvent("TimeSliceTimer");
+        if (timeSliceInterval > 0) {
+            scheduleClockEventAfter(timeSliceInterval, timeSliceTimer);
+        }
+    }
+}
+
+ConstellationTopologyControl::~ConstellationTopologyControl() {
+    cancelAndDeleteClockEvent(timeSliceTimer);
 }
 
 void ConstellationTopologyControl::initTopology() {
+    Enter_Method("initTopology");
     topologyChanged = false;
     // create intra-plane and inter-plane ISL links and ground links
     updateIntraSatelliteLinks();
     updateInterSatelliteLinks();
     updateGroundstationLinks();
-    if (topologyChanged)
+    if (topologyChanged) {
         trackTopologyChange();
+        lastChange = simTime();
+    }
 }
 
+void ConstellationTopologyControl::handleMessage(cMessage *msg) {
+    Enter_Method("handleMessage");
+    if (msg == timeSliceTimer) {
+        EV_DEBUG << "Handle timeSliceTimer at " << simTime() << endl;
+        trackTopologyChange();
+        cancelClockEvent(timeSliceTimer);
+        scheduleClockEventAfter(timeSliceInterval, timeSliceTimer);
+    } else {
+        TopologyControlBase::handleMessage(msg);
+    }
+};
+
 void ConstellationTopologyControl::updateTopology() {
+    Enter_Method("updateTopology");
+    if (simTime() <= lastChange) {
+        EV_DEBUG << "Topo was already changed at this time." << endl;
+        return;
+    }
+    EV_DEBUG << "Check Topo for update." << endl;
     // core::Timer timer = core::Timer();
     topologyChanged = false;
     // update inter-plane ISL links and ground links
@@ -35,11 +68,19 @@ void ConstellationTopologyControl::updateTopology() {
 
     // EV << "TC: Calculation took " << timer.getTime() / 1000 / 1000 << "ms" << endl;
     // if there was any change to the topology, track current contacts
-    if (topologyChanged)
+    if (topologyChanged) {
+        
         trackTopologyChange();
+        lastChange = simTime();
+        if (timeSliceInterval > 0) {
+            cancelClockEvent(timeSliceTimer);
+            scheduleClockEventAfter(timeSliceInterval, timeSliceTimer);
+        }
+    }
 }
 
 void ConstellationTopologyControl::updateIntraSatelliteLinks() {
+    Enter_Method("updateIntraSatelliteLinks");
     // iterate over planes
     for (size_t plane = 0; plane < planeCount; plane++) {
         // iterate over sats in plane
@@ -62,6 +103,7 @@ void ConstellationTopologyControl::updateIntraSatelliteLinks() {
 }
 
 void ConstellationTopologyControl::updateGroundstationLinks() {
+    Enter_Method("updateGroundstationLinks");
     // iterate over groundstations
     for (size_t gsId = 0; gsId < numGroundStations; gsId++) {
         GroundStationRoutingBase *gs = groundStations.at(gsId);
@@ -142,6 +184,7 @@ void ConstellationTopologyControl::updateGroundstationLinks() {
 }
 
 void ConstellationTopologyControl::updateInterSatelliteLinks() {
+    Enter_Method("updateInterSatelliteLinks");
     // if inter-plane ISL is not enabled/available
     if (interPlaneIslDisabled) return;
 
@@ -245,7 +288,8 @@ void ConstellationTopologyControl::updateISLInWalkerStar() {
 }
 
 void ConstellationTopologyControl::trackTopologyChange() {
-    EV << "Topology change" << endl;
+    Enter_Method("trackTopologyChange");
+    EV_DEBUG << "Topology change at " << simTime() << endl;
     // notify routing module about topology change.
     // Not all algorithms are required to react to this, if they are purely dynamic.
     // This call can be used to simulate pre-planned routing tables.

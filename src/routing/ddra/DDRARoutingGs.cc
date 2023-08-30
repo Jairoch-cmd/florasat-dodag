@@ -14,12 +14,23 @@ namespace ddra {
 Define_Module(DDRARoutingGs);
 
 void DDRARoutingGs::initialize(int stage) {
-    ClockUserModuleMixin::initialize(stage);
-    if (stage == inet::INITSTAGE_LOCAL) {
-        timeSliceInterval = par("timeSliceLength").doubleValue();
-        timeSliceTimer = new ClockEvent("TimeSliceTimer");
-        scheduleClockEventAfter(timeSliceInterval, timeSliceTimer);
-    }
+    RoutingBaseGs::initialize(stage);
+}
+
+void DDRARoutingGs::prepareSendPacket(inet::Packet* pkt, int firstSat, int lastSat, int dstGs) {
+    auto header = makeShared<DDRARoutingHeader>();
+    header->setSrcSat(firstSat);
+    header->setDstSat(lastSat);
+    header->setSrcGs(gsId);
+    header->setDstGs(dstGs);
+    header->setType(PacketType::NORMAL);
+    header->setFailureTarget(-1);
+    header->setChunkLength(B(20));
+    pkt->insertAtFront(header);
+}
+
+void DDRARoutingGs::receivePacket(inet::Packet* pkt) {
+    pkt->removeAtFront<DDRARoutingHeader>();
 }
 
 void DDRARoutingGs::handlePacket(inet::Packet* pkt) {
@@ -44,86 +55,30 @@ void DDRARoutingGs::handlePacket(inet::Packet* pkt) {
 #endif
         FailedLink fLink = createFailedLink(srcSat, targetSat);
         failedLinks.emplace_back(fLink);
+    } else if (header->getType() == PacketType::UNCONGESTED) {
+        congestedSats.erase(srcSat);
+
+#ifndef NDEBUG
+        EV_DEBUG << "GS " << gsId << " received uncongested notification from " << srcSat << endl;
+        EV_DEBUG << " -> " << gsId << "'s known congested sats: " << flora::core::utils::set::toString(congestedSats.begin(), congestedSats.end()) << endl;
+#endif
     } else {
         error("Unexpected type");
     }
     applyDynamicRoutes();
+    recalculateRoutes();
 }
 
 void DDRARoutingGs::handleTopologyChange() {
     Enter_Method("handleTopologyChange");
+    failedLinks.clear();
     costMatrix.clear();
-}
-
-void DDRARoutingGs::handleMessage(cMessage* msg) {
-    if (msg == timeSliceTimer) {
-        congestedSats.clear();
-        failedLinks.clear();
-        costMatrix.clear();
-        scheduleClockEventAfter(timeSliceInterval, timeSliceTimer);
-    } else {
-        error("DDRARouting::handleMessage(): Unexpected events.");
-    }
+    applyDynamicRoutes();
+    recalculateRoutes();
 }
 
 std::pair<int, int> DDRARoutingGs::calculateFirstAndLastSatellite(int dstGs) {
-    GroundStationRoutingBase* dstGsInfo = topologyControl->getGroundstationInfo(dstGs);
-
-#ifndef NDEBUG
-    EV_DEBUG << "<><><><><><><><>" << endl;
-    EV_DEBUG << "Calculate first and last sat. Distances " << gsId << "->" << dstGs << ":" << endl;
-#endif
-
-    applyDynamicRoutes();
-
-    // calculate potential first and last sat
-    int firstSat = -1;
-    int lastSat = -1;
-    double cDistance = INT_MAX;
-
-    for (int pFirstSat : gs->getSatellites()) {
-        if (flora::core::utils::set::contains(congestedSats, pFirstSat)) {
-            continue;
-        }
-
-        // get routing table
-        core::dspa::DijkstraResultFull result = core::dspa::runDijkstraFull(costMatrix, pFirstSat);
-
-        for (int pLastSat : dstGsInfo->getSatellites()) {
-            int distance = result.nodes[pLastSat].distance;
-            // if there is no way to that satellite
-            if (distance == INT_MAX) {
-                continue;
-            }
-
-            int glDistance = (int)round(dstGsInfo->getDistance(*topologyControl->getSatellite(pLastSat)));
-
-#ifndef NDEBUG
-            auto path = core::dspa::reconstructPath(result, lastSat);
-            EV_DEBUG << "Distance(" << pFirstSat << "," << pLastSat << ") = " << distance << " + " << glDistance << "; Route: [" << flora::core::utils::vector::toString(path.begin(), path.end()) << "]" << endl;
-#endif
-
-            distance = distance + glDistance;
-
-            if (distance < cDistance) {
-                firstSat = pFirstSat;
-                lastSat = pLastSat;
-                cDistance = distance;
-            }
-        }
-    }
-
-#ifndef NDEBUG
-    EV_DEBUG << "Shortest path (" << gsId << "->" << dstGs << ") found with firstSat (" << firstSat << ") and lastSat (" << lastSat << ")"
-             << "| Distance: " << cDistance << "km" << endl;
-    EV_DEBUG << "<><><><><><><><>" << endl;
-#endif
-
-    if (firstSat == -1 || lastSat == -1 || cDistance == INT_MAX) {
-        throw routing::core::NoSuchRouteException(gsId);
-    }
-
-    return std::make_pair(firstSat, lastSat);
+    return getHop(dstGs);
 }
 
 void DDRARoutingGs::applyDynamicRoutes() {
@@ -141,6 +96,41 @@ void DDRARoutingGs::applyDynamicRoutes() {
         for (size_t i = 0; i < numSats; i++) {
             costMatrix[i][*it] = INT_MAX;
         }
+    }
+}
+
+void DDRARoutingGs::recalculateRoutes() {
+    clearRoutes();
+    int numGs = topologyControl->getNumberOfGroundstations();
+    for (size_t dstGs = 0; dstGs < numGs; dstGs++) {
+        if (dstGs == gsId) continue;  // is this gs
+        EV_DEBUG << "<><><><><><><><>" << endl;
+        EV_DEBUG << "Calculate first and last sat. Distances " << gsId << "->" << dstGs << ":" << endl;
+
+        GroundStationRoutingBase* dstGsInfo = topologyControl->getGroundstationInfo(dstGs);
+        // calculate potential first and last sat
+        int firstSat = -1;
+        int lastSat = -1;
+        double cDistance = INT_MAX;
+
+        for (int pFirstSat : gs->getSatellites()) {
+            if (flora::core::utils::set::contains(congestedSats, pFirstSat)) continue;
+            auto pLastSats = dstGsInfo->getSatellites();
+            core::dspa::DijkstraResultEarlyAbort result = core::dspa::runDijkstraEarlyAbort(costMatrix, pFirstSat, pLastSats);
+
+            int distance = result.nodes[result.dst].distance;
+
+            EV_DEBUG << "Distance between " << pFirstSat << "->" << result.dst << ": " << distance << endl;
+
+            if (distance < cDistance) {
+                firstSat = pFirstSat;
+                lastSat = result.dst;
+                cDistance = distance;
+                EV_DEBUG << "Set as new shortest path" << endl;
+            }
+        }
+        ASSERT(firstSat != -1 && lastSat != -1);
+        setRoute(dstGs, firstSat, lastSat);
     }
 }
 

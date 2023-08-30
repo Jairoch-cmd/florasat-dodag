@@ -24,7 +24,7 @@ using namespace flora::core;
 
 namespace flora {
 
-class ForwardingTable : public cSimpleModule {
+class ForwardingTable {
    public:
     ForwardingTable();
     ~ForwardingTable();
@@ -32,22 +32,16 @@ class ForwardingTable : public cSimpleModule {
     /** @brief Prints the forwarding table for debugging purposes. */
     void printForwardingTable() const;
 
-    /** @brief Returns the module that contains the ForwardingTable. Nullptr if none.*/
-    cModule *getHostModule();
-
-    void setRoute(int gsId, isldirection::ISLDirection dir);
-    void removeRoute(int gsId);
+    void setRoute(int satId, isldirection::ISLDirection dir);
+    void removeRoute(int satId);
     void clearRoutes();
 
     /**
-     * @brief Gets the next hop for the given gsId.
+     * @brief Gets the next hop for the given satId.
      *
-     * @throws NoSuchRouteException: if there is no route to the given gsId.
+     * @throws NoSuchRouteException: if there is no route to the given satId.
      */
-    isldirection::ISLDirection getNextHop(int gsId);
-
-   protected:
-    virtual int numInitStages() const override { return inet::NUM_INIT_STAGES; }
+    isldirection::ISLDirection getNextHop(int satId);
 
    private:
     std::unordered_map<int, isldirection::ISLDirection> routes;

@@ -9,53 +9,44 @@
 
 namespace flora {
 
-Define_Module(ForwardingTable);
-
 ForwardingTable::ForwardingTable() {
 }
 
 ForwardingTable::~ForwardingTable() {
 }
 
-cModule* ForwardingTable::getHostModule() {
-    return findContainingNode(this);
-}
-
 void ForwardingTable::printForwardingTable() const {
-    Enter_Method("printForwardingTable");
-    EV << "-- Forwarding table --\n";
-    EV << ::inet::utils::stringf("%-10s %-10s\n",
-                                 "Destination", "Out");
+#ifndef NDEBUG
+    EV_DEBUG << "-- Forwarding table --\n";
+    EV_DEBUG << ::inet::utils::stringf("%-10s %-10s\n",
+                                       "Destination", "Out");
 
     for (auto const& x : routes) {
         auto dst = x.first;
         auto out = to_string(x.second);
-        EV << ::inet::utils::stringf("%-10d %-10s\n", dst, out.c_str());
+        EV_DEBUG << ::inet::utils::stringf("%-10d %-10s\n", dst, out.c_str());
     }
-    EV << "\n";
+    EV_DEBUG << "\n";
+#endif
 }
 
-void ForwardingTable::setRoute(int gsId, isldirection::ISLDirection dir) {
-    Enter_Method("setRoute", gsId, dir);
-    routes.emplace(gsId, dir);
+void ForwardingTable::setRoute(int satId, isldirection::ISLDirection dir) {
+    routes.emplace(satId, dir);
 }
 
-void ForwardingTable::removeRoute(int gsId) {
-    Enter_Method("removeRoute", gsId);
-    routes.erase(gsId);
+void ForwardingTable::removeRoute(int satId) {
+    routes.erase(satId);
 }
 
 void ForwardingTable::clearRoutes() {
-    Enter_Method("clearRoutes");
     routes.clear();
 }
 
-isldirection::ISLDirection ForwardingTable::getNextHop(int gsId) {
-    Enter_Method("getNextHop", gsId);
+isldirection::ISLDirection ForwardingTable::getNextHop(int satId) {
     try {
-        return routes.at(gsId);
+        return routes.at(satId);
     } catch (const std::out_of_range& oore) {
-        throw routing::core::NoSuchRouteException(gsId);
+        throw routing::core::NoSuchRouteException(satId);
     }
 }
 
