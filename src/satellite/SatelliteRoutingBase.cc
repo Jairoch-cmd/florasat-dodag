@@ -86,7 +86,7 @@ std::pair<cGate*, ISLState> SatelliteRoutingBase::getGate(isldirection::ISLDirec
             }
         } break;
 
-        case isldirection::ISLDirection::UP:{
+        case isldirection::ISLDirection::UP: {
             if (type == cGate::Type::OUTPUT) {
                 gatePtr = gate(Constants::ISL_UP_NAME_OUT);
                 state = getUpSendState();
@@ -95,7 +95,7 @@ std::pair<cGate*, ISLState> SatelliteRoutingBase::getGate(isldirection::ISLDirec
                 state = getUpRecvState();
             }
         } break;
-        case isldirection::ISLDirection::RIGHT:{
+        case isldirection::ISLDirection::RIGHT: {
             if (type == cGate::Type::OUTPUT) {
                 gatePtr = gate(Constants::ISL_RIGHT_NAME_OUT);
                 state = getRightSendState();
@@ -104,7 +104,7 @@ std::pair<cGate*, ISLState> SatelliteRoutingBase::getGate(isldirection::ISLDirec
                 state = getRightRecvState();
             }
         } break;
-        case isldirection::ISLDirection::DOWN:{
+        case isldirection::ISLDirection::DOWN: {
             if (type == cGate::Type::OUTPUT) {
                 gatePtr = gate(Constants::ISL_DOWN_NAME_OUT);
                 state = getDownSendState();
@@ -113,7 +113,7 @@ std::pair<cGate*, ISLState> SatelliteRoutingBase::getGate(isldirection::ISLDirec
                 state = getDownRecvState();
             }
         } break;
-        case isldirection::ISLDirection::GROUNDLINK:{
+        case isldirection::ISLDirection::GROUNDLINK: {
             if (type == cGate::Type::OUTPUT) {
                 gatePtr = gate(Constants::SAT_GROUNDLINK_NAME_OUT, index);
             } else {
@@ -304,6 +304,10 @@ double SatelliteRoutingBase::getMnAnomaly() const {
 
 double SatelliteRoutingBase::getElevation(const PositionAwareBase& other) const {
     return ((INorad*)noradModule)->getElevation(other.getLatitude(), other.getLongitude(), other.getAltitude());
+}
+
+double SatelliteRoutingBase::getFutureElevation(const PositionAwareBase& other, simtime_t offset) const {
+    return noradModule->getFutureElevation(offset, other.getLatitude(), other.getLongitude(), other.getAltitude());
 }
 
 double SatelliteRoutingBase::getAzimuth(const PositionAwareBase& other) const {

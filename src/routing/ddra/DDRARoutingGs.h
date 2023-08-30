@@ -19,7 +19,7 @@ namespace flora {
 namespace routing {
 namespace ddra {
 
-class DDRARoutingGs : public RoutingBaseGs, public GroundForwardingTable {
+class DDRARoutingGs : public RoutingBaseGs {
    protected:
 
     std::set<int> congestedSats;
@@ -34,7 +34,6 @@ class DDRARoutingGs : public RoutingBaseGs, public GroundForwardingTable {
 
    protected:
     virtual void initialize(int stage) override;
-    void applyDynamicRoutes();
     void recalculateRoutes();
 };
 

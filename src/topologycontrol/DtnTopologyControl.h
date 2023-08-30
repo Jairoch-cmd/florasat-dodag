@@ -20,6 +20,11 @@ namespace flora {
 namespace topologycontrol {
 
 class DtnTopologyControl : public TopologyControlBase {
+   public:
+    bool isStillConnectedAt(int gsId, int satId, simtime_t offset) override {
+        // TODO
+        return false;
+    }
 
    protected:
     virtual void initialize(int stage) override;
@@ -32,6 +37,7 @@ class DtnTopologyControl : public TopologyControlBase {
     void updateGroundstationLinksDtn();
     void updateISLInWalkerDelta();
     void updateISLInWalkerStar();
+
     void linkGroundStationToSatDtn(int gsId, int satId);
     void unlinkGroundStationToSatDtn(int gsId, int satId);
     void updateLinkGroundStationToSatDtn(int gsId, int satId);

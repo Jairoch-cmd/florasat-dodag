@@ -22,6 +22,9 @@ namespace flora {
 namespace topologycontrol {
 
 class ConstellationTopologyControl : public TopologyControlBase {
+   public:
+    bool isStillConnectedAt(int gsId, int satId, simtime_t offset) override;
+
    protected:
     ~ConstellationTopologyControl();
     virtual void initialize(int stage) override;

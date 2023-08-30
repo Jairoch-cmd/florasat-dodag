@@ -138,6 +138,8 @@ class SatelliteRoutingBase : public cSimpleModule, public PositionAwareBase {
     double getRAAN() const;
     /** @brief Returns the elevation from this entity to a reference entity. */
     double getElevation(const PositionAwareBase &other) const;
+    /** @brief Returns the elevation from this entity to a reference entity with offset into future. */
+    double getFutureElevation(const PositionAwareBase &other, simtime_t offset) const;
     /** @brief Returns the azimuth from this entity to a reference entity. */
     double getAzimuth(const PositionAwareBase &other) const;
     /** @brief Returns whether the satellite is currently ascending. */

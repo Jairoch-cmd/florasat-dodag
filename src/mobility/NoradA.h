@@ -48,6 +48,7 @@ class NoradA : public INorad {
     double getRaan();
     double getInclination();
     bool isAscending();
+    double getFutureElevation(simtime_t offset, double refLatitude, double refLongitude, double refAltitude);
 
     const int getSatelliteNumber() { return satelliteIndex; };
     const int getNumberOfPlanes() { return planes; }

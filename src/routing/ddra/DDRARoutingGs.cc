@@ -65,15 +65,12 @@ void DDRARoutingGs::handlePacket(inet::Packet* pkt) {
     } else {
         error("Unexpected type");
     }
-    applyDynamicRoutes();
     recalculateRoutes();
 }
 
 void DDRARoutingGs::handleTopologyChange() {
     Enter_Method("handleTopologyChange");
     failedLinks.clear();
-    costMatrix.clear();
-    applyDynamicRoutes();
     recalculateRoutes();
 }
 
@@ -81,11 +78,9 @@ std::pair<int, int> DDRARoutingGs::calculateFirstAndLastSatellite(int dstGs) {
     return getHop(dstGs);
 }
 
-void DDRARoutingGs::applyDynamicRoutes() {
+void DDRARoutingGs::recalculateRoutes() {
     int numSats = topologyControl->getNumberOfSatellites();
-    if (costMatrix.empty()) {
-        costMatrix = core::dspa::buildShortestPathCostMatrix(numSats, topologyControl->getSatellites());
-    }
+    std::vector<std::vector<int>> costMatrix = core::dspa::buildShortestPathCostMatrix(numSats, topologyControl->getSatellites());
     // apply known link failures
     for (auto it = failedLinks.begin(); it != failedLinks.end(); it++) {
         costMatrix[it->srcSat][it->dstSat] = INT_MAX;
@@ -97,9 +92,6 @@ void DDRARoutingGs::applyDynamicRoutes() {
             costMatrix[i][*it] = INT_MAX;
         }
     }
-}
-
-void DDRARoutingGs::recalculateRoutes() {
     clearRoutes();
     int numGs = topologyControl->getNumberOfGroundstations();
     for (size_t dstGs = 0; dstGs < numGs; dstGs++) {
@@ -114,9 +106,33 @@ void DDRARoutingGs::recalculateRoutes() {
         double cDistance = INT_MAX;
 
         for (int pFirstSat : gs->getSatellites()) {
-            if (flora::core::utils::set::contains(congestedSats, pFirstSat)) continue;
+            if (flora::core::utils::set::contains(congestedSats, pFirstSat)) continue;  // congested sat
             auto pLastSats = dstGsInfo->getSatellites();
-            core::dspa::DijkstraResultEarlyAbort result = core::dspa::runDijkstraEarlyAbort(costMatrix, pFirstSat, pLastSats);
+            std::set<int> stillConnectedSats;
+            simtime_t maxPacketDelay = SimTime(200, SimTimeUnit::SIMTIME_MS);
+            for (int pLastSat : pLastSats) {
+                if (!topologyControl->isStillConnectedAt(dstGs, pLastSat, maxPacketDelay)) {
+                    // is no longer connected to gs
+                    EV_DEBUG << "Route will not be valid for the next 200ms" << endl;
+                    continue;
+                } else {
+                    stillConnectedSats.insert(pLastSat);
+                }
+            }
+
+            // if there is no sat, check future sats
+            if (stillConnectedSats.size() == 0) {
+                EV_DEBUG << "No current found satellite is available as last sat, compute another" << endl;
+                simtime_t avgReceptionTime = SimTime(50, SimTimeUnit::SIMTIME_MS);
+                for (size_t pSat = 0; pSat < topologyControl->getNumberOfSatellites(); pSat++) {
+                    if (topologyControl->isStillConnectedAt(dstGs, pSat, avgReceptionTime)) {
+                        stillConnectedSats.insert(pSat);
+                    }
+                }
+                if (stillConnectedSats.size() == 0) continue;  // still none found, unreachable
+            }
+
+            core::dspa::DijkstraResultEarlyAbort result = core::dspa::runDijkstraEarlyAbort(costMatrix, pFirstSat, stillConnectedSats);
 
             int distance = result.nodes[result.dst].distance;
 

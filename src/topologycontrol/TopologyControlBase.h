@@ -50,6 +50,9 @@ class TopologyControlBase : public ClockUserModuleMixin<cSimpleModule> {
     int getSatsPerPlane() const { return satsPerPlane; };
     int getPlaneCount() const { return planeCount; };
 
+    // future api
+    virtual bool isStillConnectedAt(int gsId, int satId, simtime_t offset) = 0;
+
     // GS API
     GroundStationRoutingBase *const getGroundstationInfo(int gsId) const;
     int getNumberOfGroundstations() const {

@@ -42,7 +42,32 @@ std::pair<int, int> DiscoRoutingGs::calculateFirstAndLastSatellite(int dstGs) {
         double firstMnAnomaly = pSrcSat->getMnAnomaly();
         double firstRaan = pSrcSat->getRAAN();
 
-        for (int pLastSat : dstGsInfo->getSatellites()) {
+        auto pLastSats = dstGsInfo->getSatellites();
+        std::set<int> stillConnectedSats;
+        simtime_t maxPacketDelay = SimTime(200, SimTimeUnit::SIMTIME_MS);
+        for (int pLastSat : pLastSats) {
+            if (!topologyControl->isStillConnectedAt(dstGs, pLastSat, maxPacketDelay)) {
+                // is no longer connected to gs
+                EV_DEBUG << "Route will not be valid for the next 200ms" << endl;
+                continue;
+            } else {
+                stillConnectedSats.insert(pLastSat);
+            }
+        }
+
+        // if there is no sat, check future sats
+        if (stillConnectedSats.size() == 0) {
+            EV_DEBUG << "No current found satellite is available as last sat, compute another" << endl;
+            simtime_t avgReceptionTime = SimTime(50, SimTimeUnit::SIMTIME_MS);
+            for (size_t pSat = 0; pSat < topologyControl->getNumberOfSatellites(); pSat++) {
+                if (topologyControl->isStillConnectedAt(dstGs, pSat, avgReceptionTime)) {
+                    stillConnectedSats.insert(pSat);
+                }
+            }
+            if (stillConnectedSats.size() == 0) continue;  // still none found, unreachable
+        }
+
+        for (int pLastSat : stillConnectedSats) {
             // get state of pDstSat
             SatelliteRoutingBase* pDstSat = topologyControl->getSatellite(pLastSat);
             double lastMnAnomaly = pDstSat->getMnAnomaly();

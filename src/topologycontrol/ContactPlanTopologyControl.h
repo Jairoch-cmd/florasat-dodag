@@ -20,6 +20,11 @@ namespace flora {
 namespace topologycontrol {
 
 class ContactPlanTopologyControl : public TopologyControlBase {
+   public:
+    bool isStillConnectedAt(int gsId, int satId, simtime_t offset) override {
+        // TODO
+        return false;
+    };
 
    protected:
     virtual void initialize(int stage) override;

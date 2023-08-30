@@ -69,7 +69,6 @@ void ConstellationTopologyControl::updateTopology() {
     // EV << "TC: Calculation took " << timer.getTime() / 1000 / 1000 << "ms" << endl;
     // if there was any change to the topology, track current contacts
     if (topologyChanged) {
-        
         trackTopologyChange();
         lastChange = simTime();
         if (timeSliceInterval > 0) {
@@ -301,6 +300,14 @@ void ConstellationTopologyControl::trackTopologyChange() {
     for (size_t i = 0; i < numGroundStations; i++) {
         static_cast<routing::RoutingBaseGs *>(groundStations.at(i)->getSubmodule("routing"))->handleTopologyChange();
     }
+}
+
+bool ConstellationTopologyControl::isStillConnectedAt(int gsId, int satId, simtime_t offset) {
+    auto gs = getGroundstationInfo(gsId);
+    auto sat = getSatellite(satId);
+    double fElevation = sat->getFutureElevation(*gs, offset);
+    // EV_DEBUG << "Current: " << sat->getElevation(*gs) << "; Future: " << fElevation << ";" << endl;
+    return fElevation >= minimumElevation;
 }
 
 }  // namespace topologycontrol

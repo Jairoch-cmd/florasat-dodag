@@ -15,6 +15,7 @@
 #include "ground/GroundStationRoutingBase.h"
 #include "routing/core/DijkstraShortestPath.h"
 #include "routing/core/NoSuchRouteException.h"
+#include "routing/GroundForwardingTable.h"
 #include "topologycontrol/TopologyControlBase.h"
 
 namespace flora {
@@ -24,13 +25,10 @@ using namespace omnetpp;
 using namespace inet;
 using namespace isldirection;
 
-class RoutingBaseGs : public cSimpleModule {
+class RoutingBaseGs : public cSimpleModule, public GroundForwardingTable {
    protected:
     topologycontrol::TopologyControlBase *topologyControl = nullptr;
     GroundStationRoutingBase *gs = nullptr;
-
-    std::vector<std::vector<int>> costMatrix;
-
     int gsId = -1;
 
    public:
@@ -71,6 +69,9 @@ class RoutingBaseGs : public cSimpleModule {
     virtual void handleMessage(cMessage *msg) override {
         error("Unsupported");
     }
+
+   private:
+    void recalculateRoutes();
 };
 
 }  // namespace routing
