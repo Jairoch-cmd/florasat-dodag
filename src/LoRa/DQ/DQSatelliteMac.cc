@@ -155,16 +155,18 @@ void DQSatelliteMac::handleSelfMessage(cMessage *msg) {
             } else if (msg == this->eventListenARSEnd) {
                 // If there are any nodes in the data transmission queue we will listen to the next one, otherwise we can
                 // skip that part of the frame and immediately broadcast the feedback packet
+                this->state = LISTENING_DATA;
+
                 if (this->dtqLen > 0) {
-                    this->state = LISTENING_DATA;
-
                     scheduleAt(simTime(), this->eventListenDataStart);
-                    scheduleAt(simTime() + this->dataTimeSlot, this->eventListenDataEnd);
-                } else {
-                    this->state = BROADCASTING_FBP;
-
-                    scheduleAt(simTime() + par("ifsGuard").doubleValue(), this->eventBroadcastFBP);
                 }
+
+                double transmissionPhaseDuration = std::min((double) this->dtqLen, (double) par("numTransmissions").intValue()) * this->dataTimeSlot;
+
+                scheduleAt(simTime() + transmissionPhaseDuration, this->eventListenDataEnd);
+
+                double feedbackPhaseOffset = transmissionPhaseDuration + par("ifsGuard").doubleValue();
+                scheduleAt(simTime() + feedbackPhaseOffset, this->eventBroadcastFBP);
             } else if (msg == this->eventARSSuccess || msg == this->eventARSCollision) {
                 // Compute current contention slot by converting elapsed time to slot index
                 double relativeElapsedTime = simTime().dbl() - this->listenARSStartTime.dbl();
@@ -189,8 +191,6 @@ void DQSatelliteMac::handleSelfMessage(cMessage *msg) {
                 radio->setRadioMode(inet::physicallayer::IRadio::RADIO_MODE_RECEIVER);
             } else if (msg == this->eventListenDataEnd) {
                 this->state = BROADCASTING_FBP;
-
-                scheduleAt(simTime() + par("ifsGuard").doubleValue(), this->eventBroadcastFBP);
             } else {
                 // This will be a data packet coming from a node during the collision-free data slot
                 if (hasGUI()) getParentModule()->getParentModule()->bubble("RECEIVED DATA FRAME");

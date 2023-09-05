@@ -132,14 +132,17 @@ void DQNodeMac::handleSelfMessage(cMessage *msg) {
         case IDLE: {
             if (msg == this->eventFrameStart) {
                 // In all cases schedule the bound for the listening period for the FBP
-                double transmitARSEndTime = par("numContentionSlots").intValue() * this->arsTimeSlot;
-                double transmitDataEndTime = this->dtqLen > 0 ? this->dataTimeSlot : 0;
-                double listenFBPStartTime = transmitARSEndTime + transmitDataEndTime;
-                scheduleAt(simTime() + listenFBPStartTime, this->eventListenFBP);
+                double contentionPhaseDuration = par("numContentionSlots").intValue() * this->arsTimeSlot;
+                double transmissionPhaseDuration = std::min(this->dtqLen * 1.0, par("numTransmissions").intValue() * 1.0) * this->dataTimeSlot;
+                double feedbackPhaseStartTime = contentionPhaseDuration + transmissionPhaseDuration;
 
-                if (this->dtqPos == 0) {
+                scheduleAt(simTime() + feedbackPhaseStartTime, this->eventListenFBP);
+
+                if (this->dtqPos != -1 && this->dtqPos < par("numTransmissions").intValue()) {
                     this->state = TRANSMITTING_DATA;
-                    scheduleAt(simTime() + transmitARSEndTime, this->eventTransmitData);
+                    
+                    double transmissionSlotOffset = this->dtqPos * this->dataTimeSlot;
+                    scheduleAt(simTime() + contentionPhaseDuration + transmissionSlotOffset, this->eventTransmitData);
                 } else if (!this->txQueue->isEmpty() && (this->crqPos == -1 || this->crqPos == 0) && this->dtqPos == -1) {
                     this->state = RESERVING;
                     scheduleAt(simTime(), this->eventReserveSlot);

@@ -33,11 +33,16 @@ module DQNodeMac extends MacProtocolBase like IMacProtocol
         int arsPacketLenBits = 8;
         int fbpPacketLenBits = 48;
         
+        int numContentionSlots = default(3);
+        
+        // MSDQ Parameters
         string distribution = default("uniform");
         double alpha = default(0.15);
         
-        int numContentionSlots = default(3);
-                
+        int numTransmissions = default(1);
+        
+        int numQueueIndexes = default(1);
+        
         // Setup
         string radioModule = default("^.radio"); // The path to the Radio module  //FIXME remove default value
         string address @mutable = default("auto"); 

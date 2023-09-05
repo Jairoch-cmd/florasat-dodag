@@ -35,6 +35,9 @@ module DQSatelliteMac extends MacProtocolBase like IMacProtocol
         
         int numContentionSlots = default(3);
                 
+        // MSDQ Parameters        
+        int numTransmissions = default(1);
+        
     	// LoRa parameters
         int LoRaSF = default(10);
         double LoRaTP = default(25);
