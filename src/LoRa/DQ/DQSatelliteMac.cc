@@ -110,6 +110,9 @@ void DQSatelliteMac::finish() {
     recordScalar("fbpPacketTime", this->fbpTimeSlot);
 
     recordScalar("totalPacketDelay", this->totalPacketDelay);
+
+    EV << "Sat: DTQ: " << this->dtqLen << " CRQ: " << this->crqLen << endl;
+    EV << "Sat num data: " << this->numDataPacketsReceived << endl;
 }
 
 void DQSatelliteMac::configureNetworkInterface() {
@@ -251,6 +254,10 @@ void DQSatelliteMac::handleSelfMessage(cMessage *msg) {
                     }
                 }
                 this->crqLen += numCollisionSlots;
+
+                EV << "Sat: DTQ: " << this->dtqLen << " CRQ: " << this->crqLen << endl;
+                EV << "Num transmissions " << (int)(std::min((double) this->dtqLen, (double) par("numTransmissions").intValue())) << endl;
+                EV << "Num data packets receieved " << this->numDataPacketsReceived;
 
                 this->state = LISTENING_ARS;
 

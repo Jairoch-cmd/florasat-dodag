@@ -115,6 +115,10 @@ void DQNodeMac::finish() {
     for (int i = 0; i < 5; i++) {
         recordScalar((std::string("contentionSlotNumbers") + std::to_string(i)).c_str(), contentionSlotNumbers[i]);
     }
+
+    recordScalar("numDataPacketsSent", this->dataPacketsSent);
+
+    EV << "Sat: DTQ: " << this->dtqLen << " CRQ: " << this->crqLen << endl;
 }
 
 void DQNodeMac::configureNetworkInterface() {
@@ -211,6 +215,8 @@ void DQNodeMac::handleSelfMessage(cMessage *msg) {
 
                 if (hasGUI()) getParentModule()->getParentModule()->bubble("SENT DATA FRAME");
 
+                this->dataPacketsSent++;
+
                 this->deleteCurrentTxFrame();
 
                 // Since we are sending the data packet we can now take this node out of the transmission queue
@@ -295,6 +301,9 @@ void DQNodeMac::handleSelfMessage(cMessage *msg) {
                     }
                 }
                 this->crqLen += numCollisionSlots;
+
+                EV << "Node: DTQ: " << this->dtqLen << " CRQ: " << this->crqLen << endl;
+                EV << "Num transmissions " << (int)(std::min((double) this->dtqLen, (double) par("numTransmissions").intValue())) << endl;
 
                 this->contentionSlot = -1;
 
