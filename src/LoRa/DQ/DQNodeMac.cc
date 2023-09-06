@@ -57,6 +57,7 @@ DQNodeMac::~DQNodeMac() {
     cancelAndDelete(eventReserveSlot);
     cancelAndDelete(eventTransmitARS);
     cancelAndDelete(eventTransmitData);
+    cancelAndDelete(eventTransmitDataEnd);
     cancelAndDelete(eventListenFBP);
 }
 
@@ -119,6 +120,17 @@ void DQNodeMac::finish() {
     recordScalar("numDataPacketsSent", this->dataPacketsSent);
 
     EV << "Sat: DTQ: " << this->dtqLen << " CRQ: " << this->crqLen << endl;
+
+//    double transmissionSlotOffset = this->dtqPoss.front() * this->dataTimeSlot;
+//    EV << transmissionSlotOffset << endl;
+    for (auto index : this->dtqPoss) {
+        EV << "index: " << index << endl;
+    }
+    EV << this->dataPacketsSent << endl;
+    for (auto index : this->oldDTQ) {
+        EV << "index: " << index << endl;
+    }
+
 }
 
 void DQNodeMac::configureNetworkInterface() {
@@ -142,12 +154,19 @@ void DQNodeMac::handleSelfMessage(cMessage *msg) {
 
                 scheduleAt(simTime() + feedbackPhaseStartTime, this->eventListenFBP);
 
-                if (this->dtqPos != -1 && this->dtqPos < par("numTransmissions").intValue()) {
+                if (!this->dtqPoss.empty() && this->dtqPoss.front() < par("numTransmissions").intValue()) {
                     this->state = TRANSMITTING_DATA;
                     
-                    double transmissionSlotOffset = this->dtqPos * this->dataTimeSlot;
-                    scheduleAt(simTime() + contentionPhaseDuration + transmissionSlotOffset, this->eventTransmitData);
-                } else if (!this->txQueue->isEmpty() && (this->crqPos == -1 || this->crqPos == 0) && this->dtqPos == -1) {
+                    for (auto& index : this->dtqPoss) {
+                        if (index < par("numTransmissions").intValue()) {
+                            double transmissionSlotOffset = index * this->dataTimeSlot;
+
+                            cMessage *event = new cMessage((std::string("Transmit_Data") + std::to_string(index)).c_str());
+                            event->setKind(42);
+                            scheduleAt(simTime() + contentionPhaseDuration + transmissionSlotOffset, event);
+                        }
+                    }
+                } else if ((this->dtqPoss.size() < this->txQueue->getNumPackets()) && (this->crqPos == -1 || this->crqPos == 0) && (this->dtqPoss.size() < par("numQueueIndexes").intValue())) {
                     this->state = RESERVING;
                     scheduleAt(simTime(), this->eventReserveSlot);
                 } else {
@@ -205,7 +224,7 @@ void DQNodeMac::handleSelfMessage(cMessage *msg) {
             break;
         }
         case TRANSMITTING_DATA: {
-            if (msg == this->eventTransmitData) {
+            if (msg->getKind() == 42) {
                 this->radio->setRadioMode(IRadio::RADIO_MODE_TRANSMITTER);
 
                 this->popTxQueue();
@@ -220,7 +239,7 @@ void DQNodeMac::handleSelfMessage(cMessage *msg) {
                 this->deleteCurrentTxFrame();
 
                 // Since we are sending the data packet we can now take this node out of the transmission queue
-                this->dtqPos = -1;
+                this->dtqPoss.erase(this->dtqPoss.begin());
 
                 this->state = LISTENING_FBP;
             }
@@ -228,13 +247,31 @@ void DQNodeMac::handleSelfMessage(cMessage *msg) {
             break;
         }
         case LISTENING_FBP: {
-            if (msg == this->eventListenFBP) {
+            if (msg->getKind() == 42) {
+                this->radio->setRadioMode(IRadio::RADIO_MODE_TRANSMITTER);
+
+                this->popTxQueue();
+
+                auto frameCopy = currentTxFrame->dup();
+                sendDown(frameCopy);
+
+                if (hasGUI()) getParentModule()->getParentModule()->bubble("SENT DATA FRAME");
+
+                this->dataPacketsSent++;
+
+                this->deleteCurrentTxFrame();
+
+                // Since we are sending the data packet we can now take this node out of the transmission queue
+                this->dtqPoss.erase(this->dtqPoss.begin());
+
+                this->state = LISTENING_FBP;
+            } else if (msg == this->eventListenFBP) {
                 this->radio->setRadioMode(IRadio::RADIO_MODE_RECEIVER);
             } else {
                 this->radio->setRadioMode(IRadio::RADIO_MODE_SLEEP);
 
+                int numTransmissions = (int) std::min((double) this->dtqLen, (double) par("numTransmissions").intValue());
                 // Decrement DTQ and CRQ lengths
-                this->dtqLen = std::max(this->dtqLen - (int)(std::min((double) this->dtqLen, (double) par("numTransmissions").intValue())), 0);
                 this->crqLen = std::max(this->crqLen - 1, 0);
 
                 auto pkt = check_and_cast<Packet *>(msg);
@@ -255,8 +292,8 @@ void DQNodeMac::handleSelfMessage(cMessage *msg) {
                             }
                         }
 
-                        // Set queue position after the DTQ length for this frame has been decremented
-                        this->dtqPos = this->dtqLen + numSuccessSlotsBefore;
+                        this->dtqPoss.push_back(this->dtqLen + numSuccessSlotsBefore);
+
 
                         break;
                     }
@@ -278,11 +315,15 @@ void DQNodeMac::handleSelfMessage(cMessage *msg) {
                         break;
                     }
                     }
-                } else if (this->dtqPos != -1) {
-                    this->dtqPos -= (int)(std::min((double) this->dtqLen, (double) par("numTransmissions").intValue()));
                 } else if (this->crqPos != -1) {
                     this->crqPos -= 1;
                 }
+
+                for (auto& it : this->dtqPoss) {
+                    it -= numTransmissions;
+                }
+
+                this->dtqLen = std::max((int)(this->dtqLen - numTransmissions), 0);
 
                 // Compute new DTQ length
                 int numSuccessSlots = 0;
@@ -303,7 +344,7 @@ void DQNodeMac::handleSelfMessage(cMessage *msg) {
                 this->crqLen += numCollisionSlots;
 
                 EV << "Node: DTQ: " << this->dtqLen << " CRQ: " << this->crqLen << endl;
-                EV << "Num transmissions " << (int)(std::min((double) this->dtqLen, (double) par("numTransmissions").intValue())) << endl;
+                EV << "Num transmissions " << numTransmissions << endl;
 
                 this->contentionSlot = -1;
 

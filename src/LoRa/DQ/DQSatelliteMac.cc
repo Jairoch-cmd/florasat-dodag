@@ -233,8 +233,10 @@ void DQSatelliteMac::handleSelfMessage(cMessage *msg) {
                 if (hasGUI())
                     getParentModule()->getParentModule()->bubble("SENT FBP");
 
+                int numTransmissions = (int) std::min((double) this->dtqLen, (double) par("numTransmissions").intValue());
+
                 // Decrement DTQ and CRQ lengths
-                this->dtqLen = std::max(this->dtqLen - (int)(std::min((double) this->dtqLen, (double) par("numTransmissions").intValue())), 0);
+                this->dtqLen = std::max(this->dtqLen - numTransmissions, 0);
                 this->crqLen = std::max(this->crqLen - 1, 0);
 
                 // Compute new DTQ length
@@ -256,7 +258,7 @@ void DQSatelliteMac::handleSelfMessage(cMessage *msg) {
                 this->crqLen += numCollisionSlots;
 
                 EV << "Sat: DTQ: " << this->dtqLen << " CRQ: " << this->crqLen << endl;
-                EV << "Num transmissions " << (int)(std::min((double) this->dtqLen, (double) par("numTransmissions").intValue())) << endl;
+                EV << "Num transmissions " << numTransmissions << endl;
                 EV << "Num data packets receieved " << this->numDataPacketsReceived;
 
                 this->state = LISTENING_ARS;

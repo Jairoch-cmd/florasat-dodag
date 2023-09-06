@@ -1,6 +1,8 @@
 #ifndef __DQNODEMAC_H
 #define __DQNODEMAC_H
 
+#include <vector>
+
 #include "LoRa/MacBase.h"
 #include "inet/physicallayer/wireless/common/contract/packetlevel/IRadio.h"
 #include "inet/linklayer/contract/IMacProtocol.h"
@@ -34,6 +36,7 @@ class DQNodeMac : public MacBase {
         cMessage *eventTransmitARS = new cMessage("Transmit_ARS");
 
         cMessage *eventTransmitData = new cMessage("Transmit_Data");
+        cMessage *eventTransmitDataEnd = new cMessage("Transmit_Data_End");
 
         cMessage *eventListenFBP = new cMessage("Transmit_FBP");
 
@@ -50,7 +53,8 @@ class DQNodeMac : public MacBase {
         int contentionSlot = -1;
 
         int dtqLen = 0;
-        int dtqPos = -1;
+//        int dtqPos = -1;
+        std::vector<int> dtqPoss;
 
         int crqLen = 0;
         int crqPos = -1;
@@ -84,6 +88,7 @@ class DQNodeMac : public MacBase {
         long numARSPacketsSent = 0;
         int contentionSlotNumbers[5] = {0, 0, 0, 0, 0};
         long dataPacketsSent = 0;
+        std::vector<int> oldDTQ;
 };
 
 } // namespace flora
