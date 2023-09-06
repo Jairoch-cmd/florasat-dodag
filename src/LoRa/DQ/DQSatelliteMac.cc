@@ -231,7 +231,7 @@ void DQSatelliteMac::handleSelfMessage(cMessage *msg) {
                     getParentModule()->getParentModule()->bubble("SENT FBP");
 
                 // Decrement DTQ and CRQ lengths
-                this->dtqLen = std::max(this->dtqLen - 1, 0);
+                this->dtqLen = std::max(this->dtqLen - (int)(std::min((double) this->dtqLen, (double) par("numTransmissions").intValue())), 0);
                 this->crqLen = std::max(this->crqLen - 1, 0);
 
                 // Compute new DTQ length

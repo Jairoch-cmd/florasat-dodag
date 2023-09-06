@@ -133,7 +133,7 @@ void DQNodeMac::handleSelfMessage(cMessage *msg) {
             if (msg == this->eventFrameStart) {
                 // In all cases schedule the bound for the listening period for the FBP
                 double contentionPhaseDuration = par("numContentionSlots").intValue() * this->arsTimeSlot;
-                double transmissionPhaseDuration = std::min(this->dtqLen * 1.0, par("numTransmissions").intValue() * 1.0) * this->dataTimeSlot;
+                double transmissionPhaseDuration = std::min((double) this->dtqLen, (double) par("numTransmissions").intValue()) * this->dataTimeSlot;
                 double feedbackPhaseStartTime = contentionPhaseDuration + transmissionPhaseDuration;
 
                 scheduleAt(simTime() + feedbackPhaseStartTime, this->eventListenFBP);
@@ -228,7 +228,7 @@ void DQNodeMac::handleSelfMessage(cMessage *msg) {
                 this->radio->setRadioMode(IRadio::RADIO_MODE_SLEEP);
 
                 // Decrement DTQ and CRQ lengths
-                this->dtqLen = std::max(this->dtqLen - 1, 0);
+                this->dtqLen = std::max(this->dtqLen - (int)(std::min((double) this->dtqLen, (double) par("numTransmissions").intValue())), 0);
                 this->crqLen = std::max(this->crqLen - 1, 0);
 
                 auto pkt = check_and_cast<Packet *>(msg);
@@ -273,7 +273,7 @@ void DQNodeMac::handleSelfMessage(cMessage *msg) {
                     }
                     }
                 } else if (this->dtqPos != -1) {
-                    this->dtqPos -= 1;
+                    this->dtqPos -= (int)(std::min((double) this->dtqLen, (double) par("numTransmissions").intValue()));
                 } else if (this->crqPos != -1) {
                     this->crqPos -= 1;
                 }
