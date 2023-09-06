@@ -118,19 +118,6 @@ void DQNodeMac::finish() {
     }
 
     recordScalar("numDataPacketsSent", this->dataPacketsSent);
-
-    EV << "Sat: DTQ: " << this->dtqLen << " CRQ: " << this->crqLen << endl;
-
-//    double transmissionSlotOffset = this->dtqPoss.front() * this->dataTimeSlot;
-//    EV << transmissionSlotOffset << endl;
-    for (auto index : this->dtqPoss) {
-        EV << "index: " << index << endl;
-    }
-    EV << this->dataPacketsSent << endl;
-    for (auto index : this->oldDTQ) {
-        EV << "index: " << index << endl;
-    }
-
 }
 
 void DQNodeMac::configureNetworkInterface() {
@@ -154,10 +141,10 @@ void DQNodeMac::handleSelfMessage(cMessage *msg) {
 
                 scheduleAt(simTime() + feedbackPhaseStartTime, this->eventListenFBP);
 
-                if (!this->dtqPoss.empty() && this->dtqPoss.front() < par("numTransmissions").intValue()) {
+                if (!this->dtqPos.empty() && this->dtqPos.front() < par("numTransmissions").intValue()) {
                     this->state = TRANSMITTING_DATA;
                     
-                    for (auto& index : this->dtqPoss) {
+                    for (auto& index : this->dtqPos) {
                         if (index < par("numTransmissions").intValue()) {
                             double transmissionSlotOffset = index * this->dataTimeSlot;
 
@@ -166,7 +153,7 @@ void DQNodeMac::handleSelfMessage(cMessage *msg) {
                             scheduleAt(simTime() + contentionPhaseDuration + transmissionSlotOffset, event);
                         }
                     }
-                } else if ((this->dtqPoss.size() < this->txQueue->getNumPackets()) && (this->crqPos == -1 || this->crqPos == 0) && (this->dtqPoss.size() < par("numQueueIndexes").intValue())) {
+                } else if ((this->dtqPos.size() < this->txQueue->getNumPackets()) && (this->crqPos == -1 || this->crqPos == 0) && (this->dtqPos.size() < par("numQueueIndexes").intValue())) {
                     this->state = RESERVING;
                     scheduleAt(simTime(), this->eventReserveSlot);
                 } else {
@@ -225,6 +212,7 @@ void DQNodeMac::handleSelfMessage(cMessage *msg) {
         }
         case TRANSMITTING_DATA: {
             if (msg->getKind() == 42) {
+                delete msg;
                 this->radio->setRadioMode(IRadio::RADIO_MODE_TRANSMITTER);
 
                 this->popTxQueue();
@@ -239,7 +227,7 @@ void DQNodeMac::handleSelfMessage(cMessage *msg) {
                 this->deleteCurrentTxFrame();
 
                 // Since we are sending the data packet we can now take this node out of the transmission queue
-                this->dtqPoss.erase(this->dtqPoss.begin());
+                this->dtqPos.erase(this->dtqPos.begin());
 
                 this->state = LISTENING_FBP;
             }
@@ -248,6 +236,7 @@ void DQNodeMac::handleSelfMessage(cMessage *msg) {
         }
         case LISTENING_FBP: {
             if (msg->getKind() == 42) {
+                delete msg;
                 this->radio->setRadioMode(IRadio::RADIO_MODE_TRANSMITTER);
 
                 this->popTxQueue();
@@ -262,7 +251,7 @@ void DQNodeMac::handleSelfMessage(cMessage *msg) {
                 this->deleteCurrentTxFrame();
 
                 // Since we are sending the data packet we can now take this node out of the transmission queue
-                this->dtqPoss.erase(this->dtqPoss.begin());
+                this->dtqPos.erase(this->dtqPos.begin());
 
                 this->state = LISTENING_FBP;
             } else if (msg == this->eventListenFBP) {
@@ -292,7 +281,7 @@ void DQNodeMac::handleSelfMessage(cMessage *msg) {
                             }
                         }
 
-                        this->dtqPoss.push_back(this->dtqLen + numSuccessSlotsBefore);
+                        this->dtqPos.push_back(this->dtqLen + numSuccessSlotsBefore);
 
 
                         break;
@@ -319,7 +308,7 @@ void DQNodeMac::handleSelfMessage(cMessage *msg) {
                     this->crqPos -= 1;
                 }
 
-                for (auto& it : this->dtqPoss) {
+                for (auto& it : this->dtqPos) {
                     it -= numTransmissions;
                 }
 
@@ -342,9 +331,6 @@ void DQNodeMac::handleSelfMessage(cMessage *msg) {
                     }
                 }
                 this->crqLen += numCollisionSlots;
-
-                EV << "Node: DTQ: " << this->dtqLen << " CRQ: " << this->crqLen << endl;
-                EV << "Num transmissions " << numTransmissions << endl;
 
                 this->contentionSlot = -1;
 

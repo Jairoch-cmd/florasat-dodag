@@ -54,7 +54,7 @@ class DQNodeMac : public MacBase {
 
         int dtqLen = 0;
 //        int dtqPos = -1;
-        std::vector<int> dtqPoss;
+        std::vector<int> dtqPos;
 
         int crqLen = 0;
         int crqPos = -1;
@@ -88,7 +88,6 @@ class DQNodeMac : public MacBase {
         long numARSPacketsSent = 0;
         int contentionSlotNumbers[5] = {0, 0, 0, 0, 0};
         long dataPacketsSent = 0;
-        std::vector<int> oldDTQ;
 };
 
 } // namespace flora

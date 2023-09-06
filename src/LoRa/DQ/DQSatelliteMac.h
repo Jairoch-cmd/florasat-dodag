@@ -97,6 +97,8 @@ class DQSatelliteMac: public MacBase {
         long numDataPacketsReceived = 0;
         double totalPacketDelay = 0.0;
         std::unordered_map<std::string, long> numDataPacketsReceivedByNodeId;
+        std::vector<int> dtqLengths;
+        std::vector<int> crqLengths;
 };
 
 }

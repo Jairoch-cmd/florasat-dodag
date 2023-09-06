@@ -111,8 +111,17 @@ void DQSatelliteMac::finish() {
 
     recordScalar("totalPacketDelay", this->totalPacketDelay);
 
-    EV << "Sat: DTQ: " << this->dtqLen << " CRQ: " << this->crqLen << endl;
-    EV << "Sat num data: " << this->numDataPacketsReceived << endl;
+    for (int i = 0; i < this->dtqLengths.size(); i++) {
+        std::string label = std::string("dtqLength[") + std::to_string(i) + std::string("]");
+        recordScalar(label.c_str(), this->dtqLengths[i]);
+    }
+
+    for (int i = 0; i < this->crqLengths.size(); i++) {
+        std::string label = std::string("crqLength[") + std::to_string(i) + std::string("]");
+        recordScalar(label.c_str(), this->crqLengths[i]);
+    }
+
+    EV << numDataPacketsReceived << endl;
 }
 
 void DQSatelliteMac::configureNetworkInterface() {
@@ -133,6 +142,9 @@ void DQSatelliteMac::handleSelfMessage(cMessage *msg) {
         case LISTENING_ARS: {
             if (msg == this->eventListenARSStart) {
                 radio->setRadioMode(inet::physicallayer::IRadio::RADIO_MODE_RECEIVER);
+
+                this->dtqLengths.push_back(this->dtqLen);
+                this->crqLengths.push_back(this->crqLen);
 
                 // Record the current start time for this round of ARS messages, this will be used
                 // to compute the elapsed time so we can figure out which contention slot a message
@@ -256,10 +268,6 @@ void DQSatelliteMac::handleSelfMessage(cMessage *msg) {
                     }
                 }
                 this->crqLen += numCollisionSlots;
-
-                EV << "Sat: DTQ: " << this->dtqLen << " CRQ: " << this->crqLen << endl;
-                EV << "Num transmissions " << numTransmissions << endl;
-                EV << "Num data packets receieved " << this->numDataPacketsReceived;
 
                 this->state = LISTENING_ARS;
 
