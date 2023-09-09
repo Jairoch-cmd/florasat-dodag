@@ -120,8 +120,6 @@ void DQSatelliteMac::finish() {
         std::string label = std::string("crqLength[") + std::to_string(i) + std::string("]");
         recordScalar(label.c_str(), this->crqLengths[i]);
     }
-
-    EV << numDataPacketsReceived << endl;
 }
 
 void DQSatelliteMac::configureNetworkInterface() {
