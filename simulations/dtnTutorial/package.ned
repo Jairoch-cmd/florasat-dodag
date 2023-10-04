@@ -3,7 +3,7 @@ package flora.simulations.dtnTutorial;
 import flora.LoRaPhy.LoRaMedium;
 import flora.LoRa.LoRaNode;
 import flora.ground.DtnGroundStationRouting;
-import flora.satellite.SatelliteRouting;
+import flora.satellite.DtnSatelliteRouting;
 import flora.constellation.ConstellationCreator;
 import flora.topologycontrol.DtnTopologyControl;
 import flora.routing.random.RandomRouting;
@@ -24,7 +24,7 @@ network DtnSim
 
     submodules:
         groundStation[nrOfGS]: DtnGroundStationRouting;
-        loRaGW[nrOfGW]: SatelliteRouting;
+        loRaGW[nrOfGW]: DtnSatelliteRouting;
         
         contactPlan: ContactPlan {
         	@display("p=-128,373.375");

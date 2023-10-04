@@ -37,31 +37,31 @@ public:
 	virtual int getBundlesCountInSdr();
 	virtual int getBundlesCountInContact(int cid);
 	virtual int getBundlesCountInLimbo();
-	virtual list<DtnRoutingHeader*> * getBundlesInLimbo();
+	virtual list<BundlePkt*> * getBundlesInLimbo();
 	virtual int getBytesStoredInSdr();
 	virtual int getBytesStoredToNeighbor(int eid);
 	virtual vector<int> getBundleSizesStoredToNeighbor(int eid);
 	virtual vector<int> getBundleSizesStoredToNeighborWithHigherPriority(int eid, bool critical);
 	virtual SdrStatus getSdrStatus();
-	virtual DtnRoutingHeader *getEnqueuedBundle(long bundleId);
+	virtual BundlePkt *getEnqueuedBundle(long bundleId);
 	bool isSdrFreeSpace(int sizeNewPacket);
 
 	// Enqueue and dequeue from perContactBundleQueue_
-	virtual bool enqueueBundleToContact(DtnRoutingHeader *bundle, int contactId);
+	virtual bool enqueueBundleToContact(BundlePkt *bundle, int contactId);
 	virtual bool isBundleForContact(int contactId);
-	virtual DtnRoutingHeader *getNextBundleForContact(int contactId);
+	virtual BundlePkt *getNextBundleForContact(int contactId);
 	virtual void popNextBundleForContact(int contactId);
 
 	// Enqueue and dequeue from genericBundleQueue_
-	virtual bool enqueueBundle(DtnRoutingHeader *bundle);
+	virtual bool enqueueBundle(BundlePkt *bundle);
 	virtual void removeBundle(long bundleId);
-	virtual list<DtnRoutingHeader*> getCarryingBundles();
+	virtual list<BundlePkt*> getCarryingBundles();
 
 	// Enqueue and dequeue from transmittedBundlesInCustody_
-	virtual bool enqueueTransmittedBundleInCustody(DtnRoutingHeader *bundle);
+	virtual bool enqueueTransmittedBundleInCustody(BundlePkt *bundle);
 	virtual void removeTransmittedBundleInCustody(long bundleId);
-	virtual DtnRoutingHeader *getTransmittedBundleInCustody(long bundleId);
-	virtual list<DtnRoutingHeader*> getTransmittedBundlesInCustody();
+	virtual BundlePkt *getTransmittedBundleInCustody(long bundleId);
+	virtual list<BundlePkt*> getTransmittedBundlesInCustody();
 
 private:
 
@@ -76,14 +76,14 @@ private:
 	// Indexed queues where index can be used by routing algorithms
 	// to enqueue bundles to specific contacts or nodes. When there
 	// is no need for an indexed queue, a generic one can be used instead
-	map<int, list<DtnRoutingHeader*> > perContactBundleQueue_;
-	map<int, list<DtnRoutingHeader*> > perNodeBundleQueue_;
-	list<DtnRoutingHeader*> genericBundleQueue_;
+	map<int, list<BundlePkt*> > perContactBundleQueue_;
+	map<int, list<BundlePkt*> > perNodeBundleQueue_;
+	list<BundlePkt*> genericBundleQueue_;
 
 	// A separate area of memory to store transmitted bundles for which
 	// the current node is custodian. Bundles are removed as custody reports
 	// arrives with either custody acceptance or rejection of a remote node
-	list<DtnRoutingHeader*> transmittedBundlesInCustody_;
+	list<BundlePkt*> transmittedBundlesInCustody_;
 
 };
 

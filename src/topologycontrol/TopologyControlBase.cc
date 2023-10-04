@@ -156,10 +156,9 @@ void TopologyControlBase::connectSatellites(SatelliteRoutingBase *first, Satelli
     ASSERT(secondOut != nullptr);
     ASSERT(secondIn != nullptr);
 
-#ifndef NDEBUG
     EV << "<><><><><><><><><><><><>" << endl;
     EV << "Connect " << first->getId() << " and " << second->getId() << " on " << to_string(direction) << endl;
-#endif
+
 
     double distance = first->getDistance(*second);
     double delay = islDelay * distance;

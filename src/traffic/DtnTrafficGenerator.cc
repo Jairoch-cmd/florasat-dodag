@@ -33,7 +33,7 @@ Define_Module(DtnTrafficGenerator);
 void DtnTrafficGenerator::initialize(int stage) {
     enable = par("enable");
     if (stage == INITSTAGE_LOCAL && enable) {
-        this->eid_ = this->getParentModule()->getIndex();
+        this->eid_ = this->getParentModule()->getIndex() + 1;
         parseBundlesNumber();
         parseDestinationsEid();
         parseSizes();

@@ -27,11 +27,11 @@ void CustodyModel::setCustodyReportByteSize(int custodyReportByteSize)
 }
 
 // Bundle with custody flag arrived to this node or in-transit
-DtnRoutingHeader * CustodyModel::bundleWithCustodyRequestedArrived(DtnRoutingHeader * bundleInCustody)
+BundlePkt * CustodyModel::bundleWithCustodyRequestedArrived(BundlePkt * bundleInCustody)
 {
-    DtnRoutingHeader * custodyReport;
+    BundlePkt * custodyReport;
 
-	if (sdr_->isSdrFreeSpace(B(bundleInCustody->getChunkLength()).get()) || this->eid_ == bundleInCustody->getDestinationEid())
+	if (sdr_->isSdrFreeSpace(bundleInCustody->getByteLength()) || this->eid_ == bundleInCustody->getDestinationEid())
 	{
 		// Accept custody, send custody report to previous custodian
 		cout << simTime() << " Node " << eid_ << " ** Custody accept for bundleId " << bundleInCustody->getBundleId() << " - ";
@@ -50,7 +50,7 @@ DtnRoutingHeader * CustodyModel::bundleWithCustodyRequestedArrived(DtnRoutingHea
 
 // Custody Report arrived to this node. Function return the bundle held in custody
 // in case the custody was rejected. This bundle should be forwarded again later.
-DtnRoutingHeader * CustodyModel::custodyReportArrived(DtnRoutingHeader * custodyReport)
+BundlePkt * CustodyModel::custodyReportArrived(BundlePkt * custodyReport)
 {
 	if (custodyReport->getSourceEid() == eid_)
 	{
@@ -59,7 +59,7 @@ DtnRoutingHeader * CustodyModel::custodyReportArrived(DtnRoutingHeader * custody
 		return NULL;
 	}
 
-	DtnRoutingHeader * reSendBundle = NULL;
+	BundlePkt * reSendBundle = NULL;
 
 	if (custodyReport->getCustodyAccepted())
 	{
@@ -84,10 +84,10 @@ DtnRoutingHeader * CustodyModel::custodyReportArrived(DtnRoutingHeader * custody
 
 // The custody timer expired, we have to check if this bundle still exits in the custody
 // memory and if that is the case, return a pointer to a copy for retransmission.
-DtnRoutingHeader * CustodyModel::custodyTimerExpired(CustodyTimeout * custodyTimeout){
+BundlePkt * CustodyModel::custodyTimerExpired(CustodyTimeout * custodyTimeout){
 
 	// Get bundle from custody Sdr if any
-    DtnRoutingHeader * reSendBundle = sdr_->getTransmittedBundleInCustody(custodyTimeout->getBundleId());
+    BundlePkt * reSendBundle = sdr_->getTransmittedBundleInCustody(custodyTimeout->getBundleId());
 
 	// If still in memory, remove it from Sdr and transmit a copy of it
 	if (reSendBundle != NULL)
@@ -106,9 +106,9 @@ DtnRoutingHeader * CustodyModel::custodyTimerExpired(CustodyTimeout * custodyTim
 // Private Methods
 /////////////////////////////
 
-DtnRoutingHeader * CustodyModel::getNewCustodyReport(bool accept, DtnRoutingHeader *bundleInCustody)
+BundlePkt * CustodyModel::getNewCustodyReport(bool accept, BundlePkt *bundleInCustody)
 {
-   /* DtnRoutingHeader* custodyReport = new BundlePkt("custodyReport", BUNDLE_CUSTODY_REPORT);
+   /* BundlePkt* custodyReport = new BundlePkt("custodyReport", BUNDLE_CUSTODY_REPORT);
 	custodyReport->setSchedulingPriority(BUNDLE_CUSTODY_REPORT);
 
 	// Bundle properties
@@ -153,10 +153,10 @@ DtnRoutingHeader * CustodyModel::getNewCustodyReport(bool accept, DtnRoutingHead
 
 void CustodyModel::printBundlesInCustody(){
 
-	list<DtnRoutingHeader *> transmittedBundlesInCustody_ = sdr_->getTransmittedBundlesInCustody();
+	list<BundlePkt *> transmittedBundlesInCustody_ = sdr_->getTransmittedBundlesInCustody();
 
 	cout <<  "Node " << eid_ << " Bundles in custody: ";
-	for (list<DtnRoutingHeader *>::iterator it = transmittedBundlesInCustody_.begin(); it != transmittedBundlesInCustody_.end(); it++)
+	for (list<BundlePkt *>::iterator it = transmittedBundlesInCustody_.begin(); it != transmittedBundlesInCustody_.end(); it++)
 		cout << (*it)->getBundleId() << ",";
 	cout << endl;
 }

@@ -11,6 +11,9 @@
 #include "core/Timer.h"
 #include "routing/dtn/contactplan/ContactPlan.h"
 #include "topologycontrol/TopologyControlBase.h"
+#include <iostream>
+#include <map>
+#include <utility>
 
 using namespace omnetpp;
 using namespace flora::satellite;
@@ -34,10 +37,11 @@ class DtnTopologyControl : public TopologyControlBase {
     void linkGroundStationToSatDtn(int gsId, int satId);
     void unlinkGroundStationToSatDtn(int gsId, int satId);
     void updateLinkGroundStationToSatDtn(int gsId, int satId);
-    bool isDtnContactStarting(int gsId, int satId, Contact contact);
+    bool isDtnContactStarting(Contact contact);
     bool isDtnContactTakingPlace(int gsId, int satId, Contact contact);
     bool isDtnContactEnding(int gsId, int satId, Contact contact);
     int getShiftedSatelliteId(int satId);
+    std::map<std::pair<int, int>, bool> satConnections;
 };
 
 }  // namespace topologycontrol

@@ -53,9 +53,9 @@ void ContactPlanTopologyControl::updateGroundstationLinks() {
                 EV << "Ending Contact: " << endl;
                 double startTime = contactStarts.at(std::pair<int, int>(gsId, getShiftedSatelliteId(satId)));
                 double endTime = simTime().dbl();
-                contactPlan->addContact(startTime, endTime, gsId, getShiftedSatelliteId(satId), 1000, 1);
-                contactPlan->addContact(startTime, endTime, getShiftedSatelliteId(satId), gsId, 1000, 1);
-                contactPlan->addRange(startTime, endTime, gsId, getShiftedSatelliteId(satId), 1000, 1);
+                contactPlan->addContact(startTime, endTime, gsId + 1, getShiftedSatelliteId(satId) + 1, 1000, 1);
+                contactPlan->addContact(startTime, endTime, getShiftedSatelliteId(satId) + 1, gsId + 1, 1000, 1);
+                contactPlan->addRange(startTime, endTime, gsId + 1, getShiftedSatelliteId(satId) + 1, 0, 1);
                 contactStarts.erase(std::pair<int, int>(gsId, getShiftedSatelliteId(satId)));
             }
         }
@@ -80,9 +80,9 @@ void ContactPlanTopologyControl::updateInterSatelliteLinks() {
                 EV << "Ending Contact: " << endl;
                 double startTime = contactStarts.at(std::pair<int, int>(shiftedSat1, shiftedSat2));
                 double endTime = simTime().dbl();
-                contactPlan->addContact(startTime, endTime, shiftedSat1, shiftedSat2, 1000, 1);
-                contactPlan->addContact(startTime, endTime, shiftedSat2, shiftedSat1, 1000, 1);
-                contactPlan->addRange(startTime, endTime, shiftedSat1, shiftedSat2, 1000, 1);
+                contactPlan->addContact(startTime, endTime, shiftedSat1 + 1, shiftedSat2 + 1, 1000, 1);
+                contactPlan->addContact(startTime, endTime, shiftedSat2 + 1,shiftedSat1 + 1, 1000, 1);
+                contactPlan->addRange(startTime, endTime, shiftedSat1 + 1, shiftedSat2 + 1, 0, 1);
                 contactStarts.erase(std::pair<int, int>(shiftedSat1, shiftedSat2));
             }
         }
@@ -94,13 +94,13 @@ void ContactPlanTopologyControl::updateInterSatelliteLinks() {
 
 bool ContactPlanTopologyControl::isGroundStationContactValid(GroundStationRoutingBase *gs, SatelliteRoutingBase *sat){
     double distance = sat->getDistance(*gs);
-    EV << "Distance: " << distance << " (KM)" << endl;
+    EV << "Distance: " << distance << " (KM)" << " GS: " << gs->getId() + 1 << " Sat: " << getShiftedSatelliteId(sat->getId()) + 1 << endl;
     return distance < maxRangeGs;
 }
 
 bool ContactPlanTopologyControl::isIslContactValid(SatelliteRoutingBase *sat1, SatelliteRoutingBase *sat2){
     double distance = sat1->getDistance(*sat2);
-    EV << "Distance: " << distance << " (KM)" << endl;
+    EV << "Distance: " << distance << " (KM)" << " Sat 1: " << getShiftedSatelliteId(sat1->getId()) + 1 << " Sat 2: " << getShiftedSatelliteId(sat2->getId()) + 1 << endl;
     return distance < maxRangeIsl;
 }
 

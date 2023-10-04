@@ -16,182 +16,92 @@ void DtnPacketGenerator::initialize(int stage) {
 
         // Previous Code
         groundStationId = getParentModule()->getIndex();
+        this->eid_ = getParentModule()->getIndex() + 1;
         numGroundStations = getSystemModule()->getSubmoduleVectorSize("groundStation");
         numSatellites = getSystemModule()->getSubmoduleVectorSize("loRaGW");
         topologycontrol = check_and_cast<topologycontrol::TopologyControlBase *>(getSystemModule()->getSubmodule("topologyControl"));
         routingTable = check_and_cast<networklayer::ConstellationRoutingTable *>(getSystemModule()->getSubmodule("constellationRoutingTable"));
         contactPlan = check_and_cast<ContactPlan *>(getSystemModule()->getSubmodule("contactPlan"));
 
-        // TODO: Check what global contact is
-        routingModule = new routing::RoutingCgrModelRev17(groundStationId + 1, numGroundStations + numSatellites, &sdr_, contactPlan, contactPlan, "none", true);
-
-        numSent = 0;
-        numReceived = 0;
-        sentBytes = B(0);
-        receivedBytes = B(0);
-        WATCH(numSent);
-        WATCH(numReceived);
-        WATCH(sentBytes);
-        WATCH(receivedBytes);
+        // Register signals
+        appBundleSent = registerSignal("appBundleSent");
+        appBundleReceived = registerSignal("appBundleReceived");
+        appBundleReceivedHops = registerSignal("appBundleReceivedHops");
+        appBundleReceivedDelay = registerSignal("appBundleReceivedDelay");
     }
 }
 
 void DtnPacketGenerator::finish() {
-    // This function is called by OMNeT++ at the end of the simulation.
-    EV << "Sent:     " << numSent << endl;
-    EV << "Received: " << numReceived << endl;
-    EV << "Hop count, min:    " << hopCountStats.getMin() << endl;
-    EV << "Hop count, max:    " << hopCountStats.getMax() << endl;
-    EV << "Hop count, mean:   " << hopCountStats.getMean() << endl;
-    EV << "Hop count, stddev: " << hopCountStats.getStddev() << endl;
 
-    recordScalar("#sent", numSent);
-    recordScalar("#received", numReceived);
-
-    hopCountStats.recordAs("hop count");
 }
 
 void DtnPacketGenerator::handleMessage(cMessage *msg) {
-    auto pkt = check_and_cast<inet::Packet *>(msg);
+    if (msg->arrivedOn("transportIn") && msg->getKind() == TRANSPORT_HEADER) {
+        auto pkt = check_and_cast<inet::Packet *>(msg);
+        auto trafficGenMsg = pkt->peekAtFront<DtnTransportHeader>();
+        EV << "Bundles Number: " << trafficGenMsg->getBundlesNumber()
+           << " Bundles Destination Id: " << trafficGenMsg->getDestinationEid()
+           << " Bundle Size: " << trafficGenMsg->getSize()
+           << " Bundle Interval: " << trafficGenMsg->getInterval()
+           << " Bundle TTL: " << trafficGenMsg->getTtl()
+           << " GroundStation Id: " << this->eid_<< endl;
+        BundlePkt* bundle = new BundlePkt("bundle", BUNDLE);
+        bundle->setSchedulingPriority(BUNDLE);
 
-    ///////////////////////////////////////////
-    // New Bundle
-    ///////////////////////////////////////////
-    if (msg->getKind() == BUNDLE || msg->getKind() == BUNDLE_CUSTODY_REPORT) {
-        DtnRoutingHeader *frame = const_cast<DtnRoutingHeader *>(pkt->peekAtFront<DtnRoutingHeader>().get());
-        EV << "Bundle Id: " << frame->getBundleId()
-           << " Source Id: " << frame->getSourceEid() << endl;
-        dispatchBundle(frame);
+        // Bundle properties
+        char bundleName[200];
+        sprintf(bundleName, "Src:%d,Dst:%d(id:%d)", (int)this->eid_, (int)trafficGenMsg->getDestinationEid(), (int) bundle->getId());
+        bundle->setBundleId(bundle->getId());
+        bundle->setName(bundleName);
+        bundle->setBitLength(trafficGenMsg->getSize() * 8);
+        bundle->setByteLength(trafficGenMsg->getSize());
+
+        // Bundle fields (set by source node)
+        bundle->setSourceEid(this->eid_);
+        bundle->setDestinationEid(trafficGenMsg->getDestinationEid());
+        bundle->setReturnToSender(par("returnToSender"));
+        bundle->setCritical(par("critical"));
+        bundle->setCustodyTransferRequested(par("custodyTransfer"));
+        bundle->setTtl(trafficGenMsg->getTtl());
+        bundle->setCreationTimestamp(simTime());
+        bundle->setQos(2);
+        bundle->setBundleIsCustodyReport(false);
+
+        // Bundle meta-data (set by intermediate nodes)
+        bundle->setHopCount(0);
+        bundle->setNextHopEid(0);
+        bundle->setSenderEid(0);
+        bundle->setCustodianEid(this->eid_);
+        bundle->getVisitedNodesForUpdate().clear();
+        routing::CgrRoute emptyRoute;
+        emptyRoute.nextHop = EMPTY_ROUTE;
+        bundle->setCgrRoute(emptyRoute);
+
+        send(bundle, "dtnTransportInOut$o");
+        emit(appBundleSent, true);
     }
-    ///////////////////////////////////////////
-    // Forwarding Stage
-    ///////////////////////////////////////////
-    else if (msg->getKind() == FORWARDING_MSG_START )
+    else if (msg->getKind() == BUNDLE)
     {
-        EV << "Forwarding Message Start" << endl;
-    } else if (msg->arrivedOn("satelliteLink$i")) {
-        decapsulate(pkt);
-        send(pkt, "transportOut");
-    } else if (msg->arrivedOn("transportIn")) {
+        BundlePkt* bundle = check_and_cast<BundlePkt *>(msg);
+        char bundleName[10];
+        sprintf(bundleName, "Src:%d,Dst:%d(id:%d)", bundle->getSourceEid() , bundle->getDestinationEid(), (int) bundle->getId());
+        EV << "Bundle Received in DtnPacketGenerator " << bundleName << endl;
 
-        if (msg->getKind() == TRANSPORT_HEADER) {
-            auto frame = pkt->peekAtFront<DtnTransportHeader>();
-
-            EV << "Bundles Number: " << frame->getBundlesNumber()
-               << " Bundles Destination Id: " << frame->getDestinationEid()
-               << " Bundle Size: " << frame->getSize()
-               << " Bundle Interval: " << frame->getInterval()
-               << " Bundle TTL: " << frame->getTtl()
-               << " GroundStation Id: " << groundStationId << endl;
-
-            const auto routingHeader = makeShared<DtnRoutingHeader>();
-            routingHeader->setBundleId(routingHeader->getBundleId());
-            routingHeader->setChunkLength(frame->getChunkLength());
-
-            // Bundle Fields (Set by source Node)
-            routingHeader->setSourceEid(groundStationId + 1);
-            routingHeader->setDestinationEid(frame->getDestinationEid());
-            routingHeader->setReturnToSender(par("returnToSender"));
-            routingHeader->setCritical(par("critical"));
-            routingHeader->setCustodyTransferRequested(par("custodyTransfer"));
-            routingHeader->setTtl(frame->getTtl());
-            routingHeader->setCreationTimestamp(simTime());
-            routingHeader->setQos(2);
-            routingHeader->setBundleIsCustodyReport(false);
-
-            // Bundle meta-data (set by intermediate nodes)
-            routingHeader->setHopCount(0);
-            routingHeader->setNextHopEid(0);
-            routingHeader->setSenderEid(groundStationId + 1); //TODO: check this logic
-            routingHeader->setCustodianEid(groundStationId + 1);
-            routingHeader->getVisitedNodesForUpdate().clear();
-            routing::CgrRoute emptyRoute;
-            emptyRoute.nextHop = EMPTY_ROUTE;
-            routingHeader->setCgrRoute(emptyRoute);
-            pkt->insertAtFront(routingHeader);
-            pkt->setKind(BUNDLE);
-            scheduleAt(simTime(), pkt);
-        }
-    }
-}
-
-void DtnPacketGenerator::dispatchBundle(DtnRoutingHeader *bundle) {
-    EV << "Starting dispatchBundle: " << endl;
-    if (groundStationId + 1 == bundle->getDestinationEid()) {
-        EV << "dispatchBundle: Bundle arrived to destination" << endl;
-        // TODO: Arrived to destination
-    } else {
-        EV << "dispatchBundle: Bundle in transit" << endl;
-        // TODO: Bundle in transit
-        if (bundle->getCustodyTransferRequested()) {
-            dispatchBundle(custodyModel_.bundleWithCustodyRequestedArrived(bundle));
-        }
-        routingModule->msgToOtherArrive(bundle, simTime().dbl());
-       /* emit(routeCgrDijkstraCalls, routingModule->getDijkstraCalls());
-        emit(routeCgrDijkstraLoops, routingModule>getDijkstraLoops());
-        emit(routeCgrRouteTableEntriesCreated, routingModule->getRouteTableEntriesCreated());
-        emit(routeCgrRouteTableEntriesExplored, routingModule->getRouteTableEntriesExplored());*/
-    }
-    /*emit(sdrBundleStored, sdr_.getBundlesCountInSdr());
-    emit(sdrBytesStored, sdr_.getBytesStoredInSdr());*/
-
-    // Wake-up sleeping forwarding threads
-    refreshForwarding();
-}
-
-void DtnPacketGenerator::refreshForwarding(){
-    // Check all on-going forwardingMsgs threads
-    // (contacts) and wake up those not scheduled.
-    std::map<int, ForwardingMsgStart*>::iterator it;
-    for (it = forwardingMsgs_.begin(); it != forwardingMsgs_.end(); ++it)
-    {
-        ForwardingMsgStart *forwardingMsg = it->second;
-        int cid = forwardingMsg->getContactId();
-        if (!sdr_.isBundleForContact(cid))
-            //notify routing protocol that it has messages to send and contacts for routing
-            routingModule->refreshForwarding(contactPlan->getContactById(cid));
-        if (!forwardingMsg->isScheduled())
+        int destinationEid = bundle->getDestinationEid();
+        if (this->eid_ == destinationEid)
         {
-            scheduleAt(simTime(), forwardingMsg);
+            emit(appBundleReceived, true);
+            emit(appBundleReceivedHops, bundle->getHopCount());
+            emit(appBundleReceivedDelay, simTime() - bundle->getCreationTimestamp());
+            delete msg;
+        }
+        else
+        {
+            throw cException("Error: message received in wrong destination");
         }
     }
 }
 
-void DtnPacketGenerator::encapsulate(Packet *packet, int dstGs, int firstSat, int lastSat) {
-    auto header = makeShared<RoutingHeader>();
-    header->setChunkLength(B(8));
-    header->setSequenceNumber(sentPackets);
-    header->setLength(packet->getTotalLength());
-    header->setSourceGroundstation(groundStationId);
-    header->setDestinationGroundstation(dstGs);
-    header->setFirstSatellite(firstSat);
-    header->setLastSatellite(lastSat);
-    header->setOriginTime(simTime());
-    packet->insertAtFront(header);
-
-    numSent++;
-    sentBytes += (header->getChunkLength() + header->getLength());
-    emit(packetSentSignal, packet);
-}
-
-void DtnPacketGenerator::decapsulate(Packet *packet) {
-    auto header = packet->popAtFront<RoutingHeader>();
-    if (header->getDestinationGroundstation() != groundStationId) {
-        error("Packet was routed to wrong destination.");
-    }
-
-    hopCountVector.record(header->getNumHop());
-    hopCountStats.collect(header->getNumHop());
-
-    auto lengthField = header->getLength();
-    auto rcvdBytes = header->getChunkLength() + lengthField;
-
-    VALIDATE(packet->getDataLength() == lengthField);  // if the packet is correct
-
-    numReceived++;
-    receivedBytes += rcvdBytes;
-    emit(packetReceivedSignal, packet);
-}
 
 std::vector<int> DtnPacketGenerator::getBundlesNumberVec()
 {

@@ -15,13 +15,13 @@ RoutingDeterministic::~RoutingDeterministic()
 {
 }
 
-void RoutingDeterministic::msgToOtherArrive(DtnRoutingHeader *bundle, double simTime)
+void RoutingDeterministic::msgToOtherArrive(BundlePkt *bundle, double simTime)
 {
 	// Route and enqueue bundle
 	routeAndQueueBundle(bundle, simTime);
 }
 
-bool RoutingDeterministic::msgToMeArrive(DtnRoutingHeader *bundle)
+bool RoutingDeterministic::msgToMeArrive(BundlePkt *bundle)
 {
 	return true;
 }
@@ -50,7 +50,7 @@ void RoutingDeterministic::contactEnd(Contact *c)
 {
 	while (sdr_->isBundleForContact(c->getId()))
 	{
-	    DtnRoutingHeader* bundle = sdr_->getNextBundleForContact(c->getId());
+	    BundlePkt* bundle = sdr_->getNextBundleForContact(c->getId());
 		sdr_->popNextBundleForContact(c->getId());
 
 		//emit(dtnBundleReRouted, true);

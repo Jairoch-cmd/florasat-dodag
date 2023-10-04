@@ -41,17 +41,7 @@ class DtnPacketGenerator : public cSimpleModule {
         virtual std::vector<int> getSizeVec();
         virtual std::vector<double> getStartVec();
     protected:
-        // statistics
-        int numReceived = 0;
-        int numSent = 0;
-        B sentBytes = B(0);
-        B receivedBytes = B(0);
-
-        cHistogram hopCountStats;
-        cOutVector hopCountVector;
-
         topologycontrol::TopologyControlBase *topologycontrol;
-        routing::RoutingCgrModelRev17 *routingModule;
         networklayer::ConstellationRoutingTable *routingTable;
         ContactPlan *contactPlan;
 
@@ -67,24 +57,22 @@ class DtnPacketGenerator : public cSimpleModule {
 
     protected:
         virtual void handleMessage(cMessage *msg) override;
-        void encapsulate(Packet *packet, int dstGs, int firstSat, int lastSat);
-        void decapsulate(Packet *packet);
 
     private:
         std::vector<int> bundlesNumber;
         std::vector<int> destinationsEid;
         std::vector<int> sizes;
         std::vector<double> starts;
-        // Forwarding threads
-        map<int, ForwardingMsgStart *> forwardingMsgs_;
-        routing::SdrModel sdr_;
         void parseBundlesNumber();
         void parseDestinationsEid();
         void parseSizes();
         void parseStarts();
-        routing::CustodyModel custodyModel_;
-        void dispatchBundle(DtnRoutingHeader *bundle);
-        void refreshForwarding();
+        int eid_;
+        // Signal
+        simsignal_t appBundleSent;
+        simsignal_t appBundleReceived;
+        simsignal_t appBundleReceivedHops;
+        simsignal_t appBundleReceivedDelay;
 };
 
 }  // namespace flora

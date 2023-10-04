@@ -15,7 +15,7 @@ public:
 	RoutingCgrModelRev17(int eid, int nodeNum, SdrModel *sdr, ContactPlan *localContactPlan,
 			ContactPlan *globalContactPlan, string routingType, bool printDebug);
 	virtual ~RoutingCgrModelRev17();
-	virtual void routeAndQueueBundle(DtnRoutingHeader *bundle, double simTime);
+	virtual void routeAndQueueBundle(BundlePkt *bundle, double simTime);
 
 	// stats recollection
 	int getDijkstraCalls();
@@ -49,8 +49,8 @@ private:
 		bool suppressed;			// Dijkstra exploration: suppressed
 	} Work;
 
-	void cgrForward(DtnRoutingHeader *bundle);
-	void cgrEnqueue(DtnRoutingHeader *bundle, CgrRoute *bestRoute);
+	void cgrForward(BundlePkt *bundle);
+	void cgrEnqueue(BundlePkt *bundle, CgrRoute *bestRoute);
 
 	void findNextBestRoute(vector<int> suppressedContactIds, int terminusNode, CgrRoute *route);
 

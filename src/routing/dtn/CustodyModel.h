@@ -28,15 +28,15 @@ class CustodyModel {
         void setCustodyReportByteSize(int custodyReportByteSize);
 
         // Events from Dtn layer
-        DtnRoutingHeader * bundleWithCustodyRequestedArrived(DtnRoutingHeader * bundle);
-        DtnRoutingHeader * custodyReportArrived(DtnRoutingHeader * bundle);
-        DtnRoutingHeader * custodyTimerExpired(CustodyTimeout * custodyTimeout);
+        BundlePkt * bundleWithCustodyRequestedArrived(BundlePkt * bundle);
+        BundlePkt * custodyReportArrived(BundlePkt * bundle);
+        BundlePkt * custodyTimerExpired(CustodyTimeout * custodyTimeout);
 
         void printBundlesInCustody(void);
 
     private:
 
-        DtnRoutingHeader * getNewCustodyReport(bool accept, DtnRoutingHeader * bundle);
+        BundlePkt * getNewCustodyReport(bool accept, BundlePkt * bundle);
 
         int eid_;
         SdrModel * sdr_;

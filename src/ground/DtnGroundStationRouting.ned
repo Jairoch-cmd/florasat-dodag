@@ -16,7 +16,8 @@
 package flora.ground;
 
 import flora.mobility.GroundStationMobility;
-
+import flora.routing.dtn.Dtn;
+import flora.routing.dtn.com.Com;
 import flora.traffic.DtnTrafficGenerator;
 
 module DtnGroundStationRouting extends GroundStationRoutingBase
@@ -35,14 +36,25 @@ module DtnGroundStationRouting extends GroundStationRoutingBase
         dtnTrafficGenerator: DtnTrafficGenerator {
             @display("p=500,500");
         };
+        
+        dtn: Dtn {
+           @display("p=300,500");
+        };
+        
+        com: Com {
+        	@display("p=200,500");
+        }
 
     connections allowunconnected:
         
         //GROUNDLINK LINKS (GS TO SATELLITE)
         for i=0..numGroundLinks-1 {
-            satelliteLink[i] <--> packetGenerator.satelliteLink[i];
+            satelliteLink[i] <--> com.satelliteLink[i];
         }
-
+		
         packetGenerator.transportOut --> dtnTrafficGenerator.socketIn;
         packetGenerator.transportIn <-- dtnTrafficGenerator.socketOut;
+        dtn.transportInOut <--> packetGenerator.dtnTransportInOut;
+        com.dtnTransportOut --> dtn.comTransportIn;
+        com.dtnTransportIn <-- dtn.comTransportOut;
 }

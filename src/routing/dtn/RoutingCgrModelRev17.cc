@@ -41,8 +41,7 @@ RoutingCgrModelRev17::~RoutingCgrModelRev17() {
 // version Ids corresponds with the contact Id where the bundle
 // is expected to be forwarded. This mimic ION behaviour. Other
 // implementations do enqueue bundles on a per neighbour-node basis.
-void RoutingCgrModelRev17::routeAndQueueBundle(DtnRoutingHeader *bundle, double simTime) {
-
+void RoutingCgrModelRev17::routeAndQueueBundle(BundlePkt *bundle, double simTime) {
 	// Disable cout if degug disabled
 	if (printDebug_ == false)
 		cout.setstate(std::ios_base::failbit);
@@ -56,8 +55,8 @@ void RoutingCgrModelRev17::routeAndQueueBundle(DtnRoutingHeader *bundle, double 
 	tableEntriesCreated = 0;
 	tableEntriesExplored = 0;
 
-	cout << "TIME: " << simTime_ << "s, NODE: " << eid_ << ", routing bundle : " << bundle->getSourceEid() << "-"
-			<< bundle->getDestinationEid() << " (" << B(bundle->getChunkLength()).get() << "Bytes)" << endl;
+	EV << "TIME: " << simTime_ << "s, NODE: " << eid_ << ", routing bundle : " << bundle->getSourceEid() << "-"
+			<< bundle->getDestinationEid() << " (" << bundle->getByteLength() << "Bytes)" << endl;
 
 	// If no extensionBlock, run cgr each time a bundle is dispatched
 	if (routingType_.find("extensionBlock:off") != std::string::npos)
@@ -73,17 +72,17 @@ void RoutingCgrModelRev17::routeAndQueueBundle(DtnRoutingHeader *bundle, double 
 			CgrRoute ebRoute = bundle->getCgrRoute();
 
 			// Print route and hops
-			cout << "extensionBlockRoute: [" << ebRoute.terminusNode << "][" << ebRoute.nextHop << "]: nextHop: "
+			EV << "extensionBlockRoute: [" << ebRoute.terminusNode << "][" << ebRoute.nextHop << "]: nextHop: "
 					<< ebRoute.nextHop << ", frm " << ebRoute.fromTime << " to " << ebRoute.toTime << ", arrival time: "
 					<< ebRoute.arrivalTime << ", volume: " << ebRoute.residualVolume << "/" << ebRoute.maxVolume
 					<< "Bytes" << endl << "hops: ";
 			for (vector<Contact *>::iterator hop = ebRoute.hops.begin(); hop != ebRoute.hops.end(); ++hop)
-				cout << "(+" << (*hop)->getStart() << " +" << (*hop)->getEnd() << " " << (*hop)->getSourceEid() << " "
+			    EV << "(+" << (*hop)->getStart() << " +" << (*hop)->getEnd() << " " << (*hop)->getSourceEid() << " "
 						<< (*hop)->getDestinationEid() << " " << (*hop)->getResidualVolume() << "/"
 						<< (*hop)->getVolume() << "Bytes-local:"
 						<< contactPlan_->getContactById((*hop)->getId())->getResidualVolume() << "/"
 						<< contactPlan_->getContactById((*hop)->getId())->getVolume() << "Bytes)";
-			cout << endl;
+			EV << endl;
 
 			// Check if encoded path is valid, update local contacts and route hops
 			bool ebRouteIsValid = true;
@@ -117,7 +116,7 @@ void RoutingCgrModelRev17::routeAndQueueBundle(DtnRoutingHeader *bundle, double 
 						// Only check first contact volume
 						if ((*hop)->getSourceEid() == eid_)
 							if (contactPlan_->getContactById((*hop)->getId())->getResidualVolume()
-									< B(bundle->getChunkLength()).get()) {
+									< bundle->getByteLength()) {
 								// Not enough residual capacity from local view of the path
 								ebRouteIsValid = false;
 								break;
@@ -126,7 +125,7 @@ void RoutingCgrModelRev17::routeAndQueueBundle(DtnRoutingHeader *bundle, double 
 					if (routingType_.find("volumeAware:allContacts") != std::string::npos)
 						// Check all contacts volume
 						if (contactPlan_->getContactById((*hop)->getId())->getResidualVolume()
-								< B(bundle->getChunkLength()).get()) {
+								< bundle->getByteLength()) {
 							// Not enough residual capacity from local view of the path
 							ebRouteIsValid = false;
 							break;
@@ -143,11 +142,11 @@ void RoutingCgrModelRev17::routeAndQueueBundle(DtnRoutingHeader *bundle, double 
 				ebRoute.nextHop = ebRoute.hops[0]->getDestinationEid();
 
 				// Enqueue using this route
-				cout << "Using EB Route in header. Next hop: " << ebRoute.nextHop << endl;
+				EV << "Using EB Route in header. Next hop: " << ebRoute.nextHop << endl;
 				this->cgrEnqueue(bundle, &ebRoute);
 			} else {
 				// Discard old extension block, calculate and encode a new path and enqueue
-				cout << "EB Route in header not valid, generating a new one" << endl;
+			    EV << "EB Route in header not valid, generating a new one" << endl;
 				this->cgrForward(bundle);
 			}
 		}
@@ -166,7 +165,7 @@ void RoutingCgrModelRev17::routeAndQueueBundle(DtnRoutingHeader *bundle, double 
 // Initially it checks if the route table is up-to-date and update it
 // if it is out of date (by running a new Dijkstra search for the
 // corresponding neighbor).
-void RoutingCgrModelRev17::cgrForward(DtnRoutingHeader *bundle) {
+void RoutingCgrModelRev17::cgrForward(BundlePkt *bundle) {
 	// If contact plan was changed, empty route list
 	if (contactPlan_->getLastEditTime() > routeTableLastEditTime)
 		this->clearRouteTable();
@@ -178,7 +177,6 @@ void RoutingCgrModelRev17::cgrForward(DtnRoutingHeader *bundle) {
 	// updated contacts volumes that need to be refreshed in local
 	// route table.
 	if (routingType_.find("contactPlan:global") != std::string::npos) {
-
 		if (!routeTable_.at(terminusNode).empty())
 			for (unsigned int r = 0; r < routeTable_.at(terminusNode).size(); r++)
 				for (vector<Contact *>::iterator hop1 = routeTable_.at(terminusNode).at(r).hops.begin();
@@ -445,7 +443,7 @@ void RoutingCgrModelRev17::cgrForward(DtnRoutingHeader *bundle) {
 		}
 
 		// Depleted route condition
-		if (routeTable_.at(terminusNode).at(0).residualVolume < B(bundle->getChunkLength()).get()) {
+		if (routeTable_.at(terminusNode).at(0).residualVolume < bundle->getByteLength()) {
 			// Make sure that the capacity-limiting contact is marked as depleted
 			vector<Contact *>::iterator hop;
 			for (hop = routeTable_.at(terminusNode).at(0).hops.begin();
@@ -501,7 +499,7 @@ void RoutingCgrModelRev17::cgrForward(DtnRoutingHeader *bundle) {
 				needRecalculation = true;
 
 			// Depleted route condition
-			if (routeTable_.at(terminusNode).at(1).residualVolume < B(bundle->getChunkLength()).get()) {
+			if (routeTable_.at(terminusNode).at(1).residualVolume < bundle->getByteLength()) {
 				// Make sure that the capacity-limiting contact is marked as depleted
 				vector<Contact *>::iterator hop;
 				for (hop = routeTable_.at(terminusNode).at(1).hops.begin();
@@ -567,7 +565,7 @@ void RoutingCgrModelRev17::cgrForward(DtnRoutingHeader *bundle) {
 				needRecalculation = true;
 
 			// Depleted route condition
-			if (routeTable_.at(terminusNode).at(r).residualVolume < B(bundle->getChunkLength()).get()) {
+			if (routeTable_.at(terminusNode).at(r).residualVolume < bundle->getByteLength()) {
 				// Make sure that the capacity-limiting contact is marked as depleted
 				vector<Contact *>::iterator hop;
 				for (hop = routeTable_.at(terminusNode).at(r).hops.begin();
@@ -616,7 +614,7 @@ void RoutingCgrModelRev17::cgrForward(DtnRoutingHeader *bundle) {
 		// but on allPaths routing types.
 
 		// criteria 1) filter route: capacity is depleted
-		if (routeTable_.at(terminusNode).at(r).residualVolume < B(bundle->getChunkLength()).get()) {
+		if (routeTable_.at(terminusNode).at(r).residualVolume < bundle->getByteLength()) {
 			routeTable_.at(terminusNode).at(r).filtered = true;
 			cout << "setting filtered true due to capacity to route next hop = "
 					<< routeTable_.at(terminusNode).at(r).nextHop << endl;
@@ -662,7 +660,7 @@ void RoutingCgrModelRev17::cgrForward(DtnRoutingHeader *bundle) {
 // This function enqueues the bundle in the best found path.
 // To this end, it updates contacts volume depending on the volume-awareness
 // type configured for the routing routine.
-void RoutingCgrModelRev17::cgrEnqueue(DtnRoutingHeader *bundle, CgrRoute *bestRoute) {
+void RoutingCgrModelRev17::cgrEnqueue(BundlePkt *bundle, CgrRoute *bestRoute) {
 
 	if (bestRoute->nextHop != NO_ROUTE_FOUND && !bestRoute->filtered) {
 
@@ -684,7 +682,7 @@ void RoutingCgrModelRev17::cgrEnqueue(DtnRoutingHeader *bundle, CgrRoute *bestRo
 			if (routingType_.find("volumeAware:allContacts") != std::string::npos) {
 				// Update residualVolume of all this route hops
 				for (vector<Contact *>::iterator hop = bestRoute->hops.begin(); hop != bestRoute->hops.end(); ++hop) {
-					(*hop)->setResidualVolume((*hop)->getResidualVolume() - B(bundle->getChunkLength()).get());
+					(*hop)->setResidualVolume((*hop)->getResidualVolume() - bundle->getByteLength());
 
 					// This should never happen. We'ĺl temporarily leave
 					// this exit code 1 here to detect potential issues
@@ -718,7 +716,7 @@ void RoutingCgrModelRev17::cgrEnqueue(DtnRoutingHeader *bundle, CgrRoute *bestRo
 			if (routingType_.find("volumeAware:1stContact") != std::string::npos) {
 				// Update residualVolume of the first hop
 				bestRoute->hops[0]->setResidualVolume(
-						bestRoute->hops[0]->getResidualVolume() - B(bundle->getChunkLength()).get());
+						bestRoute->hops[0]->getResidualVolume() - bundle->getByteLength());
 
 				// Update residualVolume of all routes that uses the updated hops (including those
 				// routes that leads to other destinations). This is a very expensive routine
