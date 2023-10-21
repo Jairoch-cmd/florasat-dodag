@@ -28,14 +28,14 @@ network FLoRaSatNetworkWired
         {
             datarate = 100Mbps;
             delay = 0.002s;
-            @display("ls=black,1");
+            @display("ls=purple,1");
         }
         
         channel DatarateChannel1 extends ned.DatarateChannel
         {
             datarate = 20kbps;
             delay = 0s;
-            @display("ls=red,2");
+            @display("ls=black,1");
         }
 
     submodules:
