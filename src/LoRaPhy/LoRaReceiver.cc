@@ -40,6 +40,7 @@ void LoRaReceiver::initialize(int stage)
         rcvBelowSensitivity = 0;
         LoRaReceptionCollision = registerSignal("LoRaReceptionCollision");
         belowSensitivityReception = registerSignal("belowSensitivityReception");
+        minReceptionPowerSignal = registerSignal("minReceptionPower");
     }
 
     if (stage == INITSTAGE_LAST && iAmGateway)
@@ -83,6 +84,10 @@ bool LoRaReceiver::computeIsReceptionPossible(const IListening *listening, const
         double sensitivity_dBm = math::mW2dBmW(double(sensitivity.get()*1000));
         bool isReceptionPossible = minReceptionPower >= sensitivity;
 
+        double minReceptionPowerDouble = minReceptionPower.get();
+        const_cast<LoRaReceiver* >(this)->emit(minReceptionPowerSignal, minReceptionPowerDouble);
+        //std::cout << "Rx power:" << minReceptionPowerDouble << endl;
+
         EV << "Receiver sensitivity is " << sensitivity << endl;
         EV << "Received sensitivity is " << sensitivity_dBm << " dBm" << endl;
         EV << "Computing whether reception is possible: minimum reception power = " << minReceptionPower << ", sensitivity = "
@@ -94,6 +99,8 @@ bool LoRaReceiver::computeIsReceptionPossible(const IListening *listening, const
         }
 
         return isReceptionPossible;
+
+
     }
 }
 

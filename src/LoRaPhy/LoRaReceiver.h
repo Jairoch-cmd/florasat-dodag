@@ -59,6 +59,7 @@ private:
     W energyDetection;
     simsignal_t LoRaReceptionCollision;
     simsignal_t belowSensitivityReception;
+    simsignal_t minReceptionPowerSignal;
 
     int nonOrthDelta[6][6] = {
        {1, -8, -9, -9, -9, -9},
