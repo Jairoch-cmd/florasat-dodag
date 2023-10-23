@@ -33,7 +33,7 @@ void SatelliteMobility::initialize(int stage) {
     EV << "initializing SatelliteMobility stage " << stage << endl;
     WATCH(lastPosition);
 
-    effectiveSlant = par("effectiveSlant");
+    loRaRange = par("loRaRange");
     displaySpanArea = par("displaySpanArea");
     if (stage == INITSTAGE_LAST && displaySpanArea) {
         refreshArea = new cMessage("refreshArea");
@@ -171,9 +171,9 @@ void SatelliteMobility::setAllPoints() {
 
     // effective area considering max range given lora parameters
     double slantAngle = alpha;
-    if (effectiveSlant > 0) {
+    if (loRaRange > 0) {
         double x = 2 * r2 + 2 * hr;
-        double z = (x + alt2 - effectiveSlant * effectiveSlant) / x;
+        double z = (x + alt2 - loRaRange * loRaRange) / x;
         double beta = acos(z);
         slantAngle = beta;
     }
