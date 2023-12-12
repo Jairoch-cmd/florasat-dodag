@@ -15,7 +15,7 @@
 
 package flora.satellite;
 
-import inet.node.inet.INetworkNode;
+import inet.node.contract.INetworkNode;
 import inet.networklayer.common.InterfaceTable;
 import inet.linklayer.acking.AckingWirelessInterface;
 

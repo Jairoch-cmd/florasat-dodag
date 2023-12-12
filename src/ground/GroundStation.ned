@@ -15,7 +15,7 @@
 
 package flora.ground;
 
-import inet.node.inet.INetworkNode;
+import inet.node.contract.INetworkNode;
 import inet.common.MessageDispatcher;
 import inet.applications.contract.IApp;
 import inet.transportlayer.contract.IUdp;
