@@ -57,7 +57,9 @@ void LoRaEnergyConsumer::initialize(int stage)
         //radioModule->subscribe(IdealEpEnergyStorage::residualEnergyCapacityChangedSignal, this);
         radio = check_and_cast<IRadio *>(radioModule);
         const char *energySourceModule = par("energySourceModule");
-        energySource = dynamic_cast<IdealEpEnergyStorage *>(getParentModule()->getSubmodule(energySourceModule));
+        ModuleRefByPar<IEpEnergySource> moduleRef = ModuleRefByPar<IEpEnergySource>();
+        moduleRef.reference(getParentModule()->getSubmodule(energySourceModule), energySourceModule, true);
+        energySource = moduleRef;
         if (!energySource)
             throw cRuntimeError("Cannot find power source");
         //energyConsumerId = energySource->addEnergyConsumer(this);
