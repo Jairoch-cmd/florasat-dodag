@@ -21,14 +21,15 @@
 #include "inet/physicallayer/wireless/common/contract/packetlevel/IAntenna.h"
 #include "inet/physicallayer/wireless/common/contract/packetlevel/IRadio.h"
 #include "inet/physicallayer/wireless/common/contract/packetlevel/IRadioMedium.h"
-#include "inet/physicallayer/wireless/common/base/packetlevel/FlatRadioBase.h"
+//#include "inet/physicallayer/wireless/common/base/packetlevel/FlatRadioBase.h"
+#include "inet/physicallayer/wireless/common/base/packetlevel/NarrowbandRadioBase.h"
 
 using namespace inet;
 using namespace inet::physicallayer;
 
 namespace flora {
 
-class LoRaRadio : public FlatRadioBase //: public PhysicalLayerBase, public virtual IRadio
+class LoRaRadio : public NarrowbandRadioBase //: public PhysicalLayerBase, public virtual IRadio
 {
 public:
   static simsignal_t minSNIRSignal;
@@ -38,12 +39,19 @@ public:
   static simsignal_t droppedPacket;
   bool iAmReceivingAlready = false;
 
-protected:
+public:
   /**
    * An identifier which is globally unique for the whole lifetime of the
    * simulation among all radios.
    */
-  double currentTxPower;
+  //  double currentTxPower;
+//LoRa physical layer parameters
+  double loRaTP;
+  units::values::Hz loRaCF;
+  int loRaSF;
+  units::values::Hz loRaBW;
+  int loRaCR;
+  bool loRaUseHeader;
 
 private:
   void parseRadioModeSwitchingTimes();
@@ -91,8 +99,8 @@ public:
   virtual ~LoRaRadio();
 
   bool iAmGateway;
-  double getCurrentTxPower();
-  void setCurrentTxPower(double txPower);
+  //  double getCurrentTxPower();
+  //  void setCurrentTxPower(double txPower);
 
   std::list<cMessage *>concurrentReceptions;
 

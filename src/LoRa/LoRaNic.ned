@@ -19,6 +19,7 @@ import inet.linklayer.common.WirelessInterface;
 
 module LoRaNic extends WirelessInterface 
 {
+parameters:
     @display("i=block/ifcard");
     *.interfaceTableModule = default(absPath(this.interfaceTableModule));
 	radio.typename = default("LoRaRadio");
@@ -27,4 +28,6 @@ module LoRaNic extends WirelessInterface
     radio.transmitter.headerLength = 0B;
     radio.receiver.typename = "LoRaReceiver";
     mac.typename = "LoRaMac";
+    queue.typename = default("DropTailQueue");
+    queue.packetCapacity = default(-1);
 }
