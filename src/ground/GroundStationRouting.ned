@@ -16,8 +16,8 @@
 package flora.ground;
 
 import flora.ground.PacketGenerator;
-import flora.routing.IRoutingBaseGs;
-import flora.routing.RoutingBaseGs;
+import flora.routing_old.IRoutingBaseGs;
+import flora.routing_old.RoutingBaseGs;
 import flora.networklayer.Ipv4Interceptor;
 
 module GroundStationRouting extends GroundStationRoutingBase

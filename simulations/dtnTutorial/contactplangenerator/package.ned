@@ -23,10 +23,10 @@ import flora.ground.DtnGroundStationRouting;
 import flora.satellite.SatelliteRouting;
 import flora.constellation.ConstellationCreator;
 import flora.topologycontrol.ContactPlanTopologyControl;
-import flora.routing.random.RandomRouting;
+import flora.routing_old.random.RandomRouting;
 import flora.mobility.SatMobilityOrchestrator;
 import flora.networklayer.ConstellationRoutingTable;
-import flora.routing.dtn.contactplan.ContactPlan;
+import flora.routing_old.dtn.contactplan.ContactPlan;
 
 @license(LGPL);
 network ContactPlanGenerator

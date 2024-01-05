@@ -27,11 +27,6 @@ omnetpp::simtime_t getSimtimeSinceStartMillis(int64_t start) {
     return omnetpp::SimTime(core::utils::getMillisSinceEpoch() - start, omnetpp::SimTimeUnit::SIMTIME_US);
 }
 
-double roundTo(double value, int decimals) {
-    int multiplicator = std::pow(10, decimals);
-    return round(value * multiplicator) / multiplicator;
-}
-
 }  // namespace utils
 }  // namespace core
 }  // namespace flora

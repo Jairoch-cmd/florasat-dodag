@@ -16,7 +16,7 @@
 package flora.satellite;
 
 import inet.node.inet.INetworkNode;
-import flora.routing.IRoutingBase;
+import flora.routing_old.IRoutingBase;
 import flora.satellite.SatelliteRoutingBase;
 import flora.satellite.PacketHandlerRouting;
 import flora.satellite.packetprocessing.TagBasedPacketDelayer;

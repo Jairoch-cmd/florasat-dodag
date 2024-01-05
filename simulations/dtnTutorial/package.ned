@@ -6,10 +6,8 @@ import flora.ground.DtnGroundStationRouting;
 import flora.satellite.DtnSatelliteRouting;
 import flora.constellation.ConstellationCreator;
 import flora.topologycontrol.DtnTopologyControl;
-import flora.routing.random.RandomRouting;
-import flora.routing.dspr.DSPRRouting;
 import flora.mobility.SatMobilityOrchestrator;
-import flora.routing.dtn.contactplan.ContactPlan;
+import flora.routing_old.dtn.contactplan.ContactPlan;
 import inet.visualizer.common.IntegratedVisualizer;
 import flora.networklayer.ConstellationRoutingTable;
 
@@ -17,9 +15,9 @@ import flora.networklayer.ConstellationRoutingTable;
 network DtnSim
 {
     parameters:
+        @display("bgb=2160,1080;bgi=background_earth,s");
         int nrOfGS = default(2);
         int nrOfGW = default(8);
-        @display("bgb=2160,1080;bgi=background_earth,s");
 
     submodules:
         groundStation[nrOfGS]: DtnGroundStationRouting;
@@ -36,10 +34,6 @@ network DtnSim
         topologyControl: DtnTopologyControl {
             @display("p=-128,573.375");
         }
-        
-       	routing: DirectedRouting {
-       	 	@display("p=-128,573.375");
-       	}
 
         satMobilityOrchestrator: SatMobilityOrchestrator {
             @display("p=-128,673.375;i=block/rightarrow");
@@ -48,7 +42,6 @@ network DtnSim
         constellationRoutingTable: ConstellationRoutingTable {
             @display("p=-128,773.375;i=block/network2");
         }
-        
 
         visualizer: IntegratedVisualizer {
             @display("p=-128,875.0");

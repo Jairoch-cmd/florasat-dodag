@@ -16,8 +16,8 @@
 package flora.ground;
 
 import flora.mobility.GroundStationMobility;
-import flora.routing.dtn.Dtn;
-import flora.routing.dtn.com.Com;
+import flora.routing_old.dtn.Dtn;
+import flora.routing_old.dtn.com.Com;
 import flora.traffic.DtnTrafficGenerator;
 
 module DtnGroundStationRouting extends GroundStationRoutingBase

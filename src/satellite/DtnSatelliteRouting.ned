@@ -17,9 +17,8 @@ package flora.satellite;
 
 import flora.satellite.SatelliteRoutingBase;
 import flora.satellite.PacketHandlerRouting;
-import flora.satellite.queue.ActivePacketConsumer;
-import flora.routing.dtn.Dtn;
-import flora.routing.dtn.com.Com;
+import flora.routing_old.dtn.Dtn;
+import flora.routing_old.dtn.com.Com;
 import inet.queueing.queue.DropTailQueue;
 
 module DtnSatelliteRouting extends SatelliteRoutingBase

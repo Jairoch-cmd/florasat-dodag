@@ -20,7 +20,7 @@ import flora.ground.GroundStationRouting;
 import flora.satellite.SatelliteRouting;
 import flora.constellation.ConstellationCreator;
 import flora.topologycontrol.ConstellationTopologyControl;
-import flora.routing.disco.DiscoRouting;
+import flora.routing_old.disco.DiscoRouting;
 import flora.mobility.SatMobilityOrchestrator;
 import flora.networklayer.ConstellationRoutingTable;
 import flora.events.EventManager;
