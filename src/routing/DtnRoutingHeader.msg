@@ -34,48 +34,48 @@ class routing::CgrRoute
     @existingClass;
 }
 
-class DtnRoutingHeader extends inet::FieldsChunk {
-	////////////////////////////////////////////////    
-    // Bundle Protocol fields (set by source node)
-    ////////////////////////////////////////////////
-	long bundleId;
-	int sourceEid;
-    int destinationEid;
-    bool critical;
-    simtime_t creationTimestamp;
-    simtime_t ttl;
-    bool returnToSender;
-    bool custodyTransferRequested;
+packet BundlePkt{
+		////////////////////////////////////////////////    
+    	// Bundle Protocol fields (set by source node)
+    	////////////////////////////////////////////////
+    	long bundleId;
+    	int sourceEid;
+        int destinationEid;
+        bool critical;
+        simtime_t creationTimestamp;
+        simtime_t ttl;
+        bool returnToSender;
+        bool custodyTransferRequested;
         
-    // Source routing path
-    routing::CgrRoute cgrRoute;
+        // Source routing path
+        routing::CgrRoute cgrRoute;
         
-    // Bundle is a report
-    bool bundleIsCustodyReport;
-    bool custodyAccepted;
-    long custodyBundleId;
+        // Bundle is a report
+        bool bundleIsCustodyReport;
+        bool custodyAccepted;
+        long custodyBundleId;
         
-    ////////////////////////////////////////////////
-    // Bundle meta-data (set by intermediate nodes)
-    ////////////////////////////////////////////////
-    int custodianEid;
-    int senderEid;
-    int nextHopEid;
-    int hopCount;
-    intList visitedNodes;
+        ////////////////////////////////////////////////
+        // Bundle meta-data (set by intermediate nodes)
+        ////////////////////////////////////////////////
+        int custodianEid;
+        int senderEid;
+        int nextHopEid;
+        int hopCount;
+        intList visitedNodes;
         
-    // Probabilistic routing meta-data
-    int xmitCopiesCount;
-    double dlvConfidence;
+        // Probabilistic routing meta-data
+        int xmitCopiesCount;
+        double dlvConfidence;
         
-    //Spray And Wait number of copies variable
-    int bundlesCopies;
+        //Spray And Wait number of copies variable
+        int bundlesCopies;
         
-    //Proactive CGR Routing specific use variable 
-    // 0 to route by delivery time
-    // 1 to route by hops
-    // 2 to route by hops and delivery time (making a copy)
-    int qos;
+        //Proactive CGR Routing specific use variable 
+        // 0 to route by delivery time
+        // 1 to route by hops
+        // 2 to route by hops and delivery time (making a copy)
+        int qos;
         
 };
 
@@ -109,6 +109,6 @@ message ForwardingMsgStart {
     int contactId;
 };
 
-message CustodyTimout {
+message CustodyTimeout {
     int bundleId;
 };

@@ -34,9 +34,9 @@ public:
 	RoutingDeterministic(int eid, SdrModel *sdr, ContactPlan *contactPlan);
 	virtual ~RoutingDeterministic();
 
-	virtual void msgToOtherArrive(DtnRoutingHeader *bundle, double simTime);
+	virtual void msgToOtherArrive(BundlePkt *bundle, double simTime);
 
-	virtual bool msgToMeArrive(DtnRoutingHeader *bundle);
+	virtual bool msgToMeArrive(BundlePkt *bundle);
 
 	virtual void contactStart(Contact *c);
 
@@ -50,7 +50,7 @@ public:
 
 	// This is a pure virtual method (all deterministic routing must at least
 	// implement this function)
-	virtual void routeAndQueueBundle(DtnRoutingHeader *bundle, double simTime) = 0;
+	virtual void routeAndQueueBundle(BundlePkt *bundle, double simTime) = 0;
 
 protected:
 	ContactPlan * contactPlan_;

@@ -25,6 +25,8 @@
 #include "routing/dtn/MsgTypes.h"
 #include "routing/DtnRoutingHeader_m.h"
 #include "DtnTransportHeader_m.h"
+#include "routing/dtn/RoutingCgrModelRev17.h"
+#include "routing/dtn/CustodyModel.h"
 
 using namespace omnetpp;
 using namespace inet;
@@ -38,18 +40,9 @@ class DtnPacketGenerator : public cSimpleModule {
         virtual std::vector<int> getSizeVec();
         virtual std::vector<double> getStartVec();
     protected:
-        // statistics
-        int numReceived = 0;
-        int numSent = 0;
-        B sentBytes = B(0);
-        B receivedBytes = B(0);
-
-        cHistogram hopCountStats;
-        cOutVector hopCountVector;
-
         topologycontrol::TopologyControlBase *topologycontrol;
-        routing::RoutingBase *routingModule;
         networklayer::ConstellationRoutingTable *routingTable;
+        ContactPlan *contactPlan;
 
     protected:
         virtual void initialize(int stage) override;
@@ -59,11 +52,10 @@ class DtnPacketGenerator : public cSimpleModule {
         int sentPackets;
         int groundStationId;
         int numGroundStations;
+        int numSatellites;
 
     protected:
         virtual void handleMessage(cMessage *msg) override;
-        void encapsulate(Packet *packet, int dstGs, int firstSat, int lastSat);
-        void decapsulate(Packet *packet);
 
     private:
         std::vector<int> bundlesNumber;
@@ -74,6 +66,12 @@ class DtnPacketGenerator : public cSimpleModule {
         void parseDestinationsEid();
         void parseSizes();
         void parseStarts();
+        int eid_;
+        // Signal
+        simsignal_t appBundleSent;
+        simsignal_t appBundleReceived;
+        simsignal_t appBundleReceivedHops;
+        simsignal_t appBundleReceivedDelay;
 };
 
 }  // namespace flora

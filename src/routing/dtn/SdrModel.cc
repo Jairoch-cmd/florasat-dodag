@@ -42,11 +42,11 @@ void SdrModel::setContactPlan(ContactPlan *contactPlan)
 void SdrModel::freeSdr(int eid)
 {
 	// Delete all enqueued bundles
-	map<int, list<DtnRoutingHeader*> >::iterator it1 = perContactBundleQueue_.begin();
-	map<int, list<DtnRoutingHeader*> >::iterator it2 = perContactBundleQueue_.end();
+	map<int, list<BundlePkt*> >::iterator it1 = perContactBundleQueue_.begin();
+	map<int, list<BundlePkt*> >::iterator it2 = perContactBundleQueue_.end();
 	while (it1 != it2)
 	{
-		list<DtnRoutingHeader*> bundles = it1->second;
+		list<BundlePkt*> bundles = it1->second;
 
 		while (!bundles.empty())
 		{
@@ -89,7 +89,7 @@ int SdrModel::getBundlesCountInLimbo()
 	return perContactBundleQueue_[0].size();
 }
 
-list<DtnRoutingHeader*>* SdrModel::getBundlesInLimbo()
+list<BundlePkt*>* SdrModel::getBundlesInLimbo()
 {
 	return &perContactBundleQueue_[0];
 }
@@ -108,8 +108,8 @@ int SdrModel::getBytesStoredToNeighbor(int eid)
 {
 	int size = 0;
 
-	map<int, list<DtnRoutingHeader*> >::iterator it1 = perContactBundleQueue_.begin();
-	map<int, list<DtnRoutingHeader*> >::iterator it2 = perContactBundleQueue_.end();
+	map<int, list<BundlePkt*> >::iterator it1 = perContactBundleQueue_.begin();
+	map<int, list<BundlePkt*> >::iterator it2 = perContactBundleQueue_.end();
 
 	for (; it1 != it2; ++it1)
 	{
@@ -118,7 +118,7 @@ int SdrModel::getBytesStoredToNeighbor(int eid)
 		// if it's not the limbo contact
 		if (contactId != 0)
 		{
-			list<DtnRoutingHeader*> bundlesQueue = it1->second;
+			list<BundlePkt*> bundlesQueue = it1->second;
 
 			Contact *contact = contactPlan_->getContactById(contactId);
 			int source = contact->getSourceEid();
@@ -128,11 +128,11 @@ int SdrModel::getBytesStoredToNeighbor(int eid)
 
 			if (eid == destination)
 			{
-				list<DtnRoutingHeader*>::iterator ii1 = bundlesQueue.begin();
-				list<DtnRoutingHeader*>::iterator ii2 = bundlesQueue.end();
+				list<BundlePkt*>::iterator ii1 = bundlesQueue.begin();
+				list<BundlePkt*>::iterator ii2 = bundlesQueue.end();
 				for (; ii1 != ii2; ++ii1)
 				{
-					size += B((*ii1)->getChunkLength()).get();
+					size += (*ii1)->getByteLength();
 				}
 			}
 		}
@@ -146,8 +146,8 @@ vector<int> SdrModel::getBundleSizesStoredToNeighbor(int eid)
 	vector<int> sizes;
 	;
 
-	map<int, list<DtnRoutingHeader*> >::iterator it1 = perContactBundleQueue_.begin();
-	map<int, list<DtnRoutingHeader*> >::iterator it2 = perContactBundleQueue_.end();
+	map<int, list<BundlePkt*> >::iterator it1 = perContactBundleQueue_.begin();
+	map<int, list<BundlePkt*> >::iterator it2 = perContactBundleQueue_.end();
 
 	for (; it1 != it2; ++it1)
 	{
@@ -156,7 +156,7 @@ vector<int> SdrModel::getBundleSizesStoredToNeighbor(int eid)
 		// if it's not the limbo contact
 		if (contactId != 0)
 		{
-			list<DtnRoutingHeader*> bundlesQueue = it1->second;
+			list<BundlePkt*> bundlesQueue = it1->second;
 
 			Contact *contact = contactPlan_->getContactById(contactId);
 			if (contact == NULL)
@@ -170,11 +170,11 @@ vector<int> SdrModel::getBundleSizesStoredToNeighbor(int eid)
 
 			if (eid == destination)
 			{
-				list<DtnRoutingHeader*>::iterator ii1 = bundlesQueue.begin();
-				list<DtnRoutingHeader*>::iterator ii2 = bundlesQueue.end();
+				list<BundlePkt*>::iterator ii1 = bundlesQueue.begin();
+				list<BundlePkt*>::iterator ii2 = bundlesQueue.end();
 				for (; ii1 != ii2; ++ii1)
 				{
-					sizes.push_back(B((*ii1)->getChunkLength()).get());
+					sizes.push_back((*ii1)->getByteLength());
 				}
 			}
 		}
@@ -196,8 +196,8 @@ vector<int> SdrModel::getBundleSizesStoredToNeighborWithHigherPriority(int eid, 
 {
 	vector<int> sizes;
 
-	map<int, list<DtnRoutingHeader*> >::iterator it1 = perContactBundleQueue_.begin();
-	map<int, list<DtnRoutingHeader*> >::iterator it2 = perContactBundleQueue_.end();
+	map<int, list<BundlePkt*> >::iterator it1 = perContactBundleQueue_.begin();
+	map<int, list<BundlePkt*> >::iterator it2 = perContactBundleQueue_.end();
 
 	for (; it1 != it2; ++it1)
 	{
@@ -206,7 +206,7 @@ vector<int> SdrModel::getBundleSizesStoredToNeighborWithHigherPriority(int eid, 
 		// if it's not the limbo contact
 		if (contactId != 0)
 		{
-			list<DtnRoutingHeader*> bundlesQueue = it1->second;
+			list<BundlePkt*> bundlesQueue = it1->second;
 
 			Contact *contact = contactPlan_->getContactById(contactId);
 			if (contact == NULL)
@@ -221,20 +221,20 @@ vector<int> SdrModel::getBundleSizesStoredToNeighborWithHigherPriority(int eid, 
 
 			if (eid == destination)
 			{
-				list<DtnRoutingHeader*>::iterator ii1 = bundlesQueue.begin();
-				list<DtnRoutingHeader*>::iterator ii2 = bundlesQueue.end();
+				list<BundlePkt*>::iterator ii1 = bundlesQueue.begin();
+				list<BundlePkt*>::iterator ii2 = bundlesQueue.end();
 				for (; ii1 != ii2; ++ii1)
 				{
 					if (critical)
 					{
 						if ((*ii1)->getCritical())
 						{
-							sizes.push_back(B((*ii1)->getChunkLength()).get());
+							sizes.push_back((*ii1)->getByteLength());
 						}
 					}
 					else
 					{
-						sizes.push_back(B((*ii1)->getChunkLength()).get());
+						sizes.push_back((*ii1)->getByteLength());
 					}
 				}
 			}
@@ -268,19 +268,19 @@ bool SdrModel::isSdrFreeSpace(int sizeNewPacket)
 // Enqueue and dequeue from perContactBundleQueue_
 //////////////////////////////////////
 
-bool SdrModel::enqueueBundleToContact(DtnRoutingHeader *bundle, int contactId)
+bool SdrModel::enqueueBundleToContact(BundlePkt *bundle, int contactId)
 {
 	// if there is not enough space in sdr, the bundle is deleted
 	// if another behavior is required, the simpleCustodyModel should be used
 	// to avoid bundle deletions
-	if (!(this->isSdrFreeSpace(B(bundle->getChunkLength()).get())))
+	if (!(this->isSdrFreeSpace(bundle->getByteLength())))
 	{
 		delete bundle;
 		return false;
 	}
 
 	// Check is queue exits, if not, create it. Add bundle to queue.
-	map<int, list<DtnRoutingHeader*> >::iterator it = perContactBundleQueue_.find(contactId);
+	map<int, list<BundlePkt*> >::iterator it = perContactBundleQueue_.find(contactId);
 	if (it != perContactBundleQueue_.end())
 	{
 		// if custody report, enqueue it at the front so it is prioritized
@@ -292,13 +292,13 @@ bool SdrModel::enqueueBundleToContact(DtnRoutingHeader *bundle, int contactId)
 	}
 	else
 	{
-		list<DtnRoutingHeader*> q;
+		list<BundlePkt*> q;
 		q.push_back(bundle);
 		perContactBundleQueue_[contactId] = q;
 	}
 
 	bundlesNumber_++;
-	bytesStored_ += B(bundle->getChunkLength()).get();
+	bytesStored_ += bundle->getByteLength();
 	notify();
 	return true;
 }
@@ -308,8 +308,8 @@ bool SdrModel::isBundleForContact(int contactId)
 	// This functions returns true if there is a queue
 	// with bundles for the contactId. If it is empty
 	// or non-existent, the function returns false
-
-	map<int, list<DtnRoutingHeader*> >::iterator it = perContactBundleQueue_.find(contactId);
+    EV << "isBundleForContact" << endl;
+	map<int, list<BundlePkt*> >::iterator it = perContactBundleQueue_.find(contactId);
 
 	if (it != perContactBundleQueue_.end())
 	{
@@ -324,9 +324,9 @@ bool SdrModel::isBundleForContact(int contactId)
 	}
 }
 
-DtnRoutingHeader* SdrModel::getNextBundleForContact(int contactId)
+BundlePkt* SdrModel::getNextBundleForContact(int contactId)
 {
-	map<int, list<DtnRoutingHeader*> >::iterator it = perContactBundleQueue_.find(contactId);
+	map<int, list<BundlePkt*> >::iterator it = perContactBundleQueue_.find(contactId);
 
 	// Just check if the function was called incorrectly
 	if (it == perContactBundleQueue_.end())
@@ -337,7 +337,7 @@ DtnRoutingHeader* SdrModel::getNextBundleForContact(int contactId)
 		}
 
 	// Find and return pointer to bundle
-	list<DtnRoutingHeader*> bundlesToTx = it->second;
+	list<BundlePkt*> bundlesToTx = it->second;
 
 	return bundlesToTx.front();
 }
@@ -345,10 +345,10 @@ DtnRoutingHeader* SdrModel::getNextBundleForContact(int contactId)
 void SdrModel::popNextBundleForContact(int contactId)
 {
 	// Pop the next bundle for this contact
-	map<int, list<DtnRoutingHeader*> >::iterator it = perContactBundleQueue_.find(contactId);
-	list<DtnRoutingHeader*> bundlesToTx = it->second;
+	map<int, list<BundlePkt*> >::iterator it = perContactBundleQueue_.find(contactId);
+	list<BundlePkt*> bundlesToTx = it->second;
 
-	int size = B(bundlesToTx.front()->getChunkLength()).get();
+	int size = bundlesToTx.front()->getByteLength();
 	bundlesToTx.pop_front();
 
 	// Update queue after popping the bundle
@@ -366,12 +366,12 @@ void SdrModel::popNextBundleForContact(int contactId)
 // Enqueue and dequeue from genericBundleQueue_
 //////////////////////////////////////
 
-bool SdrModel::enqueueBundle(DtnRoutingHeader *bundle)
+bool SdrModel::enqueueBundle(BundlePkt *bundle)
 {
 	// if there is not enough space in sdr, the bundle is deleted
 	// if another behaviour is required, the simpleCustodyModel should be used
 	// to avoid bundle deletions
-	if (!(this->isSdrFreeSpace(B(bundle->getChunkLength()).get())))
+	if (!(this->isSdrFreeSpace(bundle->getByteLength())))
 	{
 		cout << "SDRModel::enqueuBundle(BundlePkt * bundle): Bundle exceed sdr capacity so it was not enqueue." << endl;
 		delete bundle;
@@ -380,7 +380,7 @@ bool SdrModel::enqueueBundle(DtnRoutingHeader *bundle)
 
 	genericBundleQueue_.push_back(bundle);
 	bundlesNumber_++;
-	bytesStored_ += B(bundle->getChunkLength()).get();
+	bytesStored_ += bundle->getByteLength();
 	notify();
 	return true;
 }
@@ -388,10 +388,10 @@ bool SdrModel::enqueueBundle(DtnRoutingHeader *bundle)
 // Delete bundle with bundleId from genericBundleQueue_ if it exists.
 void SdrModel::removeBundle(long bundleId)
 {
-	for (list<DtnRoutingHeader*>::iterator it = genericBundleQueue_.begin(); it != genericBundleQueue_.end(); it++)
+	for (list<BundlePkt*>::iterator it = genericBundleQueue_.begin(); it != genericBundleQueue_.end(); it++)
 		if ((*it)->getBundleId() == bundleId)
 		{
-			int size = B((*it)->getChunkLength()).get();
+			int size = (*it)->getByteLength();
 			delete (*it);
 			genericBundleQueue_.erase(it);
 			bundlesNumber_--;
@@ -401,14 +401,14 @@ void SdrModel::removeBundle(long bundleId)
 		}
 }
 
-list<DtnRoutingHeader*> SdrModel::getCarryingBundles()
+list<BundlePkt*> SdrModel::getCarryingBundles()
 {
 	return genericBundleQueue_;
 }
 
-DtnRoutingHeader* SdrModel::getEnqueuedBundle(long bundleId)
+BundlePkt* SdrModel::getEnqueuedBundle(long bundleId)
 {
-	for (list<DtnRoutingHeader*>::iterator it = genericBundleQueue_.begin(); it != genericBundleQueue_.end(); it++)
+	for (list<BundlePkt*>::iterator it = genericBundleQueue_.begin(); it != genericBundleQueue_.end(); it++)
 		if ((*it)->getBundleId())
 			return *it;
 
@@ -419,19 +419,19 @@ DtnRoutingHeader* SdrModel::getEnqueuedBundle(long bundleId)
 // Enqueue and dequeue from transmittedBundlesInCustody_
 //////////////////////////////////////
 
-bool SdrModel::enqueueTransmittedBundleInCustody(DtnRoutingHeader *bundle)
+bool SdrModel::enqueueTransmittedBundleInCustody(BundlePkt *bundle)
 {
 	cout << "Node " << eid_ << " enqueueTransmittedBundleInCustody bundleId: " << bundle->getBundleId() << endl;
 
 	// If the bundle is already in memory, there is nothing to do
-	DtnRoutingHeader *bundleInCustody = this->getTransmittedBundleInCustody(bundle->getBundleId());
+	BundlePkt *bundleInCustody = this->getTransmittedBundleInCustody(bundle->getBundleId());
 	if (bundleInCustody != NULL)
 		return true;
 
 	// if there is not enough space in sdr, the bundle is deleted
 	// if another behaviour is required, the simpleCustodyModel should be used
 	// to avoid bundle deletions
-	if (!(this->isSdrFreeSpace(B(bundle->getChunkLength()).get())))
+	if (!(this->isSdrFreeSpace(bundle->getByteLength())))
 	{
 		cout << "SDRModel::enqueueTransmittedBundleInCustody(BundlePkt * bundle): Bundle exceed sdr capacity so it was not enqueue." << endl;
 		delete bundle;
@@ -440,7 +440,7 @@ bool SdrModel::enqueueTransmittedBundleInCustody(DtnRoutingHeader *bundle)
 
 	transmittedBundlesInCustody_.push_back(bundle);
 	bundlesNumber_++;
-	bytesStored_ += B(bundle->getChunkLength()).get();
+	bytesStored_ += bundle->getByteLength();
 	notify();
 	return true;
 }
@@ -449,10 +449,10 @@ void SdrModel::removeTransmittedBundleInCustody(long bundleId)
 {
 	cout << "Node " << eid_ << " removeTransmittedBundleInCustody bundleId: " << bundleId << endl;
 
-	for (list<DtnRoutingHeader*>::iterator it = transmittedBundlesInCustody_.begin(); it != transmittedBundlesInCustody_.end(); it++)
+	for (list<BundlePkt*>::iterator it = transmittedBundlesInCustody_.begin(); it != transmittedBundlesInCustody_.end(); it++)
 		if ((*it)->getBundleId() == bundleId)
 		{
-			int size = B((*it)->getChunkLength()).get();
+			int size = (*it)->getByteLength();
 			delete (*it);
 			it = transmittedBundlesInCustody_.erase(it);
 			bundlesNumber_--;
@@ -462,15 +462,15 @@ void SdrModel::removeTransmittedBundleInCustody(long bundleId)
 		}
 }
 
-DtnRoutingHeader* SdrModel::getTransmittedBundleInCustody(long bundleId)
+BundlePkt* SdrModel::getTransmittedBundleInCustody(long bundleId)
 {
-	for (list<DtnRoutingHeader*>::iterator it = transmittedBundlesInCustody_.begin(); it != transmittedBundlesInCustody_.end(); it++)
+	for (list<BundlePkt*>::iterator it = transmittedBundlesInCustody_.begin(); it != transmittedBundlesInCustody_.end(); it++)
 		if ((*it)->getBundleId() == bundleId)
 			return (*it);
 	return NULL;
 }
 
-list<DtnRoutingHeader*> SdrModel::getTransmittedBundlesInCustody()
+list<BundlePkt*> SdrModel::getTransmittedBundlesInCustody()
 {
 	return transmittedBundlesInCustody_;
 }

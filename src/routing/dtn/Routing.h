@@ -42,14 +42,14 @@ public:
 	 * Method that will be called by Dtn module when a message to other destination in the
 	 * network  arrives.
 	 */
-	virtual void msgToOtherArrive(DtnRoutingHeader *bundle, double simTime) = 0;
+	virtual void msgToOtherArrive(BundlePkt *bundle, double simTime) = 0;
 
 	/**
 	 * Method that will be called by Dtn module when a message to this node arrives.
 	 *
 	 * @Return - true if bundle must be send to app layer.
 	 */
-	virtual bool msgToMeArrive(DtnRoutingHeader *bundle) = 0;
+	virtual bool msgToMeArrive(BundlePkt *bundle) = 0;
 
 	/**
 	 * Method that will be called by Dtn module when a contact starts.

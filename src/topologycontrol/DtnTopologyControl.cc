@@ -80,20 +80,22 @@ void DtnTopologyControl::updateIntraSatelliteLinks() {
 void DtnTopologyControl::updateGroundstationLinksDtn() {
     ContactPlan *contactPlan = check_and_cast<ContactPlan *>(getParentModule()->getSubmodule("contactPlan"));
     if (contactPlan == nullptr) {
-        error("Error in TopologyControl::updateNodeLinksDtn(): contactPlan is nullptr. Make sure the module exists.");
+        error("Error in DtnTopologyControl::updateGroundstationLinksDtn(): contactPlan is nullptr. Make sure the module exists.");
     }
-    for (size_t gsId = 0; gsId < numGroundStations; gsId++) {
+    for (size_t gsId = 1; gsId < numGroundStations + 1; gsId++) {
         for (size_t satId = 0; satId < numSatellites; satId++) {
-            vector<Contact> satContacts = contactPlan->getContactsBySrcDst(gsId, satId + numGroundStations);
+
+            vector<Contact> satContacts = contactPlan->getContactsBySrcDst(gsId, getShiftedSatelliteId(satId));
             for (size_t i = 0; i < satContacts.size(); i++) {
                 Contact contact = satContacts.at(i);
                 int shiftedSatId = getShiftedSatelliteId(satId);
-                if (isDtnContactStarting(gsId, shiftedSatId, contact)){
-                    linkGroundStationToSatDtn(gsId, shiftedSatId);
+                // EV << "Shifted Sat ID: " << shiftedSatId << " Ground Station ID: " << gsId << endl;
+                if (isDtnContactStarting(contact)){
+                    linkGroundStationToSatDtn(gsId - 1, satId );
                 } else if (isDtnContactTakingPlace(gsId, shiftedSatId, contact)) {
-                    updateLinkGroundStationToSatDtn(gsId, shiftedSatId);
+                    updateLinkGroundStationToSatDtn(gsId - 1, satId);
                 } else if (isDtnContactEnding(gsId, shiftedSatId, contact)) {
-                    unlinkGroundStationToSatDtn(gsId, shiftedSatId);
+                    unlinkGroundStationToSatDtn(gsId - 1, satId);
                 }
             }
         }
@@ -108,8 +110,8 @@ void DtnTopologyControl::updateGroundstationLinksDtn() {
  * @param contact represent a Contact between two nodes in a Contact Plan
  * @return whether a contact between a GroundStation and a Satellite is starting
  */
-bool DtnTopologyControl::isDtnContactStarting(int gsId, int satId, Contact contact) { // TODO: Change name of gsId since it can be satId also
-    return contact.getSourceEid() == gsId && contact.getDestinationEid() == satId && contact.getStart() == simTime().dbl();
+bool DtnTopologyControl::isDtnContactStarting(Contact contact) {
+    return contact.getStart() == simTime().dbl();
 }
 
 /**
@@ -169,7 +171,6 @@ void DtnTopologyControl::linkGroundStationToSatDtn(int gsId, int satId) {
     if (freeIndexSat == -1) {
         error("No free sat gate index found.");
     }
-
     cGate *uplinkO = gs->getOutputGate(freeIndexGs);
     cGate *uplinkI = gs->getInputGate(freeIndexGs);
     cGate *downlinkO = sat->getOutputGate(isldirection::ISLDirection::GROUNDLINK, freeIndexSat).first;
@@ -218,7 +219,7 @@ void DtnTopologyControl::updateLinkGroundStationToSatDtn(int gsId, int satId) {
 }
 
 int DtnTopologyControl::getShiftedSatelliteId(int satId) {
-    return numGroundStations + satId;
+    return numGroundStations + satId + 1;
 }
 
 void DtnTopologyControl::updateInterSatelliteLinks() {
@@ -232,22 +233,29 @@ void DtnTopologyControl::updateInterSatelliteLinks() {
         vector<Contact> satContacts = contactPlan->getContactsBySrc(getShiftedSatelliteId(satId));
         for (size_t contactIndex = 0; contactIndex < satContacts.size(); contactIndex++) {
             Contact contact = satContacts.at(contactIndex);
-            if (contact.getSourceEid() >= numGroundStations && contact.getDestinationEid() >= numGroundStations) {
-                SatelliteRoutingBase *curSat = satellites.at(contact.getSourceEid()- numGroundStations);
-                SatelliteRoutingBase *otherSat = satellites.at(contact.getDestinationEid()- numGroundStations);
-                if (isDtnContactStarting(contact.getSourceEid(), contact.getDestinationEid(), contact)) {
+            if (contact.getSourceEid() >= numGroundStations + 1 && contact.getDestinationEid() >= numGroundStations + 1) {
+                int unshiftedCurSatId = contact.getSourceEid()- numGroundStations - 1;
+                int unshiftedOtherSatId = contact.getDestinationEid() - numGroundStations - 1;
+                SatelliteRoutingBase *curSat = satellites.at(unshiftedCurSatId);
+                SatelliteRoutingBase *otherSat = satellites.at(unshiftedOtherSatId);
+                if (isDtnContactStarting(contact)) {
                     if (curSat->isAscending()) {
                         connectSatellites(curSat, otherSat, isldirection::ISLDirection::RIGHT);
                     } else {
                         connectSatellites(curSat, otherSat, isldirection::ISLDirection::LEFT);
                     }
                 } else if (isDtnContactEnding(contact.getSourceEid(), contact.getDestinationEid(), contact)) {
+                    EV << "Disconnecting : " << contact.getSourceEid() << " " << contact.getDestinationEid() << endl;
                     if (curSat->hasRightSat() && curSat->getRightSatId() == otherSat->getId()) {
                         disconnectSatellites(curSat, otherSat, isldirection::ISLDirection::RIGHT);
                     } else if (curSat->hasLeftSat() && curSat->getLeftSatId() == otherSat->getId()) {
                         disconnectSatellites(curSat, otherSat, isldirection::ISLDirection::LEFT);
+                        disconnectSatellites(curSat, otherSat, isldirection::Direction::ISL_LEFT);
+                    } else {
+                        EV << "Disconnecting : " << endl;
                     }
                 }
+                topologyChanged = true;
             }
         }
     }

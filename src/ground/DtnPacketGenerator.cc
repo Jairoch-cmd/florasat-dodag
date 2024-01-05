@@ -16,63 +16,89 @@ void DtnPacketGenerator::initialize(int stage) {
 
         // Previous Code
         groundStationId = getParentModule()->getIndex();
+        this->eid_ = getParentModule()->getIndex() + 1;
         numGroundStations = getSystemModule()->getSubmoduleVectorSize("groundStation");
+        numSatellites = getSystemModule()->getSubmoduleVectorSize("loRaGW");
         topologycontrol = check_and_cast<topologycontrol::TopologyControlBase *>(getSystemModule()->getSubmodule("topologyControl"));
         routingTable = check_and_cast<networklayer::ConstellationRoutingTable *>(getSystemModule()->getSubmodule("constellationRoutingTable"));
-        routingModule = check_and_cast<routing::RoutingBase *>(getSystemModule()->getSubmodule("routing"));
+        contactPlan = check_and_cast<ContactPlan *>(getSystemModule()->getSubmodule("contactPlan"));
 
-        numSent = 0;
-        numReceived = 0;
-        sentBytes = B(0);
-        receivedBytes = B(0);
-        WATCH(numSent);
-        WATCH(numReceived);
-        WATCH(sentBytes);
-        WATCH(receivedBytes);
+        // Register signals
+        appBundleSent = registerSignal("appBundleSent");
+        appBundleReceived = registerSignal("appBundleReceived");
+        appBundleReceivedHops = registerSignal("appBundleReceivedHops");
+        appBundleReceivedDelay = registerSignal("appBundleReceivedDelay");
     }
 }
 
 void DtnPacketGenerator::finish() {
-    // This function is called by OMNeT++ at the end of the simulation.
-    EV << "Sent:     " << numSent << endl;
-    EV << "Received: " << numReceived << endl;
-    EV << "Hop count, min:    " << hopCountStats.getMin() << endl;
-    EV << "Hop count, max:    " << hopCountStats.getMax() << endl;
-    EV << "Hop count, mean:   " << hopCountStats.getMean() << endl;
-    EV << "Hop count, stddev: " << hopCountStats.getStddev() << endl;
 
-    recordScalar("#sent", numSent);
-    recordScalar("#received", numReceived);
-
-    hopCountStats.recordAs("hop count");
 }
 
 void DtnPacketGenerator::handleMessage(cMessage *msg) {
-    auto pkt = check_and_cast<inet::Packet *>(msg);
-    if (msg->arrivedOn("satelliteLink$i")) {
-        decapsulate(pkt);
-        send(pkt, "transportOut");
-    } else if (msg->arrivedOn("transportIn")) {
-        auto frame = pkt->peekAtFront<DtnTransportHeader>();
+    if (msg->arrivedOn("transportIn") && msg->getKind() == TRANSPORT_HEADER) {
+        auto pkt = check_and_cast<inet::Packet *>(msg);
+        auto trafficGenMsg = pkt->peekAtFront<DtnTransportHeader>();
+        EV << "Bundles Number: " << trafficGenMsg->getBundlesNumber()
+           << " Bundles Destination Id: " << trafficGenMsg->getDestinationEid()
+           << " Bundle Size: " << trafficGenMsg->getSize()
+           << " Bundle Interval: " << trafficGenMsg->getInterval()
+           << " Bundle TTL: " << trafficGenMsg->getTtl()
+           << " GroundStation Id: " << this->eid_<< endl;
+        BundlePkt* bundle = new BundlePkt("bundle", BUNDLE);
+        bundle->setSchedulingPriority(BUNDLE);
 
-        EV << "Bundles Number: " << frame->getBundlesNumber()
-           << "Bundles Destination Id: " << frame->getDestinationEid()
-           << "Bundle Size: " << frame->getSize()
-           << "Bundle Interval: " << frame->getInterval()
-           << "Bundle TTL: " << frame->getTtl() << endl;
+        // Bundle properties
+        char bundleName[200];
+        sprintf(bundleName, "Src:%d,Dst:%d(id:%d)", (int)this->eid_, (int)trafficGenMsg->getDestinationEid(), (int) bundle->getId());
+        bundle->setBundleId(bundle->getId());
+        bundle->setName(bundleName);
+        bundle->setBitLength(trafficGenMsg->getSize() * 8);
+        bundle->setByteLength(trafficGenMsg->getSize());
 
-//        int dstGs = routingTable->getGroundstationFromAddress(L3Address(frame->getDstIpAddress()));
-//
-//        auto satPair = routingModule->calculateFirstAndLastSatellite(groundStationId, dstGs);
-//        auto firstSat = satPair.first;
-//        auto lastSat = satPair.second;
-//
-//        encapsulate(pkt, dstGs, firstSat, lastSat);
-//
-//        int gateIndex = topologycontrol->getGroundstationSatConnection(groundStationId, firstSat).gsGateIndex;
-//        send(pkt, "satelliteLink$o", gateIndex);
-    } else {
-        error("Unexpected gate");
+        // Bundle fields (set by source node)
+        bundle->setSourceEid(this->eid_);
+        bundle->setDestinationEid(trafficGenMsg->getDestinationEid());
+        bundle->setReturnToSender(par("returnToSender"));
+        bundle->setCritical(par("critical"));
+        bundle->setCustodyTransferRequested(par("custodyTransfer"));
+        bundle->setTtl(trafficGenMsg->getTtl());
+        bundle->setCreationTimestamp(simTime());
+        bundle->setQos(2);
+        bundle->setBundleIsCustodyReport(false);
+
+        // Bundle meta-data (set by intermediate nodes)
+        bundle->setHopCount(0);
+        bundle->setNextHopEid(0);
+        bundle->setSenderEid(0);
+        bundle->setCustodianEid(this->eid_);
+        bundle->getVisitedNodesForUpdate().clear();
+        routing::CgrRoute emptyRoute;
+        emptyRoute.nextHop = EMPTY_ROUTE;
+        bundle->setCgrRoute(emptyRoute);
+
+        send(bundle, "dtnTransportInOut$o");
+        emit(appBundleSent, true);
+    }
+    else if (msg->getKind() == BUNDLE)
+    {
+        BundlePkt* bundle = check_and_cast<BundlePkt *>(msg);
+        char bundleName[10];
+        sprintf(bundleName, "Src:%d,Dst:%d(id:%d)", bundle->getSourceEid() , bundle->getDestinationEid(), (int) bundle->getId());
+        EV << "Bundle Received in DtnPacketGenerator " << bundleName << endl;
+
+        int destinationEid = bundle->getDestinationEid();
+        if (this->eid_ == destinationEid)
+        {
+            emit(appBundleReceived, true);
+            emit(appBundleReceivedHops, bundle->getHopCount());
+            emit(appBundleReceivedDelay, simTime() - bundle->getCreationTimestamp());
+            delete msg;
+        }
+        else
+        {
+            throw cException("Error: message received in wrong destination");
+        }
     }
 }
 

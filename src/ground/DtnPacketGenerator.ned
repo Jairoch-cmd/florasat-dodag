@@ -21,7 +21,6 @@ simple DtnPacketGenerator
 {
     parameters:
         @display("i=block/app");
-        int numGroundLinks = default(40);
         bool enable = default(false); // Traffic Generator Enabled
         string destinationEid = default("1"); // Generated Bundles destination EiD
         string bundlesNumber = default("1"); // Number of Bundles to Generate
@@ -49,7 +48,7 @@ simple DtnPacketGenerator
         @statistic[appBundleReceivedDelay](title="appBundleReceivedDelay"; source="appBundleReceivedDelay"; record=mean,max,min,histogram; interpolationmode=none);
         
     gates:
-        inout satelliteLink[numGroundLinks] @labels(satelliteLink);
         input transportIn;
         output transportOut;
+        inout dtnTransportInOut;
 }
