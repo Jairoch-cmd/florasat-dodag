@@ -8,17 +8,14 @@
 
 #include "cOrbitA.h"
 
+#include <cassert>
 #include <cmath>
 #include <ctime>
-#include <cassert>
 
-#include "cVector.h"
 #include "cEci.h"
-#include "ccoord.h"
 #include "cJulian.h"
-#include "cNoradSGP4.h"
-#include "cNoradSDP4.h"
-#include "cNoradSGP4A.h"
+#include "cVector.h"
+#include "ccoord.h"
 
 // This class accepts a single satellite's Keplerian elements and provides information
 // regarding the satellite's orbit such as period, axis length,
@@ -26,112 +23,114 @@
 // New modification introduced on 18-03-2022 by Diego Maldonado
 // cOrbitA constructor now admits raan and meanAnomaly arguments in
 // order to allow the definition of particular orbits for each satellite
-cOrbitA::cOrbitA(std::string satNameA, int epochY, double epochD, double altitude, double ecc, double incl, double meanAnom, double bstarA,
-        double dragA, int satIndex, int planes, int satPerPlane, double raanA, double argPerigeeA) :
-   m_pNoradModel(NULL)
-{
-   satName = satNameA;
-   epochYear = epochY;
-   epochDay = epochD;
-   eccentricity = ecc;
-   inclination = incl*RADS_PER_DEG;
-   meanAnomaly = meanAnom*RADS_PER_DEG;
-   argPerigee = argPerigeeA*RADS_PER_DEG;
-   bstar = bstarA;
-   drag = dragA;
-   raan = raanA*RADS_PER_DEG;
+cOrbitA::cOrbitA(std::string satNameA, int epochY, double epochD, double altitude_meter, double ecc, double incl, double meanAnom, double bstarA,
+                 double dragA, int satIndex, int planes, int satPerPlane, double raanA, double argPerigeeA) : m_pNoradModel(NULL) {
+    satName = satNameA;
+    epochYear = epochY;
+    epochDay = epochD;
+    eccentricity = ecc;
+    inclination = incl * RADS_PER_DEG;
+    meanAnomaly = meanAnom * RADS_PER_DEG;
+    argPerigee = argPerigeeA * RADS_PER_DEG;
+    bstar = bstarA;
+    drag = dragA;
+    raan = raanA * RADS_PER_DEG;
 
+    // int currentPlane = trunc(satIndex/satPerPlane);
 
-   //int currentPlane = trunc(satIndex/satPerPlane);
+    // index of a satellite within a plane
+    // int planeIndex = (satIndex % (planes*satPerPlane))-(satPerPlane*currentPlane);
 
-   //index of a satellite within a plane
-   //int planeIndex = (satIndex % (planes*satPerPlane))-(satPerPlane*currentPlane);
+    // RAAN value, uniformly created so that there are equally spaced orbital planes for even coverage.
+    //  raan = ((360.0/planes)*currentPlane) * RADS_PER_DEG;
 
-   //RAAN value, uniformly created so that there are equally spaced orbital planes for even coverage.
-   // raan = ((360.0/planes)*currentPlane) * RADS_PER_DEG;
+    // Denotes the position of a satellite within its plane.
+    //  meanAnomaly = (((360.0/satPerPlane)*planeIndex))*RADS_PER_DEG;
 
-   //Denotes the position of a satellite within its plane.
-   // meanAnomaly = (((360.0/satPerPlane)*planeIndex))*RADS_PER_DEG;
+    m_jdEpoch = cJulian(epochYear, epochDay);
 
-   if (epochYear < 57)
-      epochYear += 2000;
-   else
-      epochYear += 1900;
+    m_secPeriod = -1.0;
 
-   m_jdEpoch = cJulian(epochYear, epochDay);
+    double height = XKMPER_WGS72 + (altitude_meter / 1000.0);
 
-   m_secPeriod = -1.0;
+    double velocity = sqrt(GM / height);
+    meanMotion = SEC_PER_DAY / ((TWOPI * height) / velocity);
 
-   double velocity = sqrt(GM/(XKMPER_WGS72+altitude));
-   meanMotion = SEC_PER_DAY/((TWOPI*(XKMPER_WGS72+altitude))/velocity);
+    // Recover the original mean motion and semimajor axis from the
+    // input elements.
+    const double mm = meanMotion;
+    const double rpmin = mm * 2 * PI / MIN_PER_DAY;  // rads per minute
 
-   // Recover the original mean motion and semimajor axis from the
-   // input elements.
-   const double mm     = meanMotion;
-   const double rpmin  = mm * 2 * PI / MIN_PER_DAY;   // rads per minute
-
-   const double a1     = std::pow(XKE / rpmin, TWOTHRD);
-   const double e      = eccentricity;
-   const double i      = inclination;
-   const double temp   = (1.5 * CK2 * (3.0 * sqr(cos(i)) - 1.0) / std::pow(1.0 - e * e, 1.5));
-   const double delta1 = temp / (a1 * a1);
-   const double a0     = a1 *
+    const double a1 = std::pow(XKE / rpmin, TWOTHRD);
+    const double e = eccentricity;
+    const double i = inclination;
+    const double temp = (1.5 * CK2 * (3.0 * sqr(cos(i)) - 1.0) / std::pow(1.0 - e * e, 1.5));
+    const double delta1 = temp / (a1 * a1);
+    const double a0 = a1 *
                       (1.0 - delta1 *
-                      ((1.0 / 3.0) + delta1 *
-                      (1.0 + 134.0 / 81.0 * delta1)));
+                                 ((1.0 / 3.0) + delta1 *
+                                                    (1.0 + 134.0 / 81.0 * delta1)));
 
-   const double delta0 = temp / (a0 * a0);
+    const double delta0 = temp / (a0 * a0);
 
-   m_mnMotionRec        = rpmin / (1.0 + delta0);
-   m_aeAxisSemiMinorRec = a0 / (1.0 - delta0);
-   m_aeAxisSemiMajorRec = m_aeAxisSemiMinorRec / sqrt(1.0 - (e * e));
-   m_kmPerigeeRec       = XKMPER_WGS72 * (m_aeAxisSemiMajorRec * (1.0 - e) - AE);
-   m_kmApogeeRec        = XKMPER_WGS72 * (m_aeAxisSemiMajorRec * (1.0 + e) - AE);
+    m_mnMotionRec = rpmin / (1.0 + delta0);
+    m_aeAxisSemiMinorRec = a0 / (1.0 - delta0);
+    m_aeAxisSemiMajorRec = m_aeAxisSemiMinorRec / sqrt(1.0 - (e * e));
+    m_kmPerigeeRec = XKMPER_WGS72 * (m_aeAxisSemiMajorRec * (1.0 - e) - AE);
+    m_kmApogeeRec = XKMPER_WGS72 * (m_aeAxisSemiMajorRec * (1.0 + e) - AE);
 
-   m_pNoradModel = new cNoradSGP4A(*this);
+    m_pNoradModel = new cNoradSGP4A(*this);
 }
 
-cOrbitA::~cOrbitA()
-{
-   delete m_pNoradModel;
+cOrbitA::~cOrbitA() {
+    delete m_pNoradModel;
 }
 
 //-----------------------------------------------------
 // Return the period in seconds
 //-----------------------------------------------------
-double cOrbitA::Period() const
-{
-   if (m_secPeriod < 0.0) {
-      // Calculate the period using the recovered mean motion.
-      if (m_mnMotionRec == 0)
-         m_secPeriod = 0.0;
-      else
-         m_secPeriod = (2 * PI) / m_mnMotionRec * 60.0;
-   }
-   return m_secPeriod;
+double cOrbitA::Period() const {
+    if (m_secPeriod < 0.0) {
+        // Calculate the period using the recovered mean motion.
+        if (m_mnMotionRec == 0)
+            m_secPeriod = 0.0;
+        else
+            m_secPeriod = (2 * PI) / m_mnMotionRec * 60.0;
+    }
+    return m_secPeriod;
 }
 
 //-----------------------------------------------------
 // Returns elapsed number of seconds from epoch to given time.
 // Note: "Predicted" TLEs can have epochs in the future.
 //-----------------------------------------------------
-double cOrbitA::TPlusEpoch(const cJulian& gmt) const
-{
-   return gmt.spanSec(Epoch());
+double cOrbitA::TPlusEpoch(const cJulian& gmt) const {
+    return gmt.spanSec(Epoch());
 }
 
 //-----------------------------------------------------
 // Returns the mean anomaly in radians at given GMT.
 // At epoch, the mean anomaly is given by the elements data.
 //-----------------------------------------------------
-double cOrbitA::mnAnomaly(cJulian gmt) const
-{
-   const double span = TPlusEpoch(gmt);
-   const double P    = Period();
+double cOrbitA::mnAnomaly(cJulian gmt) const {
+    const double span = TPlusEpoch(gmt);
+    const double P = Period();
 
-   assert(P != 0.0);
+    assert(P != 0.0);
 
-   return std::fmod(meanAnomaly + (TWOPI * (span / P)), TWOPI);
+    return std::fmod(meanAnomaly + (TWOPI * (span / P)), TWOPI);
+}
+
+//-----------------------------------------------------
+// Returns the mean anomaly in radians after given span in seconds.
+// At epoch, the mean anomaly is given by the elements data.
+//-----------------------------------------------------
+double cOrbitA::mnAnomaly(double span_in_sec) const {
+    const double P = Period();
+
+    assert(P != 0.0);
+
+    return std::fmod(meanAnomaly + (TWOPI * (span_in_sec / P)), TWOPI);
 }
 
 //-----------------------------------------------------
@@ -141,11 +140,10 @@ double cOrbitA::mnAnomaly(cJulian gmt) const
 // the ECI object are kilometer-based.
 // tsince  - Time in minutes since the TLE epoch (GMT).
 //-----------------------------------------------------
-bool cOrbitA::getPosition(double tsince, cEci* pEci) const
-{
-   const bool rc = m_pNoradModel->getPosition(tsince, *pEci);
-   pEci->ae2km();
-   return rc;
+bool cOrbitA::getPosition(double tsince, cEci& pEci) const {
+    const bool rc = m_pNoradModel->getPosition(tsince, pEci);
+    pEci.ae2km();
+    return rc;
 }
 
 //-----------------------------------------------------
@@ -156,8 +154,6 @@ bool cOrbitA::getPosition(double tsince, cEci* pEci) const
 // because many satellites, especially debris, have the same name and
 // would otherwise appear to be the same satellite in ouput data.
 //-----------------------------------------------------
-std::string cOrbitA::SatName(bool fAppendId /* = false */) const
-{
-   return satName;
+std::string cOrbitA::SatName(bool fAppendId /* = false */) const {
+    return satName;
 }
-

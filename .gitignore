@@ -37,3 +37,6 @@ simulations/**/valgrind.out
 simulations/**/log.txt
 simulations/**/*.csv
 /.pydevproject
+
+# Vscode
+.vscode/
