@@ -1,6 +1,0 @@
-<!--This has no real use and is more of an example-->
-<scenario>
-    <set-isl-state t="0s" satid="44" value="DISABLED" />
-    <set-isl-state t="0s" satid="34" value="DISABLED" />
-    <set-isl-state t="0s" satid="14" dir="UP" value="DISABLED" />
-</scenario>
