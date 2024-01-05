@@ -39,7 +39,8 @@ using namespace inet::physicallayer;
 
 class LoRaGWMac: public MacProtocolBase {
 public:
-
+    bool waitingForDC;
+    cMessage *dutyCycleTimer;
     virtual void initialize(int stage) override;
     virtual void finish() override;
 
@@ -68,7 +69,6 @@ protected:
     int outGate = -1;
     MacAddress address;
 
-    bool waitingForDC;
     int satIndex;
 
     int lastSentMeasurement;
@@ -93,8 +93,6 @@ protected:
     simtime_t maxToA = -1;
     simtime_t clockThreshold = -1;
     simtime_t classSslotTime = -1;
-
-    cMessage *dutyCycleTimer = nullptr;
 
     /** End of the beacon period */
     cMessage *beaconPeriod = nullptr;

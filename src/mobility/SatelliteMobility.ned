@@ -11,5 +11,5 @@ simple SatelliteMobility extends MovingMobilityBase
         @class(SatelliteMobility);
         @display("i=block/cogwheel_s");
         bool displaySpanArea = default(false);
-        int effectiveSlant = default(0);
+        int loRaRange = default(0);
 }

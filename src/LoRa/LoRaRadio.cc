@@ -42,8 +42,7 @@ simsignal_t LoRaRadio::droppedPacket = cComponent::registerSignal("droppedPacket
 
 void LoRaRadio::initialize(int stage)
 {
-    //iAmReceivingAlready = false;
-    FlatRadioBase::initialize(stage);
+    NarrowbandRadioBase::initialize(stage);
     if (stage == INITSTAGE_LOCAL) {
         iAmGateway = par("iAmGateway").boolValue();
     }
@@ -123,7 +122,7 @@ void LoRaRadio::handleMessageWhenUp(cMessage *message)
 
 void LoRaRadio::handleSelfMessage(cMessage *message)
 {
-    FlatRadioBase::handleSelfMessage(message);
+    NarrowbandRadioBase::handleSelfMessage(message);
     /*if (message == switchTimer)
         handleSwitchTimer(message);
     else if (message == transmissionTimer)
@@ -250,7 +249,7 @@ void LoRaRadio::handleNodeCrash()
 
 void LoRaRadio::startTransmission(Packet *macFrame, IRadioSignal::SignalPart part)
 {
-    FlatRadioBase::startTransmission(macFrame, part);
+    NarrowbandRadioBase::startTransmission(macFrame, part);
    /* auto radioFrame = createSignal(macFrame);
     auto transmission = radioFrame->getTransmission();
     transmissionTimer->setKind(part);
@@ -269,7 +268,7 @@ void LoRaRadio::startTransmission(Packet *macFrame, IRadioSignal::SignalPart par
 
 void LoRaRadio::continueTransmission()
 {
-    FlatRadioBase::continueTransmission();
+    NarrowbandRadioBase::continueTransmission();
     /*
     auto previousPart = (IRadioSignal::SignalPart)transmissionTimer->getKind();
     auto nextPart = (IRadioSignal::SignalPart)(previousPart + 1);
@@ -286,7 +285,7 @@ void LoRaRadio::continueTransmission()
 
 void LoRaRadio::endTransmission()
 {
-    FlatRadioBase::endTransmission();
+    NarrowbandRadioBase::endTransmission();
     /*
     auto part = (IRadioSignal::SignalPart)transmissionTimer->getKind();
     auto radioFrame = static_cast<Signal *>(transmissionTimer->getContextPointer());
@@ -306,7 +305,7 @@ void LoRaRadio::endTransmission()
 
 void LoRaRadio::abortTransmission()
 {
-    FlatRadioBase::abortTransmission();
+    NarrowbandRadioBase::abortTransmission();
  /*   auto part = (IRadioSignal::SignalPart)transmissionTimer->getKind();
     auto radioFrame = static_cast<Signal *>(transmissionTimer->getContextPointer());
     auto transmission = radioFrame->getTransmission();
@@ -320,7 +319,7 @@ void LoRaRadio::abortTransmission()
 
 WirelessSignal *LoRaRadio::createSignal(Packet *packet) const
 {
-    return FlatRadioBase::createSignal(packet);
+    return NarrowbandRadioBase::createSignal(packet);
     /*
     Signal *radioFrame = check_and_cast<Signal *>(medium->transmitPacket(this, packet));
     ASSERT(radioFrame->getDuration() != 0);
@@ -330,11 +329,10 @@ WirelessSignal *LoRaRadio::createSignal(Packet *packet) const
 
 void LoRaRadio::startReception(cMessage *timer, IRadioSignal::SignalPart part)
 {
-
-   // FlatRadioBase::startReception(timer, part);
+   NarrowbandRadioBase::startReception(timer, part);
 
     //auto part = (IRadioSignal::SignalPart)timer->getKind();
-    auto signal = static_cast<WirelessSignal *>(timer->getControlInfo());
+/*    auto signal = static_cast<WirelessSignal *>(timer->getControlInfo());
     auto arrival = signal->getArrival();
     auto reception = signal->getReception();
     //auto signal = static_cast<Signal *>(timer->getControlInfo());
@@ -371,12 +369,12 @@ void LoRaRadio::startReception(cMessage *timer, IRadioSignal::SignalPart part)
     //check_and_cast<LoRaMedium *>(medium)->fireReceptionStarted(reception);
     //check_and_cast<RadioMedium *>(medium)->emit(receptionStartedSignal, check_and_cast<const cObject *>(reception));
     check_and_cast<LoRaMedium *>(medium)->emit(IRadioMedium::signalArrivalStartedSignal, check_and_cast<const cObject *>(reception));
-
+*/
 }
 
 void LoRaRadio::continueReception(cMessage *timer)
 {
-    FlatRadioBase::continueReception(timer);
+    NarrowbandRadioBase::continueReception(timer);
  /*   auto previousPart = (IRadioSignal::SignalPart)timer->getKind();
     auto nextPart = (IRadioSignal::SignalPart)(previousPart + 1);
     auto radioFrame = static_cast<Signal *>(timer->getControlInfo());
@@ -423,25 +421,20 @@ void LoRaRadio::endReception(cMessage *timer)
     auto signal = static_cast<WirelessSignal *>(timer->getControlInfo());
     auto arrival = signal->getArrival();
     auto reception = signal->getReception();
-
-    if (timer == receptionTimer && isReceiverMode(radioMode) && arrival->getEndTime() == simTime())
-        {
+    
+    if (timer == receptionTimer && isReceiverMode(radioMode) && arrival->getEndTime() == simTime()) {
         auto transmission = signal->getTransmission();
 
         // TODO: this would draw twice from the random number generator in isReceptionSuccessful: auto isReceptionSuccessful = medium->isReceptionSuccessful(this, transmission, part);
         auto isReceptionSuccessful = medium->getReceptionDecision(this, signal->getListening(), transmission, part)->isReceptionSuccessful();
-        EV_INFO << "Reception ended: " << (isReceptionSuccessful ? "\x1b[1msuccessfully\x1b[0m" : "\x1b[1munsuccessfully\x1b[0m") << " for "
-                << (IWirelessSignal *)signal << " " << IRadioSignal::getSignalPartName(part) << " as " << reception << endl;
-
+        EV_INFO << "Reception ended: " << (isReceptionSuccessful ? "\x1b[1msuccessfully\x1b[0m" : "\x1b[1munsuccessfully\x1b[0m") << " for " << (IWirelessSignal *)signal << " " << IRadioSignal::getSignalPartName(part) << " as " << reception << endl;
         auto macFrame = medium->receivePacket(this, signal);
         take(macFrame);
         decapsulate(macFrame);
 
         if (isReceptionSuccessful)
             sendUp(macFrame);
-
-        else
-        {
+        else {
             emit(LoRaRadio::droppedPacket, 0);
             delete macFrame;
         }
@@ -454,7 +447,7 @@ void LoRaRadio::endReception(cMessage *timer)
     updateTransceiverPart();
     delete timer;
     // TODO: move to radio medium
-    check_and_cast<RadioMedium *>(medium)->emit(IRadioMedium::signalArrivalEndedSignal, check_and_cast<const cObject *>(reception));
+    check_and_cast<RadioMedium *>(medium.get())->emit(IRadioMedium::signalArrivalEndedSignal, check_and_cast<const cObject *>(reception));
 /*
     auto part = (IRadioSignal::SignalPart)timer->getKind();
     auto signal = static_cast<Signal *>(timer->getControlInfo());
@@ -499,7 +492,7 @@ void LoRaRadio::endReception(cMessage *timer)
 
 void LoRaRadio::abortReception(cMessage *timer)
 {
-    FlatRadioBase::abortReception(timer);
+    NarrowbandRadioBase::abortReception(timer);
   /*  auto radioFrame = static_cast<Signal *>(timer->getControlInfo());
     auto part = (IRadioSignal::SignalPart)timer->getKind();
     auto reception = radioFrame->getReception();
@@ -538,18 +531,18 @@ void LoRaRadio::sendUp(Packet *macFrame)
     if (errorTag && !std::isnan(errorTag->getSymbolErrorRate()))
         emit(symbolErrorRateSignal, errorTag->getSymbolErrorRate());
     EV_INFO << "Sending up " << macFrame << endl;
-    FlatRadioBase::sendUp(macFrame);
+    NarrowbandRadioBase::sendUp(macFrame);
     //send(macFrame, upperLayerOut);
 }
 
-double LoRaRadio::getCurrentTxPower()
-{
-    return currentTxPower;
-}
-
-void LoRaRadio::setCurrentTxPower(double txPower)
-{
-    currentTxPower = txPower;
-}
+//double LoRaRadio::getCurrentTxPower()
+//{
+//    return currentTxPower;
+//}
+//
+//void LoRaRadio::setCurrentTxPower(double txPower)
+//{
+//    currentTxPower = txPower;
+//}
 
 } // namespace inet
