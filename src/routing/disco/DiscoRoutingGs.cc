@@ -14,6 +14,7 @@ namespace disco {
 Define_Module(DiscoRoutingGs);
 
 std::pair<int, int> DiscoRoutingGs::calculateFirstAndLastSatellite(int dstGs) {
+    Enter_Method("calculateFirstAndLastSatellite");
     GroundStationRoutingBase* dstGsInfo = topologyControl->getGroundstationInfo(dstGs);
 
     if (!gs->isConnectedToAnySat()) {
@@ -100,6 +101,9 @@ std::pair<int, int> DiscoRoutingGs::calculateFirstAndLastSatellite(int dstGs) {
     int index = intuniform(0, numberNearestPairs - 1);
     std::set<std::pair<int, int>>::iterator iter = nearest.begin();
     std::advance(iter, index);
+
+    int src = (*iter).first;
+    int dst = (*iter).second;
 
 #ifndef NDEBUG
     ASSERT(iter->first != -1);

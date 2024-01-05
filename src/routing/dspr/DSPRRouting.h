@@ -28,7 +28,7 @@ class DSPRRouting : public RoutingBase {
     std::vector<std::vector<int>> costMatrix;
 
    public:
-    virtual void handleTopologyChange() override;
+    virtual void handleTopologyChange(bool topologyChanges) override;
     virtual void preparePacket(inet::Packet* pkt) override;
     virtual void wrapUpPacket(inet::Packet* pkt) override;
     virtual void handlePacket(inet::Packet* pkt) override;

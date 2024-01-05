@@ -54,16 +54,16 @@ void TopologyControlBase::initialize(int stage) {
            << "islDelay: " << islDelay << "; "
            << "islDatarate: " << islDatarate << "; "
            << "minimumElevation: " << minimumElevation << endl;
-    } else if (stage == inet::INITSTAGE_LINK_LAYER) {
+    } else if (stage == inet::INITSTAGE_PHYSICAL_LAYER) {
         numSatellites = getSystemModule()->getSubmoduleVectorSize("loRaGW");
         numGroundStations = getSystemModule()->getSubmoduleVectorSize("groundStation");
-
+    } else if (stage == inet::INITSTAGE_LINK_LAYER) {
         // calculated properties
         satsPerPlane = numSatellites / planeCount;
-        raanDelta = (walkerType == WalkerType::DELTA ? 360.0 : 180.0) / planeCount;     // ΔΩ = 2𝜋/𝑃 in [0,2𝜋]
-        phaseDiff = 360.0 / satsPerPlane;                                           // ΔΦ = 2𝜋/Q in [0,2𝜋]
-        phaseOffset = (360.0 * interPlaneSpacing) / numSatellites;                  // Δ𝑓 = 2𝜋𝐹/𝑃𝑄 in [0,2𝜋[
-        // std::cout << "ΔΩ=" << raanDelta << "; ΔΦ=" << phaseDiff << "; Δf=" << phaseOffset << endl; 
+        raanDelta = (walkerType == WalkerType::DELTA ? 360.0 : 180.0) / planeCount;  // ΔΩ = 2𝜋/𝑃 in [0,2𝜋]
+        phaseDiff = 360.0 / satsPerPlane;                                            // ΔΦ = 2𝜋/Q in [0,2𝜋]
+        phaseOffset = (360.0 * interPlaneSpacing) / numSatellites;                   // Δ𝑓 = 2𝜋𝐹/𝑃𝑄 in [0,2𝜋[
+        // std::cout << "ΔΩ=" << raanDelta << "; ΔΦ=" << phaseDiff << "; Δf=" << phaseOffset << endl;
 
         // validate state
         VALIDATE(raanDelta >= 0.0 && raanDelta <= 360.0);
@@ -127,7 +127,7 @@ GsSatConnection const &TopologyControlBase::getGroundstationSatConnection(int gs
 int TopologyControlBase::calculateSatelliteId(int plane, int numberInPlane) const {
     ASSERT(plane >= 0 && plane < planeCount);
     ASSERT(numberInPlane >= 0 && numberInPlane < satsPerPlane);
-    
+
     int id = plane * satsPerPlane + numberInPlane;
     ASSERT(id >= 0 && id < numSatellites);
     return id;

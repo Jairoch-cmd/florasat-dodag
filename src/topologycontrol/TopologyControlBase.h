@@ -139,7 +139,6 @@ class TopologyControlBase : public ClockUserModuleMixin<cSimpleModule> {
     /** @brief Used to indicate if there was a change to the topology. */
     bool topologyChanged = false;
 
-   private:
     /**
      * @brief The simulation time interval used to regularly signal mobility state changes.
      *

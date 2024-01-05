@@ -26,19 +26,21 @@ void DDRARouting::handleMessage(cMessage *msg) {
     error("DDRARouting::handleMessage(): Unexpected message.");
 }
 
-void DDRARouting::handleTopologyChange() {
-    Enter_Method("handleTopologyChange");
+void DDRARouting::handleTopologyChange(bool topologyChanges) {
+    // Enter_Method("handleTopologyChange");
     // reset state
     leftDrops = 0;
     upDrops = 0;
     rightDrops = 0;
     downDrops = 0;
 
-    // clear dynamic state
-    failedLinks.clear();
-    costMatrix.clear();
-    applyDynamicRoutes();
-    recalculateRoutes();
+    if (topologyChanges || !failedLinks.empty()) {
+        costMatrix = ((topologycontrol::ConstellationTopologyControl *)topologyControl)->getCostMatrix();
+        failedLinks.clear();
+        knownUnroutableSats.clear();
+        clearRoutes();
+        applyDynamicRoutes();
+    }
 }
 
 void DDRARouting::handlePacket(inet::Packet *pkt) {
@@ -62,12 +64,52 @@ void DDRARouting::handlePacket(inet::Packet *pkt) {
         return;
     }
 
+    // check if is non reachable destination
+    if (flora::core::utils::set::contains(knownUnroutableSats, dstSat)) {
+        sender->dropPacket(pkt, NO_ROUTE_FOUND, false);
+        return;
+    }
+
     // get next hop
     try {
         sender->sendMessage(pkt, getNextHop(dstSat), false);
     } catch (const routing::core::NoSuchRouteException &nsre) {
-        EV_DEBUG << pkt << " unroutable!" << endl;
-        sender->dropPacket(pkt, NO_ROUTE_FOUND, false);
+        EV << pkt << " unroutable!" << endl;
+        // hop now known
+        core::dspa::DijkstraResultEarlyAbort dijkstraRes = core::dspa::runDijkstraEarlyAbort(costMatrix, satId, {dstSat});
+
+        auto path = core::dspa::reconstructPath(dijkstraRes);
+
+        if (path.size() == 0) {
+            // no route found
+            EV << "Still no route found from " << satId << " to " << dstSat << endl;
+            knownUnroutableSats.emplace(dstSat);
+            sender->dropPacket(pkt, NO_ROUTE_FOUND, false);
+            return;
+        };
+
+        int nextSatId = path[1];
+
+        int leftSatId = sat->hasLeftSat() ? sat->getLeftSatId() : -1;
+        int upSatId = sat->hasUpSat() ? sat->getUpSatId() : -1;
+        int rightSatId = sat->hasRightSat() ? sat->getRightSatId() : -1;
+        int downSatId = sat->hasDownSat() ? sat->getDownSatId() : -1;
+
+        if (nextSatId == leftSatId) {
+            setRoute(dstSat, ISLDirection::LEFT);
+            sender->sendMessage(pkt, ISLDirection::LEFT, false);
+        } else if (nextSatId == upSatId) {
+            setRoute(dstSat, ISLDirection::UP);
+            sender->sendMessage(pkt, ISLDirection::UP, false);
+        } else if (nextSatId == rightSatId) {
+            setRoute(dstSat, ISLDirection::RIGHT);
+            sender->sendMessage(pkt, ISLDirection::RIGHT, false);
+        } else if (nextSatId == downSatId) {
+            setRoute(dstSat, ISLDirection::DOWN);
+            sender->sendMessage(pkt, ISLDirection::DOWN, false);
+        } else {
+            error("%d is not connected to expected next hop %d", satId, nextSatId);
+        }
     }
 }
 
@@ -108,14 +150,16 @@ void DDRARouting::handleControlPacket(inet::Ptr<const flora::routing::ddra::DDRA
 
         // debug logs
 #ifndef NDEBUG
-        EV_DEBUG << "Satellite " << satId << " received congested notification from " << srcSat << endl;
+        EV_DEBUG << "Satellite " << satId << " received uncongested notification from " << srcSat << endl;
         EV_DEBUG << " -> " << satId << "'s known congested sats: " << flora::core::utils::set::toString(congestedSats.begin(), congestedSats.end()) << endl;
 #endif
     } else {
         error("Unexpected type");
     }
+    knownUnroutableSats.clear();
     applyDynamicRoutes();
-    recalculateRoutes();
+    clearRoutes();
+    // recalculateRoutes();
 }
 
 void DDRARouting::handlePacketDrop(Packet *pkt, PacketDropReason reason) {
@@ -239,9 +283,6 @@ void DDRARouting::createControlPacket(PacketType type, int failureTargetSat) {
 
 void DDRARouting::applyDynamicRoutes() {
     int numSats = topologyControl->getNumberOfSatellites();
-    if (costMatrix.empty()) {
-        costMatrix = core::dspa::buildShortestPathCostMatrix(numSats, topologyControl->getSatellites());
-    }
     // apply known link failures
     for (auto it = failedLinks.begin(); it != failedLinks.end(); it++) {
         costMatrix[it->srcSat][it->dstSat] = INT_MAX;
@@ -249,9 +290,7 @@ void DDRARouting::applyDynamicRoutes() {
 
     // apply congested sats
     for (auto it = congestedSats.begin(); it != congestedSats.end(); it++) {
-        for (size_t i = 0; i < numSats; i++) {
-            costMatrix[i][*it] = INT_MAX;
-        }
+        costMatrix[satId][*it] = INT_MAX;
     }
 }
 

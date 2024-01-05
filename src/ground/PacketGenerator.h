@@ -29,6 +29,7 @@
 #include "routing/SendOnTag_m.h"
 #include "routing/core/DijkstraShortestPath.h"
 #include "routing/core/NoSuchRouteException.h"
+#include "core/utils/SetUtils.h"
 #include "satellite/SendAtTag_m.h"
 #include "satellite/QueueInsertionTimeTag_m.h"
 #include "satellite/DropPacketTag_m.h"

@@ -21,6 +21,18 @@ void ConstellationTopologyControl::initialize(int stage) {
         if (timeSliceInterval > 0) {
             scheduleClockEventAfter(timeSliceInterval, timeSliceTimer);
         }
+    } else if (stage == INITSTAGE_PHYSICAL_LAYER) {
+        EV << "Reserve for " << numSatellites << " sat routing bases" << endl;
+        satRoutingBases.reserve(numSatellites);
+        for (size_t i = 0; i < numSatellites; i++) {
+            satRoutingBases.emplace_back(check_and_cast<routing::RoutingBase *>(getParentModule()->getSubmodule("loRaGW", i)->getSubmodule("routing")));
+        }
+
+        EV << "Reserve for " << numGroundStations << " gs routing bases" << endl;
+        gsRoutingBases.reserve(numGroundStations);
+        for (size_t i = 0; i < numGroundStations; i++) {
+            gsRoutingBases.emplace_back(check_and_cast<routing::RoutingBaseGs *>(getParentModule()->getSubmodule("groundStation", i)->getSubmodule("routing")));
+        }
     }
 }
 
@@ -45,7 +57,9 @@ void ConstellationTopologyControl::handleMessage(cMessage *msg) {
     Enter_Method("handleMessage");
     if (msg == timeSliceTimer) {
         EV_DEBUG << "Handle timeSliceTimer at " << simTime() << endl;
+        topologyChangeByTimeSliceTimer = true;
         trackTopologyChange();
+        topologyChangeByTimeSliceTimer = false;
         cancelClockEvent(timeSliceTimer);
         scheduleClockEventAfter(timeSliceInterval, timeSliceTimer);
     } else {
@@ -60,13 +74,13 @@ void ConstellationTopologyControl::updateTopology() {
         return;
     }
     EV_DEBUG << "Check Topo for update." << endl;
-    // core::Timer timer = core::Timer();
+    core::Timer timer = core::Timer();
     topologyChanged = false;
     // update inter-plane ISL links and ground links
     updateInterSatelliteLinks();
     updateGroundstationLinks();
 
-    // EV << "TC: Calculation took " << timer.getTime() / 1000 / 1000 << "ms" << endl;
+    EV << "TC: Calculation took " << timer.getTime() / 1000 / 1000 << "ms" << endl;
     // if there was any change to the topology, track current contacts
     if (topologyChanged) {
         trackTopologyChange();
@@ -288,21 +302,41 @@ void ConstellationTopologyControl::updateISLInWalkerStar() {
 
 void ConstellationTopologyControl::trackTopologyChange() {
     Enter_Method("trackTopologyChange");
-    EV_DEBUG << "Topology change at " << simTime() << endl;
+    EV << "Topology change at " << simTime() << "; Topology changed: " << !topologyChangeByTimeSliceTimer << endl;
+
+    // update connection matrix
+    if (!topologyChangeByTimeSliceTimer) {
+        costMatrix = routing::core::dspa::buildShortestPathCostMatrix(numSatellites, satellites);
+    }
+
     // notify routing module about topology change.
     // Not all algorithms are required to react to this, if they are purely dynamic.
     // This call can be used to simulate pre-planned routing tables.
-
-    for (size_t i = 0; i < numSatellites; i++) {
-        static_cast<routing::RoutingBase *>(satellites.at(i)->getSubmodule("routing"))->handleTopologyChange();
+    core::Timer timer = core::Timer();
+    for (auto satBase : satRoutingBases) {
+        satBase->handleTopologyChange(!topologyChangeByTimeSliceTimer);
     }
-
-    for (size_t i = 0; i < numGroundStations; i++) {
-        static_cast<routing::RoutingBaseGs *>(groundStations.at(i)->getSubmodule("routing"))->handleTopologyChange();
+    EV << "Sat TopoChange took " << timer.getTime() / 1000 / 1000 << "ms" << endl;
+    core::Timer timer2 = core::Timer();
+    for (auto gsBase : gsRoutingBases) {
+        gsBase->handleTopologyChange(!topologyChangeByTimeSliceTimer);
     }
+    EV << "Gs TopoChange took " << timer2.getTime() / 1000 / 1000 << "ms" << endl;
 }
 
 bool ConstellationTopologyControl::isStillConnectedAt(int gsId, int satId, simtime_t offset) {
+    Enter_Method("isStillConnectedAt");
+    // check if update occurs until then
+    simtime_t now = simTime();
+    simtime_t time = now + offset;
+
+    simtime_t timeSliceTime = timeSliceTimer->getArrivalTime();
+    simtime_t updateTime = updateTimer->getArrivalTime();
+
+    if ((timeSliceTime > time) && updateTime > time) {
+        return true;
+    }
+
     auto gs = getGroundstationInfo(gsId);
     auto sat = getSatellite(satId);
     double fElevation = sat->getFutureElevation(*gs, offset);

@@ -11,8 +11,8 @@
 #include <omnetpp.h>
 
 #include <queue>
-#include <vector>
 #include <unordered_set>
+#include <vector>
 
 #include "DirectedRoutingHeader_m.h"
 #include "core/utils/VectorUtils.h"
@@ -56,7 +56,9 @@ class DirectedRouting : public RoutingBase {
     std::vector<int> constructPath(std::unordered_map<int, Node>& closed, int dstNode);
     std::set<int> getOpenNeighborsList(const std::unordered_map<int, Node>& closed, const SatelliteRoutingBase* nodeSat);
     int manhattanDistance(SatelliteRoutingBase* src, SatelliteRoutingBase* dst);
-    bool assignRoute(inet::Packet *pkt, std::set<int> pSats);
+    bool assignRoute(inet::Packet* pkt, std::set<int> pSats);
+
+    int max = 0;
 };
 
 }  // namespace directed

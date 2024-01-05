@@ -91,9 +91,11 @@ void DSPRRouting::wrapUpPacket(inet::Packet *pkt) {
     }
 }
 
-void DSPRRouting::handleTopologyChange() {
+void DSPRRouting::handleTopologyChange(bool topologyChanges) {
     Enter_Method("handleTopologyChange");
-    costMatrix.clear();
+    if (topologyChanges) {
+        costMatrix.clear();
+    }
 }
 
 bool DSPRRouting::assignRoute(inet::Packet *pkt, const std::set<int> &pSats) {

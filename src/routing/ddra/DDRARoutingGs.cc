@@ -17,6 +17,16 @@ void DDRARoutingGs::initialize(int stage) {
     RoutingBaseGs::initialize(stage);
 }
 
+void DDRARoutingGs::handleTopologyChange(bool topologyChanges) {
+    // Enter_Method("handleTopologyChange");
+    bool mustRecalc = false;
+    if (topologyChanges || !failedLinks.empty()) {
+        costMatrix = ((topologycontrol::ConstellationTopologyControl*)topologyControl)->getCostMatrix();
+        failedLinks.clear();
+        recalculateRoutes();
+    }
+}
+
 void DDRARoutingGs::prepareSendPacket(inet::Packet* pkt, int firstSat, int lastSat, int dstGs) {
     auto header = makeShared<DDRARoutingHeader>();
     header->setSrcSat(firstSat);
@@ -39,7 +49,7 @@ void DDRARoutingGs::handlePacket(inet::Packet* pkt) {
 
     if (header->getType() == PacketType::CONGESTED) {
         // update state of satellite
-        congestedSats.emplace(srcSat);
+        // congestedSats.emplace(srcSat);
 
 #ifndef NDEBUG
         EV_DEBUG << "GS " << gsId << " received congested notification from " << srcSat << endl;
@@ -68,30 +78,11 @@ void DDRARoutingGs::handlePacket(inet::Packet* pkt) {
     recalculateRoutes();
 }
 
-void DDRARoutingGs::handleTopologyChange() {
-    Enter_Method("handleTopologyChange");
-    failedLinks.clear();
-    recalculateRoutes();
-}
-
 std::pair<int, int> DDRARoutingGs::calculateFirstAndLastSatellite(int dstGs) {
     return getHop(dstGs);
 }
 
 void DDRARoutingGs::recalculateRoutes() {
-    int numSats = topologyControl->getNumberOfSatellites();
-    std::vector<std::vector<int>> costMatrix = core::dspa::buildShortestPathCostMatrix(numSats, topologyControl->getSatellites());
-    // apply known link failures
-    for (auto it = failedLinks.begin(); it != failedLinks.end(); it++) {
-        costMatrix[it->srcSat][it->dstSat] = INT_MAX;
-    }
-
-    // apply congested sats
-    for (auto it = congestedSats.begin(); it != congestedSats.end(); it++) {
-        for (size_t i = 0; i < numSats; i++) {
-            costMatrix[i][*it] = INT_MAX;
-        }
-    }
     clearRoutes();
     int numGs = topologyControl->getNumberOfGroundstations();
     for (size_t dstGs = 0; dstGs < numGs; dstGs++) {
@@ -145,8 +136,9 @@ void DDRARoutingGs::recalculateRoutes() {
                 EV_DEBUG << "Set as new shortest path" << endl;
             }
         }
-        ASSERT(firstSat != -1 && lastSat != -1);
-        setRoute(dstGs, firstSat, lastSat);
+        if (firstSat != -1 && lastSat != -1) {
+            setRoute(dstGs, firstSat, lastSat);
+        }
     }
 }
 

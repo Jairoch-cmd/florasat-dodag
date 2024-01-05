@@ -203,6 +203,13 @@ void PacketGenerator::handleSelfMessage(inet::Packet *pkt) {
     int firstSat = tag->getSrcSat();
     int lastSat = tag->getDstSat();
     int dstGs = tag->getDstGs();
+    
+    // check if still connected
+    if (!flora::core::utils::set::contains(parentModule->getSatellites(), firstSat)) {
+        pkt->removeTag<routing::CstRoutingTag>();
+        handleTransportInPacket(pkt);
+        return;
+    }
     int gateIndex = topologycontrol->getGroundstationSatConnection(groundStationId, firstSat).gsGateIndex;
     cGate *satLink = gate("satelliteLink$o", gateIndex);
     cChannel *channel = satLink->getTransmissionChannel();

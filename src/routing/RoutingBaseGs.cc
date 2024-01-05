@@ -25,9 +25,12 @@ std::pair<int, int> RoutingBaseGs::calculateFirstAndLastSatellite(int dstGs) {
     return getHop(dstGs);
 }
 
-void RoutingBaseGs::handleTopologyChange() {
+void RoutingBaseGs::handleTopologyChange(bool topologyChanges) {
     Enter_Method("handleTopologyChange");
-    recalculateRoutes();
+
+    if (topologyChanges) {
+        recalculateRoutes();
+    }
 }
 
 void RoutingBaseGs::recalculateRoutes() {
@@ -85,8 +88,9 @@ void RoutingBaseGs::recalculateRoutes() {
                 EV_DEBUG << "Set as new shortest path" << endl;
             }
         }
-        ASSERT(firstSat != -1 && lastSat != -1);
-        setRoute(dstGs, firstSat, lastSat);
+        if (firstSat != -1 && lastSat != -1) {
+            setRoute(dstGs, firstSat, lastSat);
+        }
     }
 }
 

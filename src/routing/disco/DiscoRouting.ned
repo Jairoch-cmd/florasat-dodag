@@ -5,5 +5,5 @@ import flora.routing.RoutingBase;
 simple DiscoRouting extends RoutingBase
 {
     parameters:
-        @class(routing::DiscoRouting);
+        @class(routing::disco::DiscoRouting);
 }

@@ -146,6 +146,12 @@ std::vector<int> DirectedRouting::constructPath(std::unordered_map<int, Node>& c
         path.push_front(it);
     }
     std::vector<int> v(path.begin(), path.end());
+
+    int size = v.size();
+    if(size > max) {
+        max = size;
+        EV << "New max Route: " << size << " hops" << endl;
+    }
     return v;
 }
 

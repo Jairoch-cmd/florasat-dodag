@@ -13,9 +13,9 @@
 #include <vector>
 
 #include "ground/GroundStationRoutingBase.h"
+#include "routing/GroundForwardingTable.h"
 #include "routing/core/DijkstraShortestPath.h"
 #include "routing/core/NoSuchRouteException.h"
-#include "routing/GroundForwardingTable.h"
 #include "topologycontrol/TopologyControlBase.h"
 
 namespace flora {
@@ -56,8 +56,11 @@ class RoutingBaseGs : public cSimpleModule, public GroundForwardingTable {
      * Handler that is called on all pre-plannable topology changes.
      * E.g., is not called if ISL connection does no longer work.
      * Can be used to simulate preplanned data.
+     *
+     * @param topologyChanges indicates whether a time slice has ended or actual changes to topology occurred.
+     *
      */
-    virtual void handleTopologyChange();
+    virtual void handleTopologyChange(bool topologyChanges);
 
    protected:
     int numInitStages() const override { return inet::NUM_INIT_STAGES; }

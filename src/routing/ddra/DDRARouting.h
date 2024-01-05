@@ -22,11 +22,17 @@
 #include "routing/RoutingBase.h"
 #include "routing/SendOnTag_m.h"
 #include "routing/core/DijkstraShortestPath.h"
-
+#include "topologycontrol/ConstellationTopologyControl.h"
 
 namespace flora {
 namespace routing {
 namespace ddra {
+
+struct Node {
+    bool visited = false;
+    int distance = INT_MAX;
+    int prev = -1;
+};
 
 class DDRARouting : public RoutingBase, public ForwardingTable {
    protected:
@@ -42,12 +48,12 @@ class DDRARouting : public RoutingBase, public ForwardingTable {
     // dynamic state
     bool congestedMsgSent = false;
     std::vector<std::vector<int>> costMatrix;
-
     std::set<int> congestedSats;
     std::vector<FailedLink> failedLinks;
+    std::set<int> knownUnroutableSats;
 
    public:
-    virtual void handleTopologyChange() override;
+    virtual void handleTopologyChange(bool topologyChanges) override;
     virtual void handlePacket(inet::Packet *pkt) override;
     virtual void handlePacketDrop(inet::Packet *pkt, inet::PacketDropReason reason) override;
     virtual void handleQueueSize(int queueSize, int maxQueueSize) override;

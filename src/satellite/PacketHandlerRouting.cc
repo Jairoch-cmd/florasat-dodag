@@ -84,6 +84,7 @@ void PacketHandlerRouting::handleMessage(cMessage *msg) {
 
         // update hops
         auto tag = pkt->getTagForUpdate<routing::CstRoutingTag>();
+
         auto hops = tag->getHops() + 1;
         tag->setHops(hops);
 
@@ -101,16 +102,21 @@ void PacketHandlerRouting::handleMessage(cMessage *msg) {
         ASSERT(propagationDelay > 0);
         pkt->getTagForUpdate<inet::PropagationTimeTag>()->appendTotalTimes(propagationDelay);
 
-        if (isProcessing) {  // queue packet
-            routing->handleQueueSize(queue->getNumPackets() + 1, maxQueueSize);
-            // insert for measuring queuing at isl interface
-            simtime_t now = simTime();
-            EV_DEBUG << now << ": Enqueue " << pkt->getId() << endl;
-            pkt->addTagIfAbsent<QueueInsertionTimeTag>()->setInsertionTime(now);
-            send(msg, "out");
-        } else {  // start processing immediately
-            isProcessing = true;
+        auto type = tag->getType();
+        if (type == routing::CstPacketType::CONTROL) {
             processPacket(pkt);
+        } else {
+            if (isProcessing) {  // queue packet
+                routing->handleQueueSize(queue->getNumPackets() + 1, maxQueueSize);
+                // insert for measuring queuing at isl interface
+                simtime_t now = simTime();
+                EV_DEBUG << now << ": Enqueue " << pkt->getId() << endl;
+                pkt->addTagIfAbsent<QueueInsertionTimeTag>()->setInsertionTime(now);
+                send(msg, "out");
+            } else {  // start processing immediately
+                isProcessing = true;
+                processPacket(pkt);
+            }
         }
     }
 }
@@ -122,12 +128,9 @@ void PacketHandlerRouting::collectPacket() {
     // update queuing delay
     double enqueuedAt = pkt->removeTag<QueueInsertionTimeTag>()->getInsertionTime().dbl();
     simtime_t now = simTime();
-
+    double queueDelay = now.dbl() - enqueuedAt;
     EV_DEBUG << now.dbl() << ": Collect " << pkt->getId() << endl;
-    if ((now.dbl() - enqueuedAt) > 0.25) {
-        error("QueueTime too long at %d, was %f", satIndex, now.dbl());
-    }
-    pkt->getTagForUpdate<inet::QueueingTimeTag>()->appendTotalTimes(now.dbl() - enqueuedAt);
+    pkt->getTagForUpdate<inet::QueueingTimeTag>()->appendTotalTimes(queueDelay);
 
     processPacket(pkt);
 }

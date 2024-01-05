@@ -9,14 +9,16 @@
 
 namespace flora {
 namespace routing {
+namespace disco {
 
 Define_Module(DiscoRouting);
 
-void DiscoRouting::handlePacket(inet::Packet* pkt) {
-    Enter_Method("handlePacket");
+void DiscoRouting::preparePacket(inet::Packet* pkt) {
+    Enter_Method("preparePacket");
 
-    auto header = pkt->getTag<routing::CstRoutingTag>();
-    int dstGs = header->getDstGs();
+    auto cstHeader = pkt->getTag<routing::CstRoutingTag>();
+    int dstGs = cstHeader->getDstGs();
+    int dstSatId = cstHeader->getDstSat();
 
     double raanDelta = topologyControl->getRaanDelta();
     double phaseDiff = topologyControl->getPhaseDiff();
@@ -25,74 +27,102 @@ void DiscoRouting::handlePacket(inet::Packet* pkt) {
     // get src sat related data
     auto srcAsc = sat->isAscending();
 
-    auto gs = topologyControl->getGroundstationInfo(dstGs);
+    auto dstSat = topologyControl->getSatellite(dstSatId);
+    auto minHops = core::minHops(sat->getMnAnomaly(), sat->getRAAN(), dstSat->getMnAnomaly(), dstSat->getRAAN(), raanDelta, phaseDiff, phaseOffset);
 
-    SatelliteRoutingBase* nearestSat = nullptr;
-    core::MinHopsRes minHops;
-    int smallestHopCount = INT_MAX;
+    // get next hop id
+    std::vector<int> path;
+    if (srcAsc == dstSat->isAscending()) {
+        path = discoRouteA2A(minHops, dstSatId);
+    } else {
+        path = discoRouteA2D(minHops, dstSatId);
+    }
 
-    for (auto pLastSat : gs->getSatellites()) {
-        auto dstSat = topologyControl->getSatellite(pLastSat);
-        auto res = core::minHops(sat->getMnAnomaly(), sat->getRAAN(), dstSat->getMnAnomaly(), dstSat->getRAAN(), raanDelta, phaseDiff, phaseOffset);
-        if (res.minHops < smallestHopCount) {
-            nearestSat = dstSat;
-            minHops = res;
-            smallestHopCount = res.minHops;
+    auto header = makeShared<DiscoHeader>();
+    header->setDstGs(dstGs);
+    header->setChunkLength(B(20));
+    if (satId == dstSatId) {
+        header->setRouteArraySize(0);
+    } else {
+        int pathLength = path.size();
+        header->setRouteArraySize(pathLength - 1);
+        for (size_t i = 1; i < pathLength; i++) {
+            EV << "Set " << i - 1 << " to " << path[i] << endl;
+            header->setRoute(i - 1, path[i]);
         }
     }
+    pkt->insertAtFront(header);
+}
 
-    // check if last satellite was found
-    if (nearestSat == nullptr) {
-        sender->dropPacket(pkt, PacketDropReason::NO_ROUTE_FOUND, false);
-        return;
-    }
-    ASSERT(nearestSat != nullptr);
+void DiscoRouting::handlePacket(inet::Packet* pkt) {
+    Enter_Method("handlePacket");
 
-    // check if last satellite is this satellite
-    if (nearestSat->getId() == sat->getId()) {
+    auto header = pkt->removeAtFront<DiscoHeader>();
+    int dstGs = header->getDstGs();
+
+    // check if connected to destination groundstation
+    if (getGroundlinkIndex(satId, dstGs) != -1) {
         sender->sendMessage(pkt, ISLDirection::GROUNDLINK, false, dstGs);
         return;
     }
 
-    // get next hop id
-    int nextSatId;
-    if (srcAsc == nearestSat->isAscending()) {
-        nextSatId = discoRouteA2A(minHops, topologyControl, satId, nearestSat->getId())[1];
-    } else {
-        nextSatId = discoRouteA2D(minHops, topologyControl, satId, nearestSat->getId())[1];
+    int pathLength = header->getRouteArraySize();
+    std::vector<int> path;
+    for (size_t i = 0; i < pathLength; i++) {
+        path.emplace_back(header->getRoute(i));
     }
+
+    int hop = header->getHop();
+    header->setHop(hop + 1);
+    int hops = header->getRouteArraySize();
+    if (hop >= hops) {
+        EV << satId << " reached max hops " << hop << endl;
+        EV << "Path is: ";
+        for (size_t i = 0; i < header->getRouteArraySize(); i++) {
+            if (i == 0) {
+                EV << header->getRoute(i);
+            } else {
+                EV << "," << header->getRoute(i);
+            }
+        }
+        EV << endl;
+        sender->dropPacket(pkt, PacketDropReason::NO_ROUTE_FOUND, false);
+        return;
+    }
+
+    int nextSatId = header->getRoute(hop);
 
     // forward to next hop
+    ISLDirection dir;
     if (sat->getLeftSatId() == nextSatId) {
-        sender->sendMessage(pkt, ISLDirection::LEFT, false, -1);
+        dir = ISLDirection::LEFT;
     } else if (sat->getUpSatId() == nextSatId) {
-        sender->sendMessage(pkt, ISLDirection::UP, false, -1);
+        dir = ISLDirection::UP;
     } else if (sat->getRightSatId() == nextSatId) {
-        sender->sendMessage(pkt, ISLDirection::RIGHT, false, -1);
+        dir = ISLDirection::RIGHT;
     } else if (sat->getDownSatId() == nextSatId) {
-        sender->sendMessage(pkt, ISLDirection::DOWN, false, -1);
+        dir = ISLDirection::DOWN;
     } else {
-        error("Path not found; This should not be reachable!");
+        error("Path not found; This should not be reachable! %d could not find next hop %d!", satId, nextSatId);
     }
+    pkt->insertAtFront(header);
+    sender->sendMessage(pkt, dir, false);
 }
 
-std::vector<int> DiscoRouting::discoRouteA2A(const core::MinHopsRes& minHops, const topologycontrol::TopologyControlBase* tC, int src, int dst) {
-    ASSERT(tC != nullptr);
+std::vector<int> DiscoRouting::discoRouteA2A(const core::MinHopsRes& minHops, int dst) {
+    auto dstSat = topologyControl->getSatellite(dst);
 
-    auto srcSat = tC->getSatellite(src);
-    auto dstSat = tC->getSatellite(dst);
+    auto satsPerPlane = topologyControl->getSatsPerPlane();
+    auto numPlanes = topologyControl->getPlaneCount();
+    auto interPlaneSpacing = topologyControl->getInterPlaneSpacing();
 
-    auto satsPerPlane = tC->getSatsPerPlane();
-    auto numPlanes = tC->getPlaneCount();
-    auto interPlaneSpacing = tC->getInterPlaneSpacing();
-
-    std::deque<int> route_s{src};
+    std::deque<int> route_s{satId};
     std::deque<int> route_t{dst};
 
     // (o, i) -> i-th sat in plane o
 
-    int i_p = srcSat->getPlane();
-    int i_n = srcSat->getNumberInPlane();
+    int i_p = sat->getPlane();
+    int i_n = sat->getNumberInPlane();
     int j_p = dstSat->getPlane();
     int j_n = dstSat->getNumberInPlane();
 
@@ -127,12 +157,12 @@ std::vector<int> DiscoRouting::discoRouteA2A(const core::MinHopsRes& minHops, co
                 }
             } break;
         }
-        int next_sat_s = tC->calculateSatelliteId(i_p_tmp, i_n_tmp);
-        int next_sat_t = tC->calculateSatelliteId(j_p_tmp, j_n_tmp);
-        // std::cout << "S: Check S(" << i_p << "," << i_n << ";" << tC->calculateSatelliteId(i_p, i_n) << ") + S(" << i_p_tmp << "," << i_n_tmp << ";" << next_sat_s << ")" << endl;
-        // std::cout << "T: Check S(" << j_p << "," << j_n << ";" << tC->calculateSatelliteId(j_p, j_n) << ") + S(" << j_p_tmp << "," << j_n_tmp << ";" << next_sat_t << ")" << endl;
-        double reward_s = abs(tC->findSatByPlaneAndNumberInPlane(i_p, i_n)->getLatitude() + tC->getSatellite(next_sat_s)->getLatitude());
-        double reward_t = abs(tC->findSatByPlaneAndNumberInPlane(j_p, j_n)->getLatitude() + tC->getSatellite(next_sat_t)->getLatitude());
+        int next_sat_s = topologyControl->calculateSatelliteId(i_p_tmp, i_n_tmp);
+        int next_sat_t = topologyControl->calculateSatelliteId(j_p_tmp, j_n_tmp);
+        // std::cout << "S: Check S(" << i_p << "," << i_n << ";" << topologyControl->calculateSatelliteId(i_p, i_n) << ") + S(" << i_p_tmp << "," << i_n_tmp << ";" << next_sat_s << ")" << endl;
+        // std::cout << "T: Check S(" << j_p << "," << j_n << ";" << topologyControl->calculateSatelliteId(j_p, j_n) << ") + S(" << j_p_tmp << "," << j_n_tmp << ";" << next_sat_t << ")" << endl;
+        double reward_s = abs(topologyControl->findSatByPlaneAndNumberInPlane(i_p, i_n)->getLatitude() + topologyControl->getSatellite(next_sat_s)->getLatitude());
+        double reward_t = abs(topologyControl->findSatByPlaneAndNumberInPlane(j_p, j_n)->getLatitude() + topologyControl->getSatellite(next_sat_t)->getLatitude());
         // std::cout << "Reward S: " << reward_s << endl;
         // std::cout << "Reward T: " << reward_t << endl;
         if (reward_s < reward_t) {
@@ -148,7 +178,7 @@ std::vector<int> DiscoRouting::discoRouteA2A(const core::MinHopsRes& minHops, co
 
     VALIDATE(i_p == j_p);
 
-    // std::cout << "Start: " << tC->calculateSatelliteId(i_p, i_n) << " in plane" << endl;
+    // std::cout << "Start: " << topologyControl->calculateSatelliteId(i_p, i_n) << " in plane" << endl;
 
     if (minHops.hVertical == 0) {
         route_t.pop_front();
@@ -166,8 +196,8 @@ std::vector<int> DiscoRouting::discoRouteA2A(const core::MinHopsRes& minHops, co
                 } break;
             }
             numInPlane = core::fpmod(numInPlane, satsPerPlane);
-            // std::cout << tC->calculateSatelliteId(i_p, numInPlane) << " in plane" << endl;
-            route_s.push_back(tC->calculateSatelliteId(i_p, numInPlane));
+            // std::cout << topologyControl->calculateSatelliteId(i_p, numInPlane) << " in plane" << endl;
+            route_s.push_back(topologyControl->calculateSatelliteId(i_p, numInPlane));
         }
     }
 
@@ -176,30 +206,29 @@ std::vector<int> DiscoRouting::discoRouteA2A(const core::MinHopsRes& minHops, co
     v.insert(v.begin(), route_s.begin(), route_s.end());
     v.insert(v.end(), route_t.begin(), route_t.end());
 
-    // std::cout << "Route: " << flora::core::utils::vector::toString(v.begin(), v.end()) << endl;
+    // if (dst == 76) {
+    //     std::cout << "A2A Route: " << flora::core::utils::vector::toString(v.begin(), v.end()) << endl;
+    // }
 
     return v;
 }
 
-std::vector<int> DiscoRouting::discoRouteA2D(const core::MinHopsRes& minHops, const topologycontrol::TopologyControlBase* tC, int src, int dst) {
-    ASSERT(tC != nullptr);
+std::vector<int> DiscoRouting::discoRouteA2D(const core::MinHopsRes& minHops, int dst) {
+    // if (satId == 6 && dst == 253) {
+    //     ;
+    // }
 
-    // std::cout << endl << "From " << src << " to " << dst << endl;
+    auto satsPerPlane = topologyControl->getSatsPerPlane();
+    auto numPlanes = topologyControl->getPlaneCount();
+    auto interPlaneSpacing = topologyControl->getInterPlaneSpacing();
 
-    auto srcSat = tC->getSatellite(src);
-    auto dstSat = tC->getSatellite(dst);
-    auto raanDelta = tC->getRaanDelta();
-    auto phaseDiff = tC->getPhaseDiff();
-    auto phaseOffset = tC->getPhaseOffset();
-    auto satsPerPlane = tC->getSatsPerPlane();
-    auto numPlanes = tC->getPlaneCount();
-    auto interPlaneSpacing = tC->getInterPlaneSpacing();
+    auto dstSat = topologyControl->getSatellite(dst);
 
-    std::deque<int> route_s{src};
+    std::deque<int> route_s{satId};
     std::deque<int> route_t{dst};
 
-    int i_p = srcSat->getPlane();
-    int i_n = srcSat->getNumberInPlane();
+    int i_p = sat->getPlane();
+    int i_n = sat->getNumberInPlane();
     int j_p = dstSat->getPlane();
     int j_n = dstSat->getNumberInPlane();
 
@@ -221,12 +250,12 @@ std::vector<int> DiscoRouting::discoRouteA2D(const core::MinHopsRes& minHops, co
                 j_n_tmp = core::fpmod(j_n + 1, satsPerPlane);
             } break;
         }
-        int next_sat_s = tC->calculateSatelliteId(i_p, i_n_tmp);
-        int next_sat_t = tC->calculateSatelliteId(j_p, j_n_tmp);
-        double reward_s = abs(tC->findSatByPlaneAndNumberInPlane(i_p, i_n)->getLatitude() + tC->getSatellite(next_sat_s)->getLatitude());
-        double reward_t = abs(tC->findSatByPlaneAndNumberInPlane(j_p, j_n)->getLatitude() + tC->getSatellite(next_sat_t)->getLatitude());
-        // std::cout << "S: Check S(" << i_p << "," << i_n << ";" << tC->calculateSatelliteId(i_p, i_n) << ") -> S(" << i_p << "," << i_n_tmp << ";" << next_sat_s << "): Reward = " << reward_s << endl;
-        // std::cout << "T: Check S(" << j_p << "," << j_n << ";" << tC->calculateSatelliteId(j_p, j_n) << ") -> S(" << j_p << "," << j_n_tmp << ";" << next_sat_t << "): Reward = " << reward_t << endl;
+        int next_sat_s = topologyControl->calculateSatelliteId(i_p, i_n_tmp);
+        int next_sat_t = topologyControl->calculateSatelliteId(j_p, j_n_tmp);
+        double reward_s = abs(topologyControl->findSatByPlaneAndNumberInPlane(i_p, i_n)->getLatitude() + topologyControl->getSatellite(next_sat_s)->getLatitude());
+        double reward_t = abs(topologyControl->findSatByPlaneAndNumberInPlane(j_p, j_n)->getLatitude() + topologyControl->getSatellite(next_sat_t)->getLatitude());
+        // std::cout << "S: Check S(" << i_p << "," << i_n << ";" << topologyControl->calculateSatelliteId(i_p, i_n) << ") -> S(" << i_p << "," << i_n_tmp << ";" << next_sat_s << "): Reward = " << reward_s << endl;
+        // std::cout << "T: Check S(" << j_p << "," << j_n << ";" << topologyControl->calculateSatelliteId(j_p, j_n) << ") -> S(" << j_p << "," << j_n_tmp << ";" << next_sat_t << "): Reward = " << reward_t << endl;
         if (reward_s < reward_t) {
             // std::cout << "  -> Select s: S(" << i_p << "," << i_n_tmp << ";" << next_sat_s << ")" << endl;
             route_s.push_back(next_sat_s);
@@ -242,13 +271,35 @@ std::vector<int> DiscoRouting::discoRouteA2D(const core::MinHopsRes& minHops, co
     // std::cout << "j_p" << j_p << ";" << "j_n" << j_n << ";" << endl;
 
     // asserts needs to care if its the 0-th plane -> then we need to care about the phaseOffset
-    if (minHops.hHorizontal == 0) {
-        VALIDATE(i_n == j_n);
+    if (minHops.dir == core::SendDirection::LEFT_UP || minHops.dir == core::SendDirection::LEFT_DOWN) {
+        int tmp_plane = i_p;
+        int tmp_sat_in_plane = i_n;
+        for (size_t i = 0; i < minHops.hHorizontal; i++) {
+            if (tmp_plane == 0) {
+                tmp_sat_in_plane = core::fpmod(tmp_sat_in_plane - interPlaneSpacing, satsPerPlane);
+            }
+            tmp_plane -= 1;
+            if (tmp_plane == -1) {
+                tmp_plane = numPlanes - 1;
+            }
+        }
+        VALIDATE(tmp_sat_in_plane == j_n);
     } else {
-        // TODO: Add validation
+        int tmp_plane = i_p;
+        int tmp_sat_in_plane = i_n;
+        for (size_t i = 0; i < minHops.hHorizontal; i++) {
+            if (tmp_plane == numPlanes - 1) {
+                tmp_sat_in_plane = core::fpmod(tmp_sat_in_plane + interPlaneSpacing, satsPerPlane);
+            }
+            tmp_plane += 1;
+            if (tmp_plane == numPlanes) {
+                tmp_plane = 0;
+            }
+        }
+        VALIDATE(tmp_sat_in_plane == j_n);
     }
 
-    // std::cout << "Start: S(" << i_p << "," << i_n << ";" << tC->calculateSatelliteId(i_p, i_n) << ") in plane" << endl;
+    // std::cout << "Start: S(" << i_p << "," << i_n << ";" << topologyControl->calculateSatelliteId(i_p, i_n) << ") in plane" << endl;
 
     if (minHops.hHorizontal == 0) {
         route_t.pop_front();
@@ -257,25 +308,31 @@ std::vector<int> DiscoRouting::discoRouteA2D(const core::MinHopsRes& minHops, co
         for (size_t i = 1; i < minHops.hHorizontal; i++) {
             switch (minHops.dir) {
                 case core::SendDirection::LEFT_UP:
-                case core::SendDirection::RIGHT_UP: {
-                    // care for inter plane spacing between last and first plane and vice versa
-                    if (plane == numPlanes - 1) {
-                        i_n = core::fpmod(i_n + interPlaneSpacing, satsPerPlane);
-                    }
-                    plane += 1;
-                } break;
-                case core::SendDirection::LEFT_DOWN:
-                case core::SendDirection::RIGHT_DOWN: {
+                case core::SendDirection::LEFT_DOWN: {
                     // care for inter plane spacing between last and first plane and vice versa
                     if (plane == 0) {
                         i_n = core::fpmod(i_n - interPlaneSpacing, satsPerPlane);
                     }
                     plane -= 1;
+                    if (plane == -1) {
+                        plane = numPlanes - 1;
+                    }
+                } break;
+                case core::SendDirection::RIGHT_UP:
+                case core::SendDirection::RIGHT_DOWN: {
+                    // care for inter plane spacing between last and first plane and vice versa
+                    if (plane == numPlanes - 1) {
+                        i_n = core::fpmod(i_n + interPlaneSpacing, satsPerPlane);
+                    }
+                    plane += 1;
+                    if (plane == numPlanes) {
+                        plane = 0;
+                    }
                 } break;
             }
             plane = core::fpmod(plane, numPlanes);
-            // std::cout << "-> S(" << plane << "," << i_n << ";" << tC->calculateSatelliteId(plane, i_n) << ")" << endl;
-            route_s.push_back(tC->calculateSatelliteId(plane, i_n));
+            // std::cout << "-> S(" << plane << "," << i_n << ";" << topologyControl->calculateSatelliteId(plane, i_n) << ")" << endl;
+            route_s.push_back(topologyControl->calculateSatelliteId(plane, i_n));
         }
     }
 
@@ -284,10 +341,11 @@ std::vector<int> DiscoRouting::discoRouteA2D(const core::MinHopsRes& minHops, co
     v.insert(v.begin(), route_s.begin(), route_s.end());
     v.insert(v.end(), route_t.begin(), route_t.end());
 
-    // std::cout << "Route: " << flora::core::utils::vector::toString(v.begin(), v.end()) << endl;
+    // std::cout << "A2D Route: " << flora::core::utils::vector::toString(v.begin(), v.end()) << endl;
 
     return v;
 }
 
+}  // namespace disco
 }  // namespace routing
 }  // namespace flora

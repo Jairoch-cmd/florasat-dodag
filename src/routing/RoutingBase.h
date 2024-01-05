@@ -46,8 +46,11 @@ class RoutingBase : public cSimpleModule {
      * Can be used to simulate preplanned data.
      *
      * -> Base implementation is intentionally blank.
+     *
+     * @param topologyChanges indicates whether a time slice has ended or actual changes to topology occurred.
+     *
      */
-    virtual void handleTopologyChange(){};
+    virtual void handleTopologyChange(bool topologyChanges){};
 
     /**
      * Called after satellite received packet from ground station.

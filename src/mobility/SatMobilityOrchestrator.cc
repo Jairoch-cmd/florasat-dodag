@@ -40,6 +40,7 @@ SatMobVector SatMobilityOrchestrator::loadSatMobilities() {
     }
     numSatellites = parent->getSubmoduleVectorSize("loRaGW");
     SatMobVector satellites;
+    satellites.reserve(numSatellites);
     for (size_t i = 0; i < numSatellites; i++) {
         cModule *sat = parent->getSubmodule("loRaGW", i);
         if (sat == nullptr) {
