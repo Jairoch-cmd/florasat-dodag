@@ -69,6 +69,14 @@ class TopologyControlBase : public ClockUserModuleMixin<cSimpleModule> {
         return sats_per_plane * plane + id_in_plane;
     }
 
+    size_t get_number_of_groundstations() const {
+        return m_groundstations.size();
+    }
+
+    size_t get_number_of_satellites() const {
+        return m_satellites.size();
+    }
+
     /**
      * Calculates the remaining visibility between a ground station and satellite.
      *

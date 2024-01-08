@@ -12,7 +12,6 @@
 #include <string.h>
 #include <omnetpp.h>
 #include "TransportHeader_m.h"
-#include "core/Utils.h"
 #include "inet/common/INETDefs.h"
 #include "inet/common/ModuleAccess.h"
 #include "inet/common/Simsignals.h"

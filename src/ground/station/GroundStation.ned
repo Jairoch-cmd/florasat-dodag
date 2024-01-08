@@ -6,7 +6,7 @@ package flora.ground.station;
 
 import flora.ground.station.components.GroundStationMobility;
 import flora.communication.dynamicgate.DynamicGate;
-import flora.routing.GroundPacketHandler;
+import flora.routing.packethandlers.cra.CraGroundPacketHandler;
 import flora.routing.IRoutingBase;
 
 import inet.applications.contract.IApp;
@@ -57,7 +57,7 @@ module GroundStation
             switchingTime = parent.switchingTime;
             packetCapacity = parent.packetCapacity;
         }
-        ground_packet_handler: GroundPacketHandler  {
+        ground_packet_handler: CraGroundPacketHandler  {
             @display("p=375,375;q=queue");
         }
         app[num_apps]: <> like IApp {

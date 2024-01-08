@@ -18,8 +18,8 @@
 #include "LoRaModulation.h"
 #include "LoRaPhyPreamble_m.h"
 #include <algorithm>
-#include "mobility/SatelliteMobility.h"
-#include "mobility/GroundStationMobility.h"
+#include "orbit/satellite/base/components/SatelliteMobility.h"
+#include "ground/station/components/GroundStationMobility.h"
 #include "mobility/UniformGroundMobility.h"
 
 namespace flora {

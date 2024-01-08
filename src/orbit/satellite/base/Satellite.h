@@ -83,7 +83,7 @@ class Satellite : public cSimpleModule, public core::IPositionAware, public Dyna
     SatelliteMobility* satellite_mobility = nullptr;
     DynamicGate* dynamic_gsls = nullptr;
     DynamicGate* dynamic_isls = nullptr;
-    IPacketHandler* satellite_packet_handler = nullptr;
+    IPacketHandler* packet_handler = nullptr;
 };
 
 }  // namespace flora

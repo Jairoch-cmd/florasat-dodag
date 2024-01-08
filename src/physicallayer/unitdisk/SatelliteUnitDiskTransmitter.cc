@@ -21,9 +21,8 @@
 #include "inet/physicallayer/wireless/unitdisk/UnitDiskPhyHeader_m.h"
 #include "inet/physicallayer/wireless/unitdisk/UnitDiskTransmission.h"
 #include "inet/physicallayer/wireless/unitdisk/UnitDiskTransmitter.h"
-#include "../../mobility/GroundStationMobility.h"
-#include "../../mobility/GroundStationMobility.h"
-#include "../../mobility/SatelliteMobility.h"
+#include "ground/station/components/GroundStationMobility.h"
+#include "orbit/satellite/base/components/SatelliteMobility.h"
 
 namespace flora {
 namespace physicallayer {

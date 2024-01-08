@@ -13,14 +13,14 @@
 #include "../unitdisk/SatelliteUnitDiskTransmission.h"
 #include "LoRa/LoRaRadio.h"
 #include "LoRaPhy/LoRaTransmission.h"
+#include "ground/station/components/GroundStationMobility.h"
 #include "inet/physicallayer/wireless/common/base/packetlevel/PropagationBase.h"
 #include "inet/physicallayer/wireless/common/signal/Arrival.h"
 #include "libnorad/cEcef.h"
 #include "libnorad/cEci.h"
 #include "libnorad/ccoord.h"
-#include "mobility/GroundStationMobility.h"
-#include "mobility/SatelliteMobility.h"
 #include "mobility/UniformGroundMobility.h"
+#include "orbit/satellite/base/components/SatelliteMobility.h"
 
 namespace flora {
 

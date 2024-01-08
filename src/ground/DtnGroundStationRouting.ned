@@ -15,7 +15,7 @@
 
 package flora.ground;
 
-import flora.mobility.GroundStationMobility;
+import flora.ground.station.components.GroundStationMobility;
 import flora.routing_old.dtn.Dtn;
 import flora.routing_old.dtn.com.Com;
 import flora.traffic.DtnTrafficGenerator;

@@ -21,15 +21,14 @@ void Satellite::initialize(int stage) {
         // connections
         dynamic_gsls = check_and_cast<DynamicGate*>(getSubmodule("groundstation_link"));
         dynamic_isls = check_and_cast<DynamicGate*>(getSubmodule("intersatellite_link"));
-
-        satellite_packet_handler = check_and_cast<IPacketHandler*>(getSubmodule("satellite_packet_handler"));
+        packet_handler = check_and_cast<IPacketHandler*>(getSubmodule("packet_handler"));
     }
 }
 
 void Satellite::handleMessage(cMessage* msg) {
     EV << "Sat received msg " << msg << endl;
     if (auto packet = dynamic_cast<inet::Packet*>(msg)) {
-        satellite_packet_handler->handlePacket(packet);
+        packet_handler->handlePacket(packet);
     } else
         throw cRuntimeError("unknown message format arrived on gate '%s'", msg->getArrivalGate()->getName());
 }

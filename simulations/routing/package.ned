@@ -6,6 +6,7 @@ import flora.orbit.common.MobilityOrchestrator;
 import flora.ground.station.GroundStation;
 import flora.routing.common.CstlRoutingTable;
 
+import inet.visualizer.common.IntegratedVisualizer;
 import inet.networklayer.configurator.ipv4.Ipv4NetworkConfigurator;
 
 
@@ -17,6 +18,8 @@ network Routing
         int num_groundstations;
 
     submodules:
+        groundstation[num_groundstations]: GroundStation;
+
         configurator: Ipv4NetworkConfigurator {
             @display("p=125,100");
         } // network autoconfiguration
@@ -33,10 +36,12 @@ network Routing
             @display("p=125,550");
         }
 
-        topology_control: <default("")> like ITopologyControl {
+        topology_control: <default("DynamicTopologyControl")> like ITopologyControl {
             @display("p=125,700");
         }
 
-        groundstation[num_groundstations]: GroundStation;
-        
+        visualizer: IntegratedVisualizer {
+            @display("p=-128,875.0");
+        }
+
 }

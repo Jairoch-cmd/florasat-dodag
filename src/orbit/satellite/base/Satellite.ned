@@ -2,10 +2,11 @@
 // Author: Robin Ohs
 // Version: 1.0
 
-package flora.orbit.base.satellite;
+package flora.orbit.satellite.base;
 
-import flora.orbit.satellite.components.SatelliteMobility;
+import flora.orbit.satellite.base.components.SatelliteMobility;
 import flora.communication.dynamicgate.DynamicGate;
+import flora.routing.packethandlers.ISatellitePacketHandler;
 
 module Satellite {
     parameters:
@@ -40,6 +41,10 @@ module Satellite {
             switchingTime = parent.switchingTime;
             packetCapacity = parent.packetCapacity;
             y_offset = 50;
+        }
+
+        packet_handler: <default("")> like ISatellitePacketHandler {
+            @display("p=375,375;q=queue");
         }
 
         // routing: <> like IRoutingBase;

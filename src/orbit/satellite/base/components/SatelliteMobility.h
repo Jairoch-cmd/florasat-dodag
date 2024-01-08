@@ -91,6 +91,11 @@ class SatelliteMobility : public cSimpleModule {
         return last_alt;
     }
 
+    double getDistance(const double& refLatitude, const double& refLongitude, const double& refAltitude) const {
+        cEcef ecefDestCoord = cEcef(refLatitude, refLongitude, refAltitude);
+        return last_position->getDistance(&ecefDestCoord);
+    }
+
    protected:
     ~SatelliteMobility();
     int numInitStages() const override { return inet::NUM_INIT_STAGES; }

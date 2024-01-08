@@ -35,6 +35,11 @@ class GroundStationMobility : public cSimpleModule {
         return m_position;
     }
 
+    double getDistance(const double& refLatitude, const double& refLongitude, const double& refAltitude) const {
+        cEcef ecefDestCoord = cEcef(refLatitude, refLongitude, refAltitude);
+        return m_position->getDistance(&ecefDestCoord);
+    }
+
     void initialize_position(double latRad, double lonRad, double altMeters);
 
    protected:

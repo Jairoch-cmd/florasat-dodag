@@ -43,18 +43,21 @@ void Com::handleMessage(cMessage *msg)
 		}
 		else
 		{
-		    EV << "OUTBOUND MESSAGE: " << " nextHopEID: " << bundle->getNextHopEid() << endl;
-			// This is an outbound message, perform a delayed send
-			int gateIndex = topologyControl->getGroundstationSatConnection(this->getParentModule()->getIndex(), bundle->getNextHopEid() - getSystemModule()->getSubmoduleVectorSize("groundStation") - 1).gsGateIndex;
-			double linkDelay = contactTopology_->getRangeBySrcDst(eid_, bundle->getNextHopEid());
-			EV << "GATE INDEX: " << gateIndex << endl;
-			if (linkDelay == -1)
-			{
-				cout << "warning, range not available for nodes " << eid_ << "-" << bundle->getNextHopEid() << ", assuming range is 0" << endl;
-				linkDelay = 0;
-			}
+			// TODO: needs to be rewritten to new dynamic gate system
 
-			sendDelayed(bundle, linkDelay, "satelliteLink$o", gateIndex);
+		    // EV << "OUTBOUND MESSAGE: " << " nextHopEID: " << bundle->getNextHopEid() << endl;
+			// // This is an outbound message, perform a delayed send
+
+			// int gateIndex = topologyControl->getGroundstationSatConnection(this->getParentModule()->getIndex(), bundle->getNextHopEid() - getSystemModule()->getSubmoduleVectorSize("groundStation") - 1).gsGateIndex;
+			// double linkDelay = contactTopology_->getRangeBySrcDst(eid_, bundle->getNextHopEid());
+			// EV << "GATE INDEX: " << gateIndex << endl;
+			// if (linkDelay == -1)
+			// {
+			// 	cout << "warning, range not available for nodes " << eid_ << "-" << bundle->getNextHopEid() << ", assuming range is 0" << endl;
+			// 	linkDelay = 0;
+			// }
+
+			// sendDelayed(bundle, linkDelay, "satelliteLink$o", gateIndex);
 		}
 	}
 }

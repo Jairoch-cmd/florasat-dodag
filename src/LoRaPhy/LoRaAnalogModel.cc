@@ -23,8 +23,8 @@
 #include "LoRaReceiver.h"
 #include "LoRa/LoRaRadio.h"
 
-#include "mobility/GroundStationMobility.h"
-#include "mobility/SatelliteMobility.h"
+#include "ground/station/components/GroundStationMobility.h"
+#include "orbit/satellite/base/components/SatelliteMobility.h"
 #include "mobility/UniformGroundMobility.h"
 
 namespace flora {
