@@ -9,6 +9,8 @@
 
 #include <omnetpp.h>
 
+#include <optional>
+
 #include "GateState.h"
 #include "inet/common/INETDefs_m.h"
 #include "inet/common/ModuleAccess.h"

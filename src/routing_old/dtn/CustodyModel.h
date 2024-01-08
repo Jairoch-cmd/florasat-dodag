@@ -8,8 +8,8 @@
 #ifndef __FLORA_ROUTING_CUSTODYMODEL_H
 #define __FLORA_ROUTING_CUSTODYMODEL_H
 
-#include "routing/dtn/SdrModel.h"
-#include "routing/dtn/MsgTypes.h"
+#include "routing_old/dtn/SdrModel.h"
+#include "routing_old/dtn/MsgTypes.h"
 #include <omnetpp.h>
 
 using namespace omnetpp;

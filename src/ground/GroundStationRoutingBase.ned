@@ -15,7 +15,7 @@
 
 package flora.ground;
 
-import flora.mobility.GroundStationMobility;
+import flora.ground.station.components.GroundStationMobility;
 
 import inet.node.inet.StandardHost;
 
@@ -34,7 +34,7 @@ module GroundStationRoutingBase extends StandardHost
         inout satelliteLink[numGroundLinks] @labels(EtherFrame-conn);
         
     submodules:
-        gsMobility: GroundStationMobility {
+        groundstation_mobility: GroundStationMobility {
             @display("p=125,400");
         };
 }

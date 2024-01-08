@@ -15,7 +15,7 @@
 #include "core/macros/Validate.h"
 #include "inet/common/INETDefs.h"
 #include "libnorad/cOrbitA.h"
-#include "orbit/satellite/components/SatelliteMobility.h"
+#include "orbit/satellite/base/components/SatelliteMobility.h"
 
 using namespace omnetpp;
 

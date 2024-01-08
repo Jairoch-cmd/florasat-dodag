@@ -85,11 +85,11 @@ void NoradTLE::updateTime(const simtime_t& targetTime) {
 }
 
 double NoradTLE::getLongitude() {
-    return rad2deg(geoCoord.m_Lon);
+    return rad2deg(geoCoord.m_LonRad);
 }
 
 double NoradTLE::getLatitude() {
-    return rad2deg(geoCoord.m_Lat);
+    return rad2deg(geoCoord.m_LatRad);
 }
 
 double NoradTLE::getRaan() {
@@ -102,7 +102,7 @@ double NoradTLE::getInclination() {
 
 double NoradTLE::getElevation(const double& refLatitude, const double& refLongitude, const double& refAltitude) {
     cSite siteEquator(refLatitude, refLongitude, refAltitude);
-    cCoordTopo topoLook = siteEquator.getLookAngle(eci);
+    cCoordTopo topoLook = siteEquator.getLookAngle(&eci);
     if (topoLook.m_El == 0.0) {
         error("Error in Norad::getElevation(): Corrupted database.");
     }
@@ -111,7 +111,7 @@ double NoradTLE::getElevation(const double& refLatitude, const double& refLongit
 
 double NoradTLE::getAzimuth(const double& refLatitude, const double& refLongitude, const double& refAltitude) {
     cSite siteEquator(refLatitude, refLongitude, refAltitude);
-    cCoordTopo topoLook = siteEquator.getLookAngle(eci);
+    cCoordTopo topoLook = siteEquator.getLookAngle(&eci);
     if (topoLook.m_El == 0.0) {
         error("Error in Norad::getAzimuth(): Corrupted database.");
     }
@@ -120,12 +120,12 @@ double NoradTLE::getAzimuth(const double& refLatitude, const double& refLongitud
 
 double NoradTLE::getAltitude() {
     geoCoord = eci.toGeo();
-    return geoCoord.m_Alt;
+    return geoCoord.m_AltMeters;
 }
 
 double NoradTLE::getDistance(const double& refLatitude, const double& refLongitude, const double& refAltitude) {
     cSite siteEquator(refLatitude, refLongitude, refAltitude);
-    cCoordTopo topoLook = siteEquator.getLookAngle(eci);
+    cCoordTopo topoLook = siteEquator.getLookAngle(&eci);
     double distance = topoLook.m_Range;
     return distance;
 }

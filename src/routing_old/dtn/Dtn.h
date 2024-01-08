@@ -1,12 +1,12 @@
 #ifndef _FLORA_ROUTING_DTN_H_
 #define _FLORA_ROUTING_DTN_H_
 
-#include "routing/dtn/contactplan/ContactPlan.h"
-#include "routing/dtn/ContactHistory.h"
-#include "routing/dtn/CustodyModel.h"
-#include "routing/dtn/Routing.h"
-#include "routing/dtn/RoutingCgrModelRev17.h"
-#include "routing/dtn/SdrModel.h"
+#include "routing_old/dtn/contactplan/ContactPlan.h"
+#include "routing_old/dtn/ContactHistory.h"
+#include "routing_old/dtn/CustodyModel.h"
+#include "routing_old/dtn/Routing.h"
+#include "routing_old/dtn/RoutingCgrModelRev17.h"
+#include "routing_old/dtn/SdrModel.h"
 #include <cstdio>
 #include <string>
 #include <omnetpp.h>
@@ -15,10 +15,10 @@
 #include <map>
 #include <set>
 #include <queue>
-#include "routing/dtn/utils/MetricCollector.h"
-#include "routing/dtn/MsgTypes.h"
-#include "routing/DtnRoutingHeader_m.h"
-#include "routing/dtn/Routing.h"
+#include "routing_old/dtn/utils/MetricCollector.h"
+#include "routing_old/dtn/MsgTypes.h"
+#include "routing_old/DtnRoutingHeader_m.h"
+#include "routing_old/dtn/Routing.h"
 
 #include <sys/types.h>
 #include <sys/stat.h>

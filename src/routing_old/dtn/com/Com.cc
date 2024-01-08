@@ -1,4 +1,4 @@
-#include "routing/dtn/com/Com.h"
+#include "routing_old/dtn/com/Com.h"
 
 namespace flora {
 namespace routing {
@@ -14,7 +14,7 @@ void Com::initialize(int stage)
         // Store packetLoss probability
         this->packetLoss_ = par("packetLoss").doubleValue();
         this->contactTopology_ = check_and_cast<ContactPlan *>(getSystemModule()->getSubmodule("contactPlan"));
-        this->topologyControl = check_and_cast<topologycontrol::TopologyControlBase *>(getSystemModule()->getSubmodule("topologyControl"));
+        this->topologyControl = check_and_cast<TopologyControlBase *>(getSystemModule()->getSubmodule("topologyControl"));
     }
 }
 

@@ -36,7 +36,7 @@ void DynamicGateSupport::connectToDyn(DynamicGateType gate_type, size_t partnerI
     } else {
         GateState* free_gsl = gates->findFreeOrCreateGate();
         gates->markGateConnected(free_gsl->id, partnerId);
-        MeasuringChannel* channel_0 = dynamic_cast<MeasuringChannel*>(cChannelType::find("flora.communication.MeasuringChannel")->create("GSL"));
+        MeasuringChannel* channel_0 = dynamic_cast<MeasuringChannel*>(cChannelType::find("flora.communication.channels.MeasuringChannel")->create("GSL"));
         channel_0->setDelay(delay);
         channel_0->setDatarate(datarate.get());
         free_gsl->outerOutput->connectTo(partnerInput, channel_0);

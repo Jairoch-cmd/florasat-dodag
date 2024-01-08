@@ -17,18 +17,14 @@
 #include "ground/station/GroundStation.h"
 #include "inet/common/INETDefs.h"
 #include "inet/common/clock/ClockUserModuleMixin.h"
-#include "orbit/satellite/Satellite.h"
+#include "orbit/constellation/ConstellationType.h"
+#include "orbit/satellite/base/Satellite.h"
 #include "routing/core/RoutingTopology.h"
 
 namespace flora {
 
 using namespace omnetpp;
 using namespace inet;
-
-enum class ConstellationType {
-    WALKER_STAR,
-    WALKER_DELTA,
-};
 
 class TopologyControlBase : public ClockUserModuleMixin<cSimpleModule> {
    public:
@@ -67,12 +63,18 @@ class TopologyControlBase : public ClockUserModuleMixin<cSimpleModule> {
         return constellation_type;
     }
 
+    size_t calculate_satellite_id(size_t plane, size_t id_in_plane) const {
+        ASSERT(plane < plane_count && plane >= 0);
+        ASSERT(id_in_plane < sats_per_plane && id_in_plane >= 0);
+        return sats_per_plane * plane + id_in_plane;
+    }
+
     /**
      * Calculates the remaining visibility between a ground station and satellite.
      *
      * @param gs_id the id of the ground station.
      * @param sat_id the id of the satellite.
-     * @return A optional double with the length of the remaining visibility in seconds or null if not connected.
+     * @return A double with the length of the remaining visibility in seconds or std::nullopt if not connected.
      */
     std::optional<double> calculate_remaining_visibility(size_t gs_id, size_t sat_id) const;
 
@@ -88,26 +90,23 @@ class TopologyControlBase : public ClockUserModuleMixin<cSimpleModule> {
 
     virtual void load_satellites();
     virtual void load_groundstations();
-
     virtual void load_satellite_positions();
-    virtual void update_intra_plane_isls(RoutingTopology& topo, bool connect_modules) const;
-    virtual void update_inter_plane_isls(RoutingTopology& topo, bool connect_modules) const;
-    virtual void update_groundstation_links(RoutingTopology& topo, bool connect_modules) const;
+
+    virtual RoutingTopology create_new_unconnected_topo(simtime_t time) const;
 
     virtual void connect_satellites(RoutingTopology& topo, bool connect_modules, size_t first_sat, size_t second_sat) const;
     virtual void disconnect_satellites(RoutingTopology& topo, bool connect_modules, size_t first_sat, size_t second_sat) const;
 
-    virtual RoutingTopology create_new_unconnected_topo(simtime_t time) const;
+    virtual void connect_satellite_groundstation(RoutingTopology& topo, bool connect_modules, size_t sat_id, size_t gs_id) const;
+    virtual void disconnect_satellite_groundstation(RoutingTopology& topo, bool connect_modules, size_t sat_id, size_t gs_id) const;
 
-    size_t calculate_satellite_id(size_t plane, size_t id_in_plane) const {
-        ASSERT(plane < plane_count && plane >= 0);
-        ASSERT(id_in_plane < sats_per_plane && id_in_plane >= 0);
-        return sats_per_plane * plane + id_in_plane;
-    }
+    // unimplemented methods
+    virtual void update_intra_plane_isls(RoutingTopology& topo, bool connect_modules) const = 0;
+    virtual void update_inter_plane_isls(RoutingTopology& topo, bool connect_modules) const = 0;
+    virtual void update_groundstation_links(RoutingTopology& topo, bool connect_modules) const = 0;
 
    protected:
     // cached ptrs
-    // core::ThreadPool* thread_pool = nullptr;
 
     // parameters
     clocktime_t update_interval;

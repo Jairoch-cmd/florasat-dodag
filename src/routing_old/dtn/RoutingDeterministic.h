@@ -23,7 +23,7 @@
 #ifndef __FLORA_ROUTING_ROUTINGDETERMINISTIC_H_
 #define __FLORA_ROUTING_ROUTINGDETERMINISTIC_H_
 
-#include <routing/dtn/Routing.h>
+#include <routing_old/dtn/Routing.h>
 
 namespace flora {
 namespace routing {

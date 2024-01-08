@@ -23,7 +23,7 @@
 #include "libnorad/cJulian.h"
 #include "libnorad/cSite.h"
 #include "libnorad/ccoord.h"
-#include "orbit/satellite/Satellite.h"
+#include "orbit/satellite/base/Satellite.h"
 #include "routing/common/CstlRoutingTable.h"
 
 using namespace omnetpp;

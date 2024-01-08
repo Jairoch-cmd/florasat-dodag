@@ -53,7 +53,9 @@ void TopologyControlBase::initialize(int stage) {
     } else if (stage == inet::INITSTAGE_PHYSICAL_LAYER) {
         initialize_topology();
     } else if (stage == inet::INITSTAGE_LAST) {
-        validate_continuous_connectivity();
+        if (par("validate_continuous_connectivity").boolValue()) {
+            validate_continuous_connectivity();
+        }
     }
 }
 
@@ -138,7 +140,7 @@ std::optional<double> TopologyControlBase::calculate_remaining_visibility(size_t
         time_tmp.addSec(step_length);
         double elevation = gs->getElevation(&time_tmp, sat);
         if (elevation < min_elevation_rad) {
-            std::cout << gs_id << "->" << sat_id << ": No longer connected after " << steps << " steps" << std::endl;
+            EV_DEBUG << gs_id << "->" << sat_id << ": No longer connected after " << steps << " steps" << endl;
             break;
         }
         steps++;
@@ -167,9 +169,6 @@ RoutingTopology TopologyControlBase::create_new_unconnected_topo(simtime_t time)
 }
 
 void TopologyControlBase::validate_continuous_connectivity() {
-#ifdef NDEBUG
-    return;
-#endif
     int start = 0;
     auto end_raw = getEnvir()->getConfig()->getConfigValue("sim-time-limit");
     int end = 0;
@@ -230,58 +229,6 @@ void TopologyControlBase::load_satellite_positions() {
     }
 }
 
-void TopologyControlBase::update_intra_plane_isls(RoutingTopology &topo, bool connect_modules) const {
-    for (size_t p = 0; p < plane_count; p++) {
-        for (size_t q = 0; q < sats_per_plane; q++) {
-            size_t first_sat_id = calculate_satellite_id(p, q);
-            size_t second_sat_id;
-            if (q == sats_per_plane - 1) {
-                second_sat_id = calculate_satellite_id(p, 0);
-            } else {
-                second_sat_id = calculate_satellite_id(p, q + 1);
-            }
-            connect_satellites(topo, connect_modules, first_sat_id, second_sat_id);
-        }
-    }
-}
-
-void TopologyControlBase::update_inter_plane_isls(RoutingTopology &topo, bool connect_modules) const {
-    for (size_t p = 0; p < plane_count; p++) {
-        for (size_t q = 0; q < sats_per_plane; q++) {
-            size_t first_sat_id = calculate_satellite_id(p, q);
-            bool is_last_plane = p == plane_count - 1;
-            if (constellation_type == ConstellationType::WALKER_DELTA) {
-                size_t second_sat_id;
-                if (is_last_plane) {
-                    second_sat_id = calculate_satellite_id(0, (q + inter_plane_spacing) % sats_per_plane);
-                } else {
-                    second_sat_id = calculate_satellite_id(p + 1, q);
-                }
-                connect_satellites(topo, connect_modules, first_sat_id, second_sat_id);
-            } else if (constellation_type == ConstellationType::WALKER_STAR) {
-                if (is_last_plane)
-                    break;
-                size_t second_sat_id = calculate_satellite_id(p + 1, q);
-
-                auto first_module = getSatelliteForUpdate(first_sat_id);
-                auto second_module = getSatelliteForUpdate(second_sat_id);
-
-                if (abs(first_module->getLatitude()) > 70.0 || abs(second_module->getLatitude()) > 70.0) {
-                    // EV << "Disconnect " << first_sat_id << " and " << second_sat_id << " due to lat > 70°" << endl;
-                    disconnect_satellites(topo, connect_modules, first_sat_id, second_sat_id);
-                } else if (first_module->isAscending() != second_module->isAscending()) {
-                    // EV << "Disconnect " << first_sat_id << " and " << second_sat_id << " due to not both asc or desc" << endl;
-                    disconnect_satellites(topo, connect_modules, first_sat_id, second_sat_id);
-                } else {
-                    connect_satellites(topo, connect_modules, first_sat_id, second_sat_id);
-                }
-            } else {
-                error("Unhandled/Unsupported constellation type %u", static_cast<int>(constellation_type));
-            }
-        }
-    }
-}
-
 void TopologyControlBase::connect_satellites(RoutingTopology &topo, bool connect_modules, size_t first_sat_id, size_t second_sat_id) const {
     double distance = topo.calculateSatsDistance(first_sat_id, second_sat_id);
     topo.connectISL(first_sat_id, second_sat_id, distance);
@@ -312,30 +259,27 @@ void TopologyControlBase::disconnect_satellites(RoutingTopology &topo, bool conn
     }
 }
 
-void TopologyControlBase::update_groundstation_links(RoutingTopology &topo, bool connect_modules) const {
-    for (auto sat : m_satellites) {
-        for (auto gs : m_groundstations) {
-            size_t sat_id = sat->getIndex();
-            size_t gs_id = gs->getIndex();
-            double elevation = topo.calculateElevation(sat_id, gs_id);
-            if (elevation >= min_elevation_rad) {
-                double distance = topo.calculateSatGsDistance(sat_id, gs_id);
-                topo.connectGSL(gs_id, sat_id, distance);
-                if (connect_modules) {
-                    double delay = distance / SPEED_OF_LIGHT;
-                    auto sat_inputGate = sat->getNextInputGate(DynamicGateType::GSL, gs_id);
-                    auto gs_inputGate = gs->getNextInputGate(DynamicGateType::GSL, sat_id);
-                    sat->connectToDyn(DynamicGateType::GSL, gs_id, gs_inputGate, delay, gsl_datarate);
-                    gs->connectToDyn(DynamicGateType::GSL, sat_id, sat_inputGate, delay, gsl_datarate);
-                }
-            } else {
-                topo.disconnectGSL(gs_id, sat_id);
-                if (connect_modules) {
-                    sat->disconnectDyn(DynamicGateType::GSL, gs_id);
-                    gs->disconnectDyn(DynamicGateType::GSL, sat_id);
-                }
-            }
-        }
+void TopologyControlBase::connect_satellite_groundstation(RoutingTopology &topo, bool connect_modules, size_t sat_id, size_t gs_id) const {
+    double distance = topo.calculateSatGsDistance(sat_id, gs_id);
+    topo.connectGSL(gs_id, sat_id, distance);
+    if (connect_modules) {
+        auto sat_module = getSatelliteForUpdate(sat_id);
+        auto gs_module = getGroundStationForUpdate(gs_id);
+        double delay = distance / SPEED_OF_LIGHT;
+        auto sat_inputGate = sat_module->getNextInputGate(DynamicGateType::GSL, gs_id);
+        auto gs_inputGate = gs_module->getNextInputGate(DynamicGateType::GSL, sat_id);
+        sat_module->connectToDyn(DynamicGateType::GSL, gs_id, gs_inputGate, delay, gsl_datarate);
+        gs_module->connectToDyn(DynamicGateType::GSL, sat_id, sat_inputGate, delay, gsl_datarate);
+    }
+}
+
+void TopologyControlBase::disconnect_satellite_groundstation(RoutingTopology &topo, bool connect_modules, size_t sat_id, size_t gs_id) const {
+    topo.disconnectGSL(gs_id, sat_id);
+    if (connect_modules) {
+        auto sat_module = getSatelliteForUpdate(sat_id);
+        auto gs_module = getGroundStationForUpdate(gs_id);
+        sat_module->disconnectDyn(DynamicGateType::GSL, gs_id);
+        gs_module->disconnectDyn(DynamicGateType::GSL, sat_id);
     }
 }
 

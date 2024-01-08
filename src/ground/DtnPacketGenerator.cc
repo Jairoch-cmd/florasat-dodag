@@ -19,7 +19,7 @@ void DtnPacketGenerator::initialize(int stage) {
         this->eid_ = getParentModule()->getIndex() + 1;
         numGroundStations = getSystemModule()->getSubmoduleVectorSize("groundStation");
         numSatellites = getSystemModule()->getSubmoduleVectorSize("loRaGW");
-        topologycontrol = check_and_cast<topologycontrol::TopologyControlBase *>(getSystemModule()->getSubmodule("topologyControl"));
+        topologycontrol = check_and_cast<TopologyControlBase *>(getSystemModule()->getSubmodule("topology_control"));
         routingTable = check_and_cast<networklayer::ConstellationRoutingTable *>(getSystemModule()->getSubmodule("constellationRoutingTable"));
         contactPlan = check_and_cast<ContactPlan *>(getSystemModule()->getSubmodule("contactPlan"));
 
@@ -100,44 +100,6 @@ void DtnPacketGenerator::handleMessage(cMessage *msg) {
             throw cException("Error: message received in wrong destination");
         }
     }
-}
-
-void DtnPacketGenerator::encapsulate(Packet *packet, int dstGs, int firstSat, int lastSat) {
-    // TODO: Merge conflict, routing header is deprecated, please add another one
-    // auto header = makeShared<RoutingHeader>();
-    // header->setChunkLength(B(8));
-    // header->setSequenceNumber(sentPackets);
-    // header->setLength(packet->getTotalLength());
-    // header->setSourceGroundstation(groundStationId);
-    // header->setDestinationGroundstation(dstGs);
-    // header->setFirstSatellite(firstSat);
-    // header->setLastSatellite(lastSat);
-    // header->setOriginTime(simTime());
-    // packet->insertAtFront(header);
-
-    // numSent++;
-    // sentBytes += (header->getChunkLength() + header->getLength());
-    // emit(packetSentSignal, packet);
-}
-
-void DtnPacketGenerator::decapsulate(Packet *packet) {
-    // TODO: Merge conflict, routing header is deprecated, please add another one
-    // auto header = packet->popAtFront<RoutingHeader>();
-    // if (header->getDestinationGroundstation() != groundStationId) {
-    //     error("Packet was routed to wrong destination.");
-    // }
-
-    // hopCountVector.record(header->getNumHop());
-    // hopCountStats.collect(header->getNumHop());
-
-    // auto lengthField = header->getLength();
-    // auto rcvdBytes = header->getChunkLength() + lengthField;
-
-    // VALIDATE(packet->getDataLength() == lengthField);  // if the packet is correct
-
-    // numReceived++;
-    // receivedBytes += rcvdBytes;
-    // emit(packetReceivedSignal, packet);
 }
 
 std::vector<int> DtnPacketGenerator::getBundlesNumberVec()

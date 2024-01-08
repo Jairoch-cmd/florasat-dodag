@@ -5,12 +5,12 @@
  *     Author: Sebastian Montoya
  */
 
-
 #ifndef __FLORA_ROUTING_CGRROUTE_H_
 #define __FLORA_ROUTING_CGRROUTE_H_
 
-#include <routing/dtn/contactplan/Contact.h>
 #include <vector>
+
+#include "routing_old/dtn/contactplan/Contact.h"
 
 namespace flora {
 namespace routing {
@@ -20,16 +20,16 @@ namespace routing {
 
 typedef struct
 {
-	bool filtered;
-	int terminusNode;			// Destination node
-	int nextHop; 				// Entry node
-	double fromTime; 			// Init time
-	double toTime;	 			// Due time (earliest contact end time among all)
-	float confidence;
-	double arrivalTime;
-	double maxVolume; 			// In Bytes
-	double residualVolume;		// In Bytes
-	vector<Contact *> hops;	 	// Contact list
+    bool filtered;
+    int terminusNode;  // Destination node
+    int nextHop;       // Entry node
+    double fromTime;   // Init time
+    double toTime;     // Due time (earliest contact end time among all)
+    float confidence;
+    double arrivalTime;
+    double maxVolume;        // In Bytes
+    double residualVolume;   // In Bytes
+    vector<Contact *> hops;  // Contact list
 } CgrRoute;
 
 }  // namespace routing

@@ -1,8 +1,8 @@
 #ifndef __FLORA_ROUTING_DTN_COM_H_
 #define __FLORA_ROUTING_DTN_COM_H_
 
-#include "routing/dtn/contactplan/ContactPlan.h"
-#include "topologycontrol/DtnTopologyControl.h"
+#include "routing_old/dtn/contactplan/ContactPlan.h"
+#include "orbit/constellation/topologycontrol/TopologyControlBase.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -10,8 +10,8 @@
 #include <fstream>
 #include <iomanip>
 
-#include "routing/dtn/MsgTypes.h"
-#include "routing/DtnRoutingHeader_m.h"
+#include "routing_old/dtn/MsgTypes.h"
+#include "routing_old/DtnRoutingHeader_m.h"
 
 namespace flora {
 namespace routing {
@@ -30,7 +30,7 @@ private:
 
 	int eid_;
 	ContactPlan* contactTopology_;
-	topologycontrol::TopologyControlBase* topologyControl;
+	TopologyControlBase* topologyControl;
 	double packetLoss_;
 
 };

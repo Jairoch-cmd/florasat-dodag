@@ -1,4 +1,4 @@
-#include <routing/dtn/contactplan/Contact.h>
+#include <routing_old/dtn/contactplan/Contact.h>
 
 
 Contact::Contact(int id, double start, double end, int sourceEid, int destinationEid, double dataRate, double confidence, double range)

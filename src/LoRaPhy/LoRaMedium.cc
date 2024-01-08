@@ -79,9 +79,9 @@ bool LoRaMedium::isInCommunicationRange(const ITransmission *transmission, const
     m maxCommunicationRange = mediumLimitCache->getMaxCommunicationRange();
 
     const LoRaTransmission *loRaTransmission = check_and_cast<const LoRaTransmission *>(transmission);
-    double transmitterLat = loRaTransmission->getStartLongLatPosition().m_Lat;
-    double transmitterLon = loRaTransmission->getStartLongLatPosition().m_Lon;
-    double transmitterAlt = loRaTransmission->getStartLongLatPosition().m_Alt;
+    double transmitterLat = loRaTransmission->getStartLongLatPosition().m_LatRad;
+    double transmitterLon = loRaTransmission->getStartLongLatPosition().m_LonRad;
+    double transmitterAlt = loRaTransmission->getStartLongLatPosition().m_AltMeters;
 
     double receiverX = startPosition.getX();
     double receiverY = startPosition.getY();
@@ -95,7 +95,7 @@ bool LoRaMedium::isInCommunicationRange(const ITransmission *transmission, const
 
     cEcef *transmitterEcef = new cEcef(transmitterLat, transmitterLon, transmitterAlt);
     cEcef *receiverEcef = new cEcef(receiverLat, receiverLon, receiverAlt);
-    double distance = transmitterEcef->getDistance(*receiverEcef);
+    double distance = transmitterEcef->getDistance(receiverEcef);
 
     delete transmitterEcef;
     delete receiverEcef;

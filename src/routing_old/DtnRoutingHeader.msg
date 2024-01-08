@@ -18,7 +18,7 @@ import inet.common.packet.chunk.Chunk;
 
 cplusplus {{
 using namespace inet;
-#include "routing/dtn/CgrRoute.h"
+#include "routing_old/dtn/CgrRoute.h"
 typedef std::list<int> intList;
 }}
 

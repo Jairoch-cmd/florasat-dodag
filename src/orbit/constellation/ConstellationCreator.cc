@@ -87,7 +87,7 @@ void ConstellationCreator::create_constellation() {
 }
 
 void ConstellationCreator::configure_satellite(int index, double raan, double mean_anomaly, int plane_index) {
-    cModule* satellite = omnetpp::cModuleType::get("flora.orbit.satellite.Satellite")->create("satellites", simulation_module, index);
+    cModule* satellite = omnetpp::cModuleType::get("flora.orbit.satellite.base.Satellite")->create("satellites", simulation_module, index);
     satellite->callInitialize(0);
 
     auto sat_mobility = check_and_cast<SatelliteMobility*>(satellite->getSubmodule("satellite_mobility"));

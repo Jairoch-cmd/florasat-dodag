@@ -27,7 +27,7 @@ void NoradA::finish() {
  * Update the orbit given a target time.
  */
 void NoradA::updateTime(const simtime_t& targetTime) {
-    orbit->getPosition((gap + targetTime.dbl()) / 60, &eci);
+    orbit->getPosition((gap + targetTime.dbl()) / 60, eci);
     geoCoord = eci.toGeo();
 }
 
@@ -95,19 +95,19 @@ bool NoradA::isAscending() {
     double sim_time = gap + simTime().dbl();
     cEci eci2 = cEci();
     eci.setUnitsKm();
-    orbit->getPosition(sim_time / 60, &eci2);
-    double first = rad2deg(eci2.toGeo().m_Lat);
-    orbit->getPosition(sim_time / 60 + 0.25, &eci2);
-    double second = rad2deg(eci2.toGeo().m_Lat);
+    orbit->getPosition(sim_time / 60, eci2);
+    double first = rad2deg(eci2.toGeo().m_LatRad);
+    orbit->getPosition(sim_time / 60 + 0.25, eci2);
+    double second = rad2deg(eci2.toGeo().m_LatRad);
     return first < second;
 }
 
 double NoradA::getFutureElevation(simtime_t offset, double refLatitude, double refLongitude, double refAltitude) {
     double offset_simtime = (gap + simTime().dbl() + offset.dbl()) / 60;
     cEci eci2 = cEci();
-    orbit->getPosition(offset_simtime, &eci2);
+    orbit->getPosition(offset_simtime, eci2);
     cSite siteEquator(refLatitude, refLongitude, refAltitude);
-    cCoordTopo topoLook = siteEquator.getLookAngle(eci2);
+    cCoordTopo topoLook = siteEquator.getLookAngle(&eci2);
     if (topoLook.m_El == 0.0) {
         error("Error in Norad::getElevation(): Corrupted database.");
     }

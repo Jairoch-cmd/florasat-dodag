@@ -4,7 +4,7 @@ import flora.LoRaPhy.LoRaMedium;
 import flora.LoRa.LoRaNode;
 import flora.ground.DtnGroundStationRouting;
 import flora.satellite.DtnSatelliteRouting;
-import flora.constellation.ConstellationCreator;
+import flora.orbit.constellation.ConstellationCreator;
 import flora.topologycontrol.DtnTopologyControl;
 import flora.mobility.SatMobilityOrchestrator;
 import flora.routing_old.dtn.contactplan.ContactPlan;

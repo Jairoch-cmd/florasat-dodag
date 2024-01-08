@@ -10,7 +10,7 @@
 
 #include <omnetpp.h>
 #include "routing/dtn/contactplan/ContactPlan.h"
-#include "topologycontrol/DtnTopologyControl.h"
+#include "orbit/constellation/topologycontrol/TopologyControlBase.h"
 
 #include <stdio.h>
 #include <string.h>

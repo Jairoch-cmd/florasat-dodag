@@ -13,8 +13,8 @@
 #include <map>
 #include <math.h>
 #include <cstddef>
-#include "routing/dtn/contactplan/Contact.h"
-#include "routing/dtn/contactplan/ContactPlan.h"
+#include "routing_old/dtn/contactplan/Contact.h"
+#include "routing_old/dtn/contactplan/ContactPlan.h"
 #include <omnetpp.h>
 
 using namespace std;

@@ -12,7 +12,7 @@
 #include <optional>
 
 #include "DynamicGate.h"
-#include "MeasuringChannel.h"
+#include "communication/channels/MeasuringChannel.h"
 
 namespace flora {
 

@@ -8,15 +8,6 @@
 #ifndef __FLORA_GROUND_DTNGROUNDSTATIONROUTING_H_
 #define __FLORA_GROUND_DTNGROUNDSTATIONROUTING_H_
 
-#include <omnetpp.h>
-
-#include <set>
-#include <sstream>
-
-#include "core/Constants.h"
-#include "core/PositionAwareBase.h"
-#include "core/utils/SetUtils.h"
-#include "mobility/GroundStationMobility.h"
 #include "ground/GroundStationRoutingBase.h"
 
 using namespace omnetpp;

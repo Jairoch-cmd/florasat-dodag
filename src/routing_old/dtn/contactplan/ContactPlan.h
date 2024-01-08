@@ -1,7 +1,7 @@
 #ifndef __FLORA_ROUTING_CONTACTPLAN_H_
 #define __FLORA_ROUTING_CONTACTPLAN_H_
 
-#include "routing/dtn/contactplan/Contact.h"
+#include "routing_old/dtn/contactplan/Contact.h"
 #include <omnetpp.h>
 #include <algorithm>
 #include <vector>

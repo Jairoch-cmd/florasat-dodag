@@ -1,24 +1,23 @@
-package flora.topologycontrol;
+// TopologyControlBase.ned
+// Author: Robin Ohs
+// Version: 1.0
 
-simple TopologyControlBase
+package flora.orbit.constellation.topologycontrol;
+
+simple TopologyControlBase like ITopologyControl
 {
     parameters:
-        @class(topologycontrol::TopologyControlBase);
-        double updateInterval @unit(s) = default(1s);
-
-        // must be delta or star
-        string walkerType @enum("STAR","DELTA");
-        int planeCount;
-        int interPlaneSpacing;
-
-        // ISL SETTINGS
-        bool interPlaneIslDisabled = default(false);
-        double islDelay = default(0.0000033356); // speed of light (s/km)
-        double islDatarate = default(2500000000); // 2.5 GBit/s
-
-        // GROUNDLINK SETTINGS
-        double groundlinkDelay = default(0.0000033356); // speed of light (s/km)
-        double groundlinkDatarate = default(10000000); // 10 MBit/s
-        double minimumElevation = default(10.0);        
-        int numGroundLinks = default(40);
+        @class(TopologyControlBase);
+        @display("i=block/network2");
+        double update_interval @unit(s);
+        string constellation_type @enum("Walker-Delta","Walker-Star");
+        int plane_count;
+        int sats_per_plane;
+        int inter_plane_spacing;
+        int isl_datarate @unit(bps);
+        int gsl_datarate @unit(bps);
+        double min_elevation_deg;
+        int base_year;
+        double base_day;
+        bool validate_continuous_connectivity = default(false);
 }

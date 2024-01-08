@@ -21,7 +21,7 @@ Register_Abstract_Class(INorad);
  * Return longitude of the node.
  */
 double INorad::getLongitude() {
-    double lonRad = geoCoord.m_Lon;
+    double lonRad = geoCoord.m_LonRad;
     // fix west not negative
     if(lonRad > PI) {
         lonRad -= TWOPI;
@@ -34,14 +34,14 @@ double INorad::getLongitude() {
  * Return latitude of the node.
  */
 double INorad::getLatitude() {
-    double lat = geoCoord.m_Lat;
+    double lat = geoCoord.m_LatRad;
     ASSERT(lat >= -PI || lat <= PI);
     return rad2deg(lat);
 }
 
 double INorad::getElevation(const double& refLatitude, const double& refLongitude, const double& refAltitude) {
     cSite siteEquator(refLatitude, refLongitude, refAltitude);
-    cCoordTopo topoLook = siteEquator.getLookAngle(eci);
+    cCoordTopo topoLook = siteEquator.getLookAngle(&eci);
     if (topoLook.m_El == 0.0) {
         error("Error in Norad::getElevation(): Corrupted database.");
     }
@@ -53,7 +53,7 @@ double INorad::getElevation(const double& refLatitude, const double& refLongitud
  */
 double INorad::getAzimuth(const double& refLatitude, const double& refLongitude, const double& refAltitude) {
     cSite siteEquator(refLatitude, refLongitude, refAltitude);
-    cCoordTopo topoLook = siteEquator.getLookAngle(eci);
+    cCoordTopo topoLook = siteEquator.getLookAngle(&eci);
     if (topoLook.m_El == 0.0) {
         error("Error in Norad::getAzimuth(): Corrupted database.");
     }
@@ -65,7 +65,7 @@ double INorad::getAzimuth(const double& refLatitude, const double& refLongitude,
  */
 double INorad::getAltitude() {
     geoCoord = eci.toGeo();
-    return geoCoord.m_Alt;
+    return geoCoord.m_AltMeters;
 }
 
 /**
@@ -73,7 +73,7 @@ double INorad::getAltitude() {
  */
 double INorad::getDistance(const double& refLatitude, const double& refLongitude, const double& refAltitude) {
     cSite siteEquator(refLatitude, refLongitude, refAltitude);
-    cCoordTopo topoLook = siteEquator.getLookAngle(eci);
+    cCoordTopo topoLook = siteEquator.getLookAngle(&eci);
     double distance = topoLook.m_Range;
     return distance;
 }

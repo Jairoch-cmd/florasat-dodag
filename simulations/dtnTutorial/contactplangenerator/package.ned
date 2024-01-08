@@ -21,7 +21,7 @@ import flora.LoRaPhy.LoRaMedium;
 import flora.LoRa.LoRaNode;
 import flora.ground.DtnGroundStationRouting;
 import flora.satellite.SatelliteRouting;
-import flora.constellation.ConstellationCreator;
+import flora.orbit.constellation.ConstellationCreator;
 import flora.topologycontrol.ContactPlanTopologyControl;
 import flora.routing_old.random.RandomRouting;
 import flora.mobility.SatMobilityOrchestrator;

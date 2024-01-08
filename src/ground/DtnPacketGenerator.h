@@ -20,13 +20,12 @@
 #include "inet/common/packet/Packet.h"
 #include "networklayer/ConstellationRoutingTable.h"
 #include "routing/RoutingBase.h"
-#include "routing/RoutingHeader_m.h"
-#include "topologycontrol/TopologyControlBase.h"
-#include "routing/dtn/MsgTypes.h"
-#include "routing/DtnRoutingHeader_m.h"
+#include "orbit/constellation/topologycontrol/TopologyControlBase.h"
+#include "routing_old/dtn/MsgTypes.h"
+#include "routing_old/DtnRoutingHeader_m.h"
 #include "DtnTransportHeader_m.h"
-#include "routing/dtn/RoutingCgrModelRev17.h"
-#include "routing/dtn/CustodyModel.h"
+#include "routing_old/dtn/RoutingCgrModelRev17.h"
+#include "routing_old/dtn/CustodyModel.h"
 
 using namespace omnetpp;
 using namespace inet;
@@ -40,7 +39,7 @@ class DtnPacketGenerator : public cSimpleModule {
         virtual std::vector<int> getSizeVec();
         virtual std::vector<double> getStartVec();
     protected:
-        topologycontrol::TopologyControlBase *topologycontrol;
+        TopologyControlBase *topologycontrol;
         networklayer::ConstellationRoutingTable *routingTable;
         ContactPlan *contactPlan;
 

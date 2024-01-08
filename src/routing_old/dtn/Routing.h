@@ -11,14 +11,14 @@
 #ifndef __FLORA_ROUTING_NET_ROUTING_H_
 #define __FLORA_ROUTING_NET_ROUTING_H_
 
-#include <routing/dtn/contactplan/ContactPlan.h>
-#include <routing/dtn/SdrModel.h>
+#include <routing_old/dtn/contactplan/ContactPlan.h>
+#include <routing_old/dtn/SdrModel.h>
 #include <map>
 #include <queue>
 #include <limits>
 #include <algorithm>
 #include <unordered_set>
-#include "routing/DtnRoutingHeader_m.h"
+#include "routing_old/DtnRoutingHeader_m.h"
 
 namespace flora {
 namespace routing {

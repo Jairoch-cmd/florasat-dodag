@@ -8,13 +8,13 @@
 #ifndef __FLORA_ROUTING_SDRMODEL_H
 #define __FLORA_ROUTING_SDRMODEL_H
 
-#include <routing/dtn/contactplan/ContactPlan.h>
-#include <routing/dtn/SdrStatus.h>
+#include <routing_old/dtn/contactplan/ContactPlan.h>
+#include <routing_old/dtn/SdrStatus.h>
 #include <map>
 #include <omnetpp.h>
-#include "routing/dtn/utils/Subject.h"
+#include "routing_old/dtn/utils/Subject.h"
 
-#include "routing/DtnRoutingHeader_m.h"
+#include "routing_old/DtnRoutingHeader_m.h"
 #include "assert.h"
 
 namespace flora {

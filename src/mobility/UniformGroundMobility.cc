@@ -82,7 +82,7 @@ double UniformGroundMobility::getDistance(const double &refLatitude, const doubl
     // could change altitude to real value
     cEcef ecefSourceCoord = cEcef(latitude, longitude, 0);
     cEcef ecefDestCoord = cEcef(refLatitude, refLongitude, refAltitude);
-    return ecefSourceCoord.getDistance(ecefDestCoord);
+    return ecefSourceCoord.getDistance(&ecefDestCoord);
 }
 
 double UniformGroundMobility::getLongitude() const {

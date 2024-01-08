@@ -1,10 +1,10 @@
 package flora.simulations.routing;
 
 import flora.orbit.constellation.ConstellationCreator;
-import flora.orbit.constellation.TopologyControl;
+import flora.orbit.constellation.topologycontrol.ITopologyControl;
 import flora.orbit.common.MobilityOrchestrator;
 import flora.ground.station.GroundStation;
-import flora.routing.CstlRoutingTable;
+import flora.routing.common.CstlRoutingTable;
 
 import inet.networklayer.configurator.ipv4.Ipv4NetworkConfigurator;
 
@@ -33,7 +33,7 @@ network Routing
             @display("p=125,550");
         }
 
-        topology_control: TopologyControl {
+        topology_control: <default("")> like ITopologyControl {
             @display("p=125,700");
         }
 

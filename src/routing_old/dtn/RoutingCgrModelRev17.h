@@ -1,8 +1,8 @@
 #ifndef __FLORA_ROUTING_ROUTINGCGRMODELREV17_H_
 #define __FLORA_ROUTING_ROUTINGCGRMODELREV17_H_
 
-#include <routing/dtn/CgrRoute.h>
-#include <routing/dtn/RoutingDeterministic.h>
+#include <routing_old/dtn/CgrRoute.h>
+#include <routing_old/dtn/RoutingDeterministic.h>
 
 #define	MAX_SPEED_MPH	(150000)
 

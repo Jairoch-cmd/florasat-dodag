@@ -5,7 +5,7 @@
 package flora.ground.station;
 
 import flora.ground.station.components.GroundStationMobility;
-import flora.communication.DynamicGate;
+import flora.communication.dynamicgate.DynamicGate;
 import flora.routing.GroundPacketHandler;
 import flora.routing.IRoutingBase;
 
