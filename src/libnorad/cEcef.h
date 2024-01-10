@@ -1,9 +1,10 @@
 #ifndef OS3_LIBNORAD_CECEF_H_
 #define OS3_LIBNORAD_CECEF_H_
 
-#include "libnorad/globals.h"
-#include "libnorad/ccoord.h"
 #include <math.h>
+
+#include "libnorad/ccoord.h"
+#include "libnorad/globals.h"
 
 //-----------------------------------------------------
 // Class: CEcef
@@ -24,29 +25,33 @@ const double kB = kR * (1.0 - kF);
 const double kEd2 = e2 * kR * kR / (kB * kB);
 
 class cEcef {
-    public:
-        cEcef();
-        cEcef(cCoordGeo geoCoordinates);
-        cEcef(double x, double y, double z, int n);
-        cEcef(double latitude, double longitude, double altitude);
-        virtual ~cEcef(){};
+   public:
+    cEcef();
+    cEcef(cCoordGeo geoCoordinates);
+    cEcef(double x, double y, double z, int n);
+    cEcef(double latRad, double lonRad, double altMeters);
+    virtual ~cEcef(){};
 
-        double getDistance(cEcef receiverEcef);
+    void update(double latRad, double lonRad, double altMeters);
+    double getDistance(const cEcef* receiverEcef) const;
 
-        double getX(){return x;};
-        double getY(){return y;};
-        double getZ(){return z;};
-        double getLongitude(){return longitude;};
-        double getLatitude(){return latitude;};
-        double getAltitude(){return altitude;};
+    double getX() const { return m_x; };
+    double getY() const { return m_y; };
+    double getZ() const { return m_z; };
+    /* Returns the longitude in radians. */
+    double getLongitude() const { return m_lonRad; };
+    /* Returns the latitude in radians. */
+    double getLatitude() const { return m_latRad; };
+    /* Returns the altitude in meters. */
+    double getAltitude() const { return m_altMeters; };
 
-    private:
-        double x;
-        double y;
-        double z;
-        double longitude;
-        double latitude;
-        double altitude;
+   private:
+    double m_x;
+    double m_y;
+    double m_z;
+    double m_lonRad;
+    double m_latRad;
+    double m_altMeters;
 };
 
 #endif /* OS3_LIBNORAD_CECEF_H_ */

@@ -14,7 +14,10 @@
 // 
 
 #include "LoRaReceiver.h"
+#include "LoRaReception.h"
 #include "inet/physicallayer/wireless/common/analogmodel/packetlevel/ScalarNoise.h"
+#include "../LoRaApp/SimpleLoRaApp.h"
+#include "LoRaPhyPreamble_m.h"
 #include "inet/physicallayer/wireless/common/contract/packetlevel/SignalTag_m.h"
 #include "LoRaApp/SimpleLoRaApp.h"
 #include "LoRaPhyPreamble_m.h"
@@ -30,15 +33,19 @@ LoRaReceiver::LoRaReceiver() :
 
 void LoRaReceiver::initialize(int stage)
 {
+FlatReceiverBase::initialize(stage);
     if (stage == INITSTAGE_LOCAL)
     {
         snirThreshold = math::dB2fraction(par("snirThreshold"));
+        energyDetection = mW(math::dBmW2mW(par("energyDetection")));
         if(strcmp(getParentModule()->getClassName(), "flora::LoRaGWRadio") == 0)
+        {
             iAmGateway = true;
+        } else iAmGateway = false;
         alohaChannelModel = par("alohaChannelModel");
+        LoRaReceptionCollision = registerSignal("LoRaReceptionCollision");
         numCollisions = 0;
         rcvBelowSensitivity = 0;
-        LoRaReceptionCollision = registerSignal("LoRaReceptionCollision");
         belowSensitivityReception = registerSignal("belowSensitivityReception");
         minReceptionPowerSignal = registerSignal("minReceptionPower");
     }
@@ -58,8 +65,8 @@ bool LoRaReceiver::computeIsReceptionPossible(const IListening *listening, const
 {
     //here we can check compatibility of LoRaTx parameters (or beeing a gateway)
     const LoRaTransmission *loRaTransmission = check_and_cast<const LoRaTransmission *>(transmission);
-    auto *loRaApp = check_and_cast<SimpleLoRaApp *>(getParentModule()->getParentModule()->getSubmodule("SimpleLoRaApp"));
-    if(iAmGateway || (loRaTransmission->getLoRaCF() == loRaApp->loRaCF && loRaTransmission->getLoRaBW() == loRaApp->loRaBW && loRaTransmission->getLoRaSF() == loRaApp->loRaSF))
+    auto *loRaRadio = check_and_cast<LoRaRadio *>(getParentModule());
+    if(iAmGateway || (loRaTransmission->getLoRaCF() == loRaRadio->loRaCF && loRaTransmission->getLoRaBW() == loRaRadio->loRaBW && loRaTransmission->getLoRaSF() == loRaRadio->loRaSF))
         return true;
     else
         return false;
@@ -73,12 +80,9 @@ bool LoRaReceiver::computeIsReceptionPossible(const IListening *listening, const
 
     //auto *test = getParentModule();
     //const LoRaMac *loRaMac = check_and_cast<const LoRaMac *>(test->getParentModule()->par("mac"));
-    if (iAmGateway == false && (loRaListening->getLoRaCF() != loRaReception->getLoRaCF() || loRaListening->getLoRaBW() != loRaReception->getLoRaBW() || loRaListening->getLoRaSF() != loRaReception->getLoRaSF()))
-    {
+    if (iAmGateway == false && (loRaListening->getLoRaCF() != loRaReception->getLoRaCF() || loRaListening->getLoRaBW() != loRaReception->getLoRaBW() || loRaListening->getLoRaSF() != loRaReception->getLoRaSF())) {
         return false;
-    }
-    else
-    {
+    } else {
         W minReceptionPower = loRaReception->computeMinPower(reception->getStartTime(part), reception->getEndTime(part));
         W sensitivity = getSensitivity(loRaReception);
         double sensitivity_dBm = math::mW2dBmW(double(sensitivity.get()*1000));
@@ -124,9 +128,7 @@ bool LoRaReceiver::computeIsReceptionAttempted(const IListening *listening, cons
             if (rec == macLayer->getAddress()) {
                 const_cast<LoRaReceiver* >(this)->numCollisions++;
             }
-        }
-        else
-        {
+        } else {
             auto *gwMacLayer = check_and_cast<LoRaGWMac *>(getParentModule()->getParentModule()->getSubmodule("mac"));
             EV << "GW: Extracted macFrame = " << rec << ", node address = " << gwMacLayer->getAddress() << std::endl;
             if (rec == MacAddress::BROADCAST_ADDRESS) {
@@ -134,9 +136,7 @@ bool LoRaReceiver::computeIsReceptionAttempted(const IListening *listening, cons
             }
         }
         return false;
-    }
-    else
-        return true;
+    } else return true;
 }
 
 bool LoRaReceiver::isPacketCollided(const IReception *reception, IRadioSignal::SignalPart part, const IInterference *interference) const
@@ -279,10 +279,13 @@ const IListening *LoRaReceiver::createListening(const IRadio *radio, const simti
     if(iAmGateway == false)
     {
         auto node = getContainingNode(this);
-        auto loRaApp = check_and_cast<SimpleLoRaApp *>(node->getSubmodule("SimpleLoRaApp"));
-        return new LoRaBandListening(radio, startTime, endTime, startPosition, endPosition, loRaApp->loRaCF, loRaApp->loRaBW, loRaApp->loRaSF);
+        //        auto loRaApp = check_and_cast<SimpleLoRaApp *>(node->getSubmodule("SimpleLoRaApp"));
+        auto loRaRadio = check_and_cast<LoRaRadio *>(node->getSubmodule("LoRaNic")->getSubmodule("radio"));
+        return new LoRaBandListening(radio, startTime, endTime, startPosition, endPosition, loRaRadio->loRaCF, loRaRadio->loRaBW, loRaRadio->loRaSF);
     }
-    else return new LoRaBandListening(radio, startTime, endTime, startPosition, endPosition, LoRaCF, LoRaBW, LoRaSF);
+    else {
+        return new LoRaBandListening(radio, startTime, endTime, startPosition, endPosition, LoRaCF, LoRaBW, LoRaSF);
+}
 }
 
 const IListeningDecision *LoRaReceiver::computeListeningDecision(const IListening *listening, const IInterference *interference) const

@@ -30,6 +30,7 @@
 #include "LoRaApp/SimpleLoRaApp.h"
 
 #include "inet/common/ModuleAccess.h"
+#include "../LoRaPhy/LoRaPhyPreamble_m.h"
 #include "inet/common/ProtocolTag_m.h"
 #include "inet/physicallayer/wireless/common/contract/packetlevel/IRadio.h"
 
@@ -42,8 +43,7 @@ Define_Module(LoRaGWMac);
 void LoRaGWMac::initialize(int stage)
 {
     MacProtocolBase::initialize(stage);
-    if (stage == INITSTAGE_LOCAL)
-    {
+    if (stage == INITSTAGE_LOCAL) {
         outGate = findGate("upperMgmtOut");
 
         // subscribe for the information of the carrier sense
@@ -115,8 +115,7 @@ void LoRaGWMac::initialize(int stage)
         const char *addressString = par("address");
         GW_forwardedDown = 0;
         GW_droppedDC = 0;
-        if (!strcmp(addressString, "auto"))
-        {
+        if (!strcmp(addressString, "auto")) {
             // assign automatic address
             address = MacAddress::generateAutoAddress();
             // change module parameter from "auto" to concrete address
@@ -224,9 +223,7 @@ void LoRaGWMac::handleSelfMessage(cMessage *msg)
 void LoRaGWMac::handleUpperMessage(cMessage *msg)
 {
     // TODO complete implementation of lorawan class B in GW
-
-    if (!waitingForDC)
-    {
+    if (!waitingForDC) {
         auto pkt = check_and_cast<Packet *>(msg);
         const auto &frame = pkt->peekAtFront<LoRaMacFrame>();
         if (pkt->getControlInfo())
@@ -325,8 +322,7 @@ void LoRaGWMac::sendBeacon()
 void LoRaGWMac::receiveSignal(cComponent *source, simsignal_t signalID, intval_t value, cObject *details)
 {
     Enter_Method_Silent();
-    if (signalID == IRadio::transmissionStateChangedSignal)
-    {
+    if (signalID == IRadio::transmissionStateChangedSignal) {
         IRadio::TransmissionState newRadioTransmissionState = (IRadio::TransmissionState)value;
 
         if (transmissionState == IRadio::TRANSMISSION_STATE_TRANSMITTING && newRadioTransmissionState == IRadio::TRANSMISSION_STATE_IDLE)

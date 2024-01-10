@@ -47,6 +47,7 @@ protected:
       virtual void initialize(int stage) override;
       //virtual const IReceptionDecision *getReceptionDecision(const IRadio *receiver, const IListening *listening, const ITransmission *transmission, IRadioSignal::SignalPart part) const override;
       virtual const IReceptionResult *getReceptionResult(const IRadio *receiver, const IListening *listening, const ITransmission *transmission) const override;
+      virtual void addTransmission(const IRadio *transmitter, const ITransmission *transmission);
 };
 }
 #endif /* LORAPHY_LORAMEDIUM_H_ */

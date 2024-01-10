@@ -17,13 +17,14 @@
 #include "inet/physicallayer/wireless/common/contract/packetlevel/IRadioMedium.h"
 #include "inet/physicallayer/wireless/common/analogmodel/packetlevel/ScalarAnalogModel.h"
 #include "inet/physicallayer/wireless/common/analogmodel/packetlevel/ScalarReception.h"
+#include "inet/common/math/PrimitiveFunctions.h"
 #include "LoRaReception.h"
 #include "LoRaTransmission.h"
 #include "LoRaReceiver.h"
 #include "LoRa/LoRaRadio.h"
 
-#include "mobility/GroundStationMobility.h"
-#include "mobility/SatelliteMobility.h"
+#include "ground/station/components/GroundStationMobility.h"
+#include "orbit/satellite/base/components/SatelliteMobility.h"
 #include "mobility/UniformGroundMobility.h"
 
 namespace flora {
@@ -224,7 +225,8 @@ const INoise *LoRaAnalogModel::computeNoise(const IListening *listening, const I
         EV_TRACE << "Noise at " << it->first << " = " << noise << endl;
     }
     EV_TRACE << "Noise power end" << endl;
-    return new ScalarNoise(noiseStartTime, noiseEndTime, commonCarrierFrequency, commonBandwidth, powerChanges);
+    const auto& powerFunction = makeShared<math::Interpolated1DFunction<W, simtime_t>>(*powerChanges, &math::LeftInterpolator<simtime_t, W>::singleton);
+    return new ScalarNoise(noiseStartTime, noiseEndTime, commonCarrierFrequency, commonBandwidth, powerFunction);
 }
 
 const ISnir *LoRaAnalogModel::computeSNIR(const IReception *reception, const INoise *noise) const

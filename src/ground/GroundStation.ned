@@ -15,7 +15,7 @@
 
 package flora.ground;
 
-import inet.node.inet.INetworkNode;
+import inet.node.contract.INetworkNode;
 import inet.common.MessageDispatcher;
 import inet.applications.contract.IApp;
 import inet.transportlayer.contract.IUdp;
@@ -26,7 +26,7 @@ import inet.linklayer.loopback.LoopbackInterface;
 import inet.linklayer.contract.IWiredInterface;
 import inet.linklayer.acking.AckingWirelessInterface;
 import inet.physicallayer.wireless.unitdisk.UnitDiskRadioMedium;
-import flora.mobility.GroundStationMobility;
+import flora.ground.station.components.GroundStationMobility;
 import flora.ground.DummyNic;
 
 import flora.ground.GroundForwarder;
@@ -76,6 +76,7 @@ module GroundStation like INetworkNode //WirelessHost
         interfaceTable: InterfaceTable {
             @display("p=71,77");
         }
+
         routingTable: <routingTableType> like IRoutingTable if routingTableType != "" {
             parameters:
                 @display("p=71,235;is=s");

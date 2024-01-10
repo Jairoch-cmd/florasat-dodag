@@ -44,8 +44,11 @@ class NoradA : public INorad {
     // targetTime: End time of current linear movement
     virtual void initializeMobility(const simtime_t& targetTime);
 
+    double getMnAnomaly();
     double getRaan();
     double getInclination();
+    bool isAscending();
+    double getFutureElevation(simtime_t offset, double refLatitude, double refLongitude, double refAltitude);
 
     const int getSatelliteNumber() { return satelliteIndex; };
     const int getNumberOfPlanes() { return planes; }

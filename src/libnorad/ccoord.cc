@@ -7,9 +7,9 @@
 
 cCoordGeo::cCoordGeo()
 {
-   m_Lat = 0.0;
-   m_Lon = 0.0;
-   m_Alt = 0.0;
+   m_LatRad = 0.0;
+   m_LonRad = 0.0;
+   m_AltMeters = 0.0;
 }
 
 cCoordTopo::cCoordTopo()

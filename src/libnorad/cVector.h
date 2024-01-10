@@ -19,6 +19,7 @@ public:
    double Angle(const cVector&) const;    // angle between two vectors
    double Magnitude() const;              // vector magnitude
    double Dot(const cVector& vec) const;  // dot product
+   double Distance(const cVector& vec) const;  // dot product
 
    double m_x;
    double m_y;

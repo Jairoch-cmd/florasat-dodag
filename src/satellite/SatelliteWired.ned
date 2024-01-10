@@ -15,12 +15,12 @@
 
 package flora.satellite;
 
-import inet.node.inet.INetworkNode;
+import inet.node.contract.INetworkNode;
 import inet.networklayer.common.InterfaceTable;
 import inet.linklayer.acking.AckingWirelessInterface;
 
 import flora.mobility.NoradA;
-import flora.mobility.SatelliteMobility;
+import flora.orbit.satellite.base.components.SatelliteMobility;
 
 import flora.LoRa.LoRaGWNic;
 import flora.satellite.PacketHandlerWired;
