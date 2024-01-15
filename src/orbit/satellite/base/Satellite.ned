@@ -4,9 +4,9 @@
 
 package florasat.orbit.satellite.base;
 
-import florasat.orbit.satellite.base.components.SatelliteMobility;
-import florasat.communication.dynamicgate.DynamicGate;
-import florasat.routing.packethandlers.ISatellitePacketHandler;
+import florasat.core.mobility.satellite.SatelliteMobility;
+import florasat.core.communication.dynamicgate.DynamicGate;
+import florasat.networklayer.packethandlers.ISatellitePacketHandler;
 
 module Satellite {
     parameters:

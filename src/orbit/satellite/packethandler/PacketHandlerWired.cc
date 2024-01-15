@@ -15,10 +15,10 @@
 #include "inet/networklayer/common/L3AddressResolver.h"
 #include "inet/applications/base/ApplicationPacket_m.h"
 
-#include "mobility/NoradA.h"
-#include "mobility/INorad.h"
-#include "LoRaPhy/LoRaRadioControlInfo_m.h"
-#include "LoRaPhy/LoRaPhyPreamble_m.h"
+#include "core/mobility/NoradA.h"
+#include "core/mobility/INorad.h"
+#include "LoRa/LoRaPhy/LoRaRadioControlInfo_m.h"
+#include "LoRa/LoRaPhy/LoRaPhyPreamble_m.h"
 
 namespace florasat{
 

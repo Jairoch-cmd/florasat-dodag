@@ -14,7 +14,7 @@
 #include <utility>
 
 #include "orbit/constellation/topologycontrol/TopologyControlBase.h"
-#include "routing_old/dtn/contactplan/ContactPlan.h"
+#include "dtn/contactplan/ContactPlan.h"
 
 using namespace omnetpp;
 

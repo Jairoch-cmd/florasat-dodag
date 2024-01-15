@@ -15,7 +15,7 @@
 
 package florasat.ground;
 
-import florasat.ground.station.components.GroundStationMobility;
+import florasat.core.mobility.ground.GroundStationMobility;
 
 import inet.node.inet.StandardHost;
 

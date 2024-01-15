@@ -22,8 +22,8 @@
 #include "inet/physicallayer/wireless/common/contract/packetlevel/SignalTag_m.h"
 
 #include "inet/linklayer/acking/AckingMac.h"
-#include "LoRaPhy/LoRaPhyPreamble_m.h"
-#include "LoRa/LoRaMacFrame_m.h"
+#include "LoRa/LoRaPhy/LoRaPhyPreamble_m.h"
+#include "LoRa/base/mac/LoRaMacFrame_m.h"
 
 
 namespace florasat {

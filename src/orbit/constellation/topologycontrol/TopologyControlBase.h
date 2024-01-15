@@ -9,17 +9,17 @@
 #pragma once
 
 #include <omnetpp.h>
-
 #include <optional>
+
+#include "inet/common/INETDefs.h"
+#include "inet/common/clock/ClockUserModuleMixin.h"
 
 #include "core/common/Timer.h"
 #include "core/macros/Validate.h"
 #include "ground/station/GroundStation.h"
-#include "inet/common/INETDefs.h"
-#include "inet/common/clock/ClockUserModuleMixin.h"
 #include "orbit/constellation/ConstellationType.h"
 #include "orbit/satellite/base/Satellite.h"
-#include "routing/core/RoutingTopology.h"
+#include "networklayer/core/RoutingTopology.h"
 
 namespace florasat {
 

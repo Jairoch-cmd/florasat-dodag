@@ -4,10 +4,10 @@
 
 package florasat.ground.station;
 
-import florasat.ground.station.components.GroundStationMobility;
-import florasat.communication.dynamicgate.DynamicGate;
-import florasat.routing.packethandlers.cra.CraGroundPacketHandler;
-import florasat.routing.IRoutingBase;
+import florasat.core.mobility.ground.GroundStationMobility;
+import florasat.core.communication.dynamicgate.DynamicGate;
+import florasat.networklayer.packethandlers.cra.CraGroundPacketHandler;
+import florasat.networklayer.IRoutingBase;
 
 import inet.applications.contract.IApp;
 import inet.common.MessageDispatcher;

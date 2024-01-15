@@ -26,7 +26,7 @@ import inet.linklayer.loopback.LoopbackInterface;
 import inet.linklayer.contract.IWiredInterface;
 import inet.linklayer.acking.AckingWirelessInterface;
 import inet.physicallayer.wireless.unitdisk.UnitDiskRadioMedium;
-import florasat.ground.station.components.GroundStationMobility;
+import florasat.core.mobility.ground.GroundStationMobility;
 import florasat.ground.DummyNic;
 
 import florasat.ground.GroundForwarder;

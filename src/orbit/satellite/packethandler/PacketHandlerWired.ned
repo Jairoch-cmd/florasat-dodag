@@ -13,7 +13,7 @@
 // along with this program.  If not, see http://www.gnu.org/licenses/.
 // 
 
-package florasat.satellite;
+package florasat.orbit.satellite.packethandler;
 
 //
 // This module will handle packet coming from 3 interfaces:

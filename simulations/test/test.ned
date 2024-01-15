@@ -9,10 +9,10 @@ import inet.node.ethernet.Eth1G;
 import inet.visualizer.common.IntegratedVisualizer;
 import inet.physicallayer.wireless.unitdisk.UnitDiskRadioMedium;
 
-import florasat.LoRaPhy.LoRaMedium;
-import florasat.LoRa.LoRaNode;
+import florasat.LoRa.LoRaPhy.LoRaMedium;
+import florasat.LoRa.base.LoRaNode;
 import florasat.ground.GroundStation;
-import florasat.satellite.SatelliteWired;
+import florasat.orbit.satellite.satellite.SatelliteWired;
 
 @license(LGPL);
 network TestNetwork

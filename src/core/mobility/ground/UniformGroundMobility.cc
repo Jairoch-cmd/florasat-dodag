@@ -9,8 +9,8 @@
 
 #include <cmath>
 
-#include "libnorad/cEcef.h"
-#include "libnorad/globals.h"
+#include "core/mobility/libnorad/cEcef.h"
+#include "core/mobility/libnorad/globals.h"
 
 namespace florasat {
 

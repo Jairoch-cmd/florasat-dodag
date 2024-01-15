@@ -9,7 +9,6 @@
 #pragma once
 
 #include <omnetpp.h>
-
 #include <chrono>
 
 using namespace std::chrono;

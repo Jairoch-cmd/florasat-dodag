@@ -1,5 +1,5 @@
 
-package florasat.mobility;
+package florasat.core.mobility;
 
 // This NED file details the NoradA model which does not use a TLE file so that
 // inter-satellite links can be implemented as well as to allow the simulation

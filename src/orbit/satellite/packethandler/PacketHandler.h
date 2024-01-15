@@ -18,11 +18,11 @@
 #include "inet/common/ModuleAccess.h"
 #include "inet/physicallayer/wireless/common/contract/packetlevel/SignalTag_m.h"
 
-#include "mobility/INorad.h"
+#include "core/mobility/INorad.h"
 
-#include "LoRaPhy/LoRaRadioControlInfo_m.h"
-#include "LoRa/LoRaMacControlInfo_m.h"
-#include "LoRa/LoRaMacFrame_m.h"
+#include "LoRa/LoRaPhy/LoRaRadioControlInfo_m.h"
+#include "LoRa/base/mac/LoRaMacControlInfo_m.h"
+#include "LoRa/base/mac/LoRaMacFrame_m.h"
 
 namespace florasat {
 

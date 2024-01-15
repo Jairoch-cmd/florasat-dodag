@@ -15,7 +15,7 @@
 
 #include "inet/linklayer/acking/AckingMac.h"
 
-#include "LoRa/LoRaMacFrame_m.h"
+#include "LoRa/base/mac/LoRaMacFrame_m.h"
 
 namespace florasat {
 

@@ -9,18 +9,19 @@
 #define GROUND_LORANETWORKSERVERAPP_H_
 
 #include <omnetpp.h>
-#include "inet/physicallayer/wireless/common/contract/packetlevel/RadioControlInfo_m.h"
 #include <vector>
 #include <tuple>
 #include <algorithm>
-#include "inet/common/INETDefs.h"
+#include <list>
 
-#include "LoRa/LoRaMacControlInfo_m.h"
-#include "LoRa/LoRaMacFrame_m.h"
+#include "inet/physicallayer/wireless/common/contract/packetlevel/RadioControlInfo_m.h"
+#include "inet/common/INETDefs.h"
 #include "inet/applications/base/ApplicationBase.h"
 #include "inet/transportlayer/contract/udp/UdpSocket.h"
-#include "../LoRaApp/LoRaAppPacket_m.h"
-#include <list>
+
+#include "LoRa/base/mac/LoRaMacControlInfo_m.h"
+#include "LoRa/base/mac/LoRaMacFrame_m.h"
+#include "LoRa/LoRaApp/packet/LoRaAppPacket_m.h"
 
 namespace florasat {
 

@@ -8,18 +8,19 @@
 #pragma once
 
 #include <omnetpp.h>
-
 #include <optional>
 #include <string>
 
-#include "communication/dynamicgate/DynamicGate.h"
-#include "communication/dynamicgate/DynamicGateSupport.h"
-#include "components/SatelliteMobility.h"
+#include "inet/common/INETDefs.h"
+
+
+#include "core/communication/dynamicgate/DynamicGate.h"
+#include "core/communication/dynamicgate/DynamicGateSupport.h"
+#include "core/mobility/satellite/SatelliteMobility.h"
 #include "core/interfaces/IPositionAware.h"
 #include "core/macros/Validate.h"
-#include "inet/common/INETDefs.h"
-#include "libnorad/cEcef.h"
-#include "routing/packethandlers/IPacketHandler.h"
+#include "core/mobility/libnorad/cEcef.h"
+#include "networklayer/packethandlers/IPacketHandler.h"
 
 using namespace omnetpp;
 

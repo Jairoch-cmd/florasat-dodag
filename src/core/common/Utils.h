@@ -8,7 +8,6 @@
 #pragma once
 
 #include <omnetpp.h>
-
 #include <chrono>
 
 namespace florasat {

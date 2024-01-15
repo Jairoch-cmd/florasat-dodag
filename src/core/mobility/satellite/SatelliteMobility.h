@@ -8,17 +8,17 @@
 #pragma once
 
 #include <omnetpp.h>
-
 #include <string>
 
-#include "core/common/Timer.h"
 #include "inet/common/INETDefs.h"
 #include "inet/common/ModuleAccess.h"
 #include "inet/common/geometry/common/CanvasProjection.h"
 #include "inet/mobility/base/MobilityBase.h"
-#include "libnorad/cEcef.h"
-#include "libnorad/cEci.h"
-#include "libnorad/cOrbitA.h"
+
+#include "core/common/Timer.h"
+#include "core/mobility/libnorad/cEcef.h"
+#include "core/mobility/libnorad/cEci.h"
+#include "core/mobility/libnorad/cOrbitA.h"
 
 namespace florasat {
 

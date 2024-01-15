@@ -3,8 +3,8 @@
 
 #include <math.h>
 
-#include "libnorad/ccoord.h"
-#include "libnorad/globals.h"
+#include "ccoord.h"
+#include "globals.h"
 
 //-----------------------------------------------------
 // Class: CEcef

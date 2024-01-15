@@ -3,9 +3,9 @@
 #include <ctime>
 #include <fstream>
 
-#include "../libnorad/cOrbit.h"
-#include "../libnorad/cSite.h"
-#include "../libnorad/cTLE.h"
+#include "libnorad/cOrbit.h"
+#include "libnorad/cSite.h"
+#include "libnorad/cTLE.h"
 
 using namespace omnetpp;
 

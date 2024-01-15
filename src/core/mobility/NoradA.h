@@ -8,12 +8,12 @@
 #include <fstream>
 #include <string>
 
-#include "../libnorad/cEci.h"
-#include "../libnorad/cJulian.h"
-#include "../libnorad/cOrbitA.h"
-#include "../libnorad/cSite.h"
-#include "../libnorad/cTLE.h"
-#include "../libnorad/ccoord.h"
+#include "libnorad/cEci.h"
+#include "libnorad/cJulian.h"
+#include "libnorad/cOrbitA.h"
+#include "libnorad/cSite.h"
+#include "libnorad/cTLE.h"
+#include "libnorad/ccoord.h"
 #include "INorad.h"
 
 using namespace omnetpp;

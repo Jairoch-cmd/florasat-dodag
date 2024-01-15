@@ -21,9 +21,9 @@
 #include <ctime>
 #include <string>
 
-#include "../libnorad/cEci.h"
-#include "../libnorad/cJulian.h"
-#include "../libnorad/ccoord.h"
+#include "libnorad/cEci.h"
+#include "libnorad/cJulian.h"
+#include "libnorad/ccoord.h"
 
 using namespace omnetpp;
 

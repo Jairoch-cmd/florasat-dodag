@@ -16,7 +16,7 @@
 #include "core/Constants.h"
 #include "core/interfaces/IPositionAware.h"
 #include "core/utils/SetUtils.h"
-#include "ground/station/components/GroundStationMobility.h"
+#include "core/mobility/ground/GroundStationMobility.h"
 
 using namespace omnetpp;
 using namespace florasat::core;

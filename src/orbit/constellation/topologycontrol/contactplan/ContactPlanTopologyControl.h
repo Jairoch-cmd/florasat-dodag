@@ -8,7 +8,7 @@
 #pragma once
 
 #include "orbit/constellation/topologycontrol/TopologyControlBase.h"
-#include "routing_old/dtn/contactplan/ContactPlan.h"
+#include "dtn/contactplan/ContactPlan.h"
 
 namespace florasat {
 

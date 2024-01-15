@@ -13,17 +13,17 @@
 // along with this program.  If not, see http://www.gnu.org/licenses/.
 // 
 
-package florasat.satellite;
+package florasat.orbit.satellite.satellite;
 
 import inet.node.contract.INetworkNode;
 import inet.networklayer.common.InterfaceTable;
 import inet.linklayer.acking.AckingWirelessInterface;
 
-import florasat.mobility.NoradA;
-import florasat.orbit.satellite.base.components.SatelliteMobility;
+import florasat.core.mobility.NoradA;
+import florasat.core.mobility.satellite.SatelliteMobility;
 
-import florasat.LoRa.LoRaGWNic;
-import florasat.satellite.PacketHandlerWired;
+import florasat.LoRa.base.gateway.LoRaGWNic;
+import florasat.orbit.satellite.packethandler.PacketHandlerWired;
 
 module SatelliteWired like INetworkNode
 {

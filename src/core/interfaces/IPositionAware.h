@@ -10,7 +10,7 @@
 #include <iostream>
 #include <omnetpp.h>
 
-#include "libnorad/cEcef.h"
+#include "core/mobility/libnorad/cEcef.h"
 
 namespace florasat {
 namespace core {

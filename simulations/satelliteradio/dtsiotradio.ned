@@ -9,11 +9,11 @@ import inet.node.ethernet.Eth1G;
 import inet.visualizer.common.IntegratedVisualizer;
 import inet.physicallayer.wireless.unitdisk.UnitDiskRadioMedium;
 
-import florasat.LoRaPhy.LoRaMedium;
-import florasat.LoRa.LoRaNode;
+import florasat.LoRa.LoRaPhy.LoRaMedium;
+import florasat.LoRa.base.LoRaNode;
 import florasat.ground.GroundStation;
 
-import florasat.satellite.Satellite;
+import florasat.orbit.satellite.satellite.Satellite;
 
 @license(LGPL);
 network FLoRaSatNetworkRadio

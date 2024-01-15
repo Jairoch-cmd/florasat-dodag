@@ -2,7 +2,7 @@
 // Author: Robin Ohs
 // Version: 1.0
 
-package florasat.orbit.satellite.base.components;
+package florasat.core.mobility.satellite;
 
 simple SatelliteMobility {
     parameters:

@@ -4,7 +4,7 @@ import florasat.orbit.constellation.ConstellationCreator;
 import florasat.orbit.constellation.topologycontrol.ITopologyControl;
 import florasat.orbit.common.MobilityOrchestrator;
 import florasat.ground.station.GroundStation;
-import florasat.routing.common.CstlRoutingTable;
+import florasat.networklayer.common.CstlRoutingTable;
 
 import inet.visualizer.common.IntegratedVisualizer;
 import inet.networklayer.configurator.ipv4.Ipv4NetworkConfigurator;
