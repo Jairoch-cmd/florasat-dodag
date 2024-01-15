@@ -2,9 +2,9 @@
 // Author: Robin Ohs
 // Version: 1.0
 
-package flora.orbit.constellation.topologycontrol.dynamic;
+package florasat.orbit.constellation.topologycontrol.dynamic;
 
-import flora.orbit.constellation.topologycontrol.TopologyControlBase;
+import florasat.orbit.constellation.topologycontrol.TopologyControlBase;
 
 simple DynamicTopologyControl extends TopologyControlBase
 {

@@ -1,6 +1,6 @@
 #include "routing_old/dtn/RoutingDeterministic.h"
 
-namespace flora {
+namespace florasat {
 namespace routing {
 
 
@@ -60,7 +60,7 @@ void RoutingDeterministic::contactEnd(Contact *c)
 
 
 } // nampespace routing
-} // namespace flora
+} // namespace florasat
 
 
 

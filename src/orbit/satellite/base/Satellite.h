@@ -23,7 +23,7 @@
 
 using namespace omnetpp;
 
-namespace flora {
+namespace florasat {
 
 class Satellite : public cSimpleModule, public core::IPositionAware, public DynamicGateSupport {
    public:
@@ -86,4 +86,4 @@ class Satellite : public cSimpleModule, public core::IPositionAware, public Dyna
     IPacketHandler* packet_handler = nullptr;
 };
 
-}  // namespace flora
+}  // namespace florasat

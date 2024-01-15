@@ -7,7 +7,7 @@
 
 #include "GroundStation.h"
 
-namespace flora {
+namespace florasat {
 
 Define_Module(GroundStation);
 
@@ -63,4 +63,4 @@ double GroundStation::getElevation(const cJulian* time, const Satellite* satelli
     return connectingVector.Angle(eci_gs.getPos()) - HALFPI;
 };
 
-}  // namespace flora
+}  // namespace florasat

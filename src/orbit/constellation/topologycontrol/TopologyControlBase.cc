@@ -7,7 +7,7 @@
 
 #include "TopologyControlBase.h"
 
-namespace flora {
+namespace florasat {
 
 Register_Abstract_Class(TopologyControlBase);
 
@@ -283,4 +283,4 @@ void TopologyControlBase::disconnect_satellite_groundstation(RoutingTopology &to
     }
 }
 
-}  // namespace flora
+}  // namespace florasat

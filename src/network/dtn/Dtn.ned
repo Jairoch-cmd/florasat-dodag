@@ -1,4 +1,4 @@
-package flora.routing_old.dtn;
+package florasat.routing_old.dtn;
 
 simple Dtn
 {

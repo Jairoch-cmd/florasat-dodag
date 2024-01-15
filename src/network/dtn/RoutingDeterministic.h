@@ -25,7 +25,7 @@
 
 #include <routing_old/dtn/Routing.h>
 
-namespace flora {
+namespace florasat {
 namespace routing {
 
 class RoutingDeterministic: public Routing
@@ -57,6 +57,6 @@ protected:
 };
 
 }  // namespace routing
-}  // namespace flora
+}  // namespace florasat
 
 #endif /* __FLORA_ROUTING_ROUTINGDETERMINISTIC_H_ */

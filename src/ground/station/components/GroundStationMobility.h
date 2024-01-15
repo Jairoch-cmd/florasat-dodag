@@ -13,7 +13,7 @@
 #include "libnorad/cEci.h"
 #include "libnorad/cSite.h"
 
-namespace flora {
+namespace florasat {
 
 using namespace omnetpp;
 using namespace inet;
@@ -61,4 +61,4 @@ class GroundStationMobility : public cSimpleModule {
     int mapY;
 };
 
-}  // namespace flora
+}  // namespace florasat

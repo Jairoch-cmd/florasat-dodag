@@ -7,7 +7,7 @@
 
 #include "SatelliteMobility.h"
 
-namespace flora {
+namespace florasat {
 
 Define_Module(SatelliteMobility);
 
@@ -67,4 +67,4 @@ void SatelliteMobility::update_ui() {
     }
 }
 
-}  // namespace flora
+}  // namespace florasat

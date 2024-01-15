@@ -17,7 +17,7 @@
 #include "routing_old/DtnRoutingHeader_m.h"
 #include "assert.h"
 
-namespace flora {
+namespace florasat {
 namespace routing {
 
 class SdrModel: public Subject {
@@ -88,6 +88,6 @@ private:
 };
 
 }  // namespace routing
-}  // namespace flora
+}  // namespace florasat
 
 #endif /* __FLORA_ROUTING_SDRMODEL_H */

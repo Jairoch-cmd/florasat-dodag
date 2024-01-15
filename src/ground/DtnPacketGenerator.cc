@@ -7,7 +7,7 @@
 
 #include "DtnPacketGenerator.h"
 
-namespace flora {
+namespace florasat {
 
 Define_Module(DtnPacketGenerator);
 
@@ -122,4 +122,4 @@ std::vector<double> DtnPacketGenerator::getStartVec()
     return this->starts;
 }
 
-}  // namespace flora
+}  // namespace florasat

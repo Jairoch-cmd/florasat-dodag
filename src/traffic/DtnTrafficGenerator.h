@@ -41,7 +41,7 @@
 #include "inet/transportlayer/contract/udp/UdpSocket.h"
 #include "ground/DtnPacketGenerator.h"
 
-namespace flora {
+namespace florasat {
 namespace traffic {
 
 using namespace omnetpp;
@@ -88,6 +88,6 @@ class DtnTrafficGenerator : public cSimpleModule
 };
 
 }  // namespace traffic
-}  // namespace flora
+}  // namespace florasat
 
 #endif  // __FLORA_TRAFFIC_DTNUDPTRAFFICGENERATOR_H_

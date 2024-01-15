@@ -35,7 +35,7 @@
 #include "LoRa/LoRaMacFrame_m.h"
 #include "LoRaTransmission.h"
 
-namespace flora {
+namespace florasat {
 
 Define_Module(LoRaMedium);
 

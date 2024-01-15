@@ -24,7 +24,7 @@
 #include "ground/station/components/GroundStationMobility.h"
 #include "orbit/satellite/base/components/SatelliteMobility.h"
 
-namespace flora {
+namespace florasat {
 namespace physicallayer {
 
 Define_Module(SatelliteUnitDiskTransmitter);
@@ -72,4 +72,4 @@ const ITransmission *SatelliteUnitDiskTransmitter::createTransmission(const IRad
 }
 
 } /* namespace physicallayer */
-} /* namespace flora */
+} /* namespace florasat */

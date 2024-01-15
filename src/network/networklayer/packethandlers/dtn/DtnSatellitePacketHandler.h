@@ -28,7 +28,7 @@
 
 using namespace omnetpp;
 
-namespace flora {
+namespace florasat {
 
 class DtnSatellitePacketHandler : public cSimpleModule {
    protected:
@@ -44,4 +44,4 @@ class DtnSatellitePacketHandler : public cSimpleModule {
     double packetLoss_;
 };
 
-}  // namespace flora
+}  // namespace florasat

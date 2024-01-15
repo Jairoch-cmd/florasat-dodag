@@ -16,7 +16,7 @@
 #include "core/macros/Slice.h"
 #include "core/macros/Validate.h"
 
-namespace flora {
+namespace florasat {
 
 class IRoute {
    public:
@@ -97,4 +97,4 @@ class S2GPath : public BasePath {
     std::vector<size_t> m_path;
 };
 
-}  // namespace flora
+}  // namespace florasat

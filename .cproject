@@ -109,10 +109,10 @@
 		<configuration configurationName="debug"/>
 		<configuration configurationName="release"/>
 		<configuration configurationName="gcc-release">
-			<resource resourceType="PROJECT" workspacePath="/flora"/>
+			<resource resourceType="PROJECT" workspacePath="/florasat"/>
 		</configuration>
 		<configuration configurationName="gcc-debug">
-			<resource resourceType="PROJECT" workspacePath="/flora"/>
+			<resource resourceType="PROJECT" workspacePath="/florasat"/>
 		</configuration>
 	</storageModule>
 	<storageModule moduleId="org.eclipse.cdt.make.core.buildtargets"/>

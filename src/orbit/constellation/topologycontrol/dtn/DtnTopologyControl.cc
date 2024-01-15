@@ -9,7 +9,7 @@
 
 #include "DtnTopologyControl.h"
 
-namespace flora {
+namespace florasat {
 
 Define_Module(DtnTopologyControl);
 
@@ -144,4 +144,4 @@ int DtnTopologyControl::getShiftedSatelliteId(int satId) const {
     return numGroundStations + satId + 1;
 }
 
-}  // namespace flora
+}  // namespace florasat

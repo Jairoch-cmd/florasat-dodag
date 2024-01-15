@@ -24,7 +24,7 @@
 #include "LoRa/LoRaMacControlInfo_m.h"
 #include "LoRa/LoRaMacFrame_m.h"
 
-namespace flora {
+namespace florasat {
 
 class PacketHandler : public cSimpleModule, public cListener
 {

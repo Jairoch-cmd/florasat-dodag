@@ -13,7 +13,7 @@
 // along with this program.  If not, see http://www.gnu.org/licenses/.
 // 
 
-package flora.routing_old.dtn.contactplan;
+package florasat.routing_old.dtn.contactplan;
 
 simple ContactPlan
 {

@@ -23,7 +23,7 @@
 #include "../LoRaPhy/LoRaRadioControlInfo_m.h"
 #include "../LoRaPhy/LoRaPhyPreamble_m.h"
 
-namespace flora {
+namespace florasat {
 
 Define_Module(PacketHandler);
 

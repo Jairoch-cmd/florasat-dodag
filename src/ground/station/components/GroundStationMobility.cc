@@ -7,7 +7,7 @@
 
 #include "GroundStationMobility.h"
 
-namespace flora {
+namespace florasat {
 
 Define_Module(GroundStationMobility);
 
@@ -59,4 +59,4 @@ void GroundStationMobility::initialize_position(double latRad, double lonRad, do
     displayString.setTagArg("p", 1, buf);
 }
 
-}  // namespace flora
+}  // namespace florasat

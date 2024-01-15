@@ -13,7 +13,7 @@
 // along with this program.  If not, see http://www.gnu.org/licenses/.
 // 
 
-package flora.mobility;
+package florasat.mobility;
 
 import inet.mobility.static.StationaryMobility;
 import inet.mobility.contract.IMobility;

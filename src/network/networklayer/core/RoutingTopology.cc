@@ -7,7 +7,7 @@
 
 #include "RoutingTopology.h"
 
-namespace flora {
+namespace florasat {
 
 //////////////////////////////////////////////////////////////////////
 /** Edge */
@@ -255,4 +255,4 @@ void RoutingTopology::deleteEdge(size_t internal_from, size_t internal_to) {
 
 //////////////////////////////////////////////////////////////////////
 
-}  // namespace flora
+}  // namespace florasat

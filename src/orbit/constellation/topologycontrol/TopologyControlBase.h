@@ -21,7 +21,7 @@
 #include "orbit/satellite/base/Satellite.h"
 #include "routing/core/RoutingTopology.h"
 
-namespace flora {
+namespace florasat {
 
 using namespace omnetpp;
 using namespace inet;
@@ -138,4 +138,4 @@ class TopologyControlBase : public ClockUserModuleMixin<cSimpleModule> {
     cJulian* m_time = nullptr;
 };
 
-}  // namespace flora
+}  // namespace florasat

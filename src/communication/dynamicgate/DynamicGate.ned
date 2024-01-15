@@ -2,7 +2,7 @@
 // Author: Robin Ohs
 // Version: 1.0
 
-package flora.communication.dynamicgate;
+package florasat.communication.dynamicgate;
 
 module DynamicGate
 {

@@ -28,7 +28,7 @@
 using namespace omnetpp;
 using namespace inet;
 
-namespace flora {
+namespace florasat {
 
 /**
  * TODO - Generated class

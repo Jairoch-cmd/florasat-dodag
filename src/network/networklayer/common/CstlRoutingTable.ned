@@ -2,7 +2,7 @@
 // Author: Robin Ohs
 // Version: 1.0
 
-package flora.routing.common;
+package florasat.routing.common;
 
 simple CstlRoutingTable  {
     parameters:

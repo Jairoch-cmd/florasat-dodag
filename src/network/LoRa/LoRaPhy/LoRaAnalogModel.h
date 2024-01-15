@@ -22,7 +22,7 @@
 
 #include "LoRaBandListening.h"
 
-namespace flora {
+namespace florasat {
 
 class LoRaAnalogModel : public ScalarAnalogModelBase
 {

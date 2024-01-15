@@ -16,7 +16,7 @@
 #include "libnorad/cVector.h"
 #include "libnorad/globals.h"
 
-namespace flora {
+namespace florasat {
 
 using namespace omnetpp;
 
@@ -105,4 +105,4 @@ class RoutingTopology {
     std::vector<Node> m_topo;
 };
 
-}  // namespace flora
+}  // namespace florasat

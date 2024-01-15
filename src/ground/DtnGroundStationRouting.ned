@@ -13,12 +13,12 @@
 // along with this program.  If not, see http://www.gnu.org/licenses/.
 // 
 
-package flora.ground;
+package florasat.ground;
 
-import flora.ground.station.components.GroundStationMobility;
-import flora.routing_old.dtn.Dtn;
-import flora.routing_old.dtn.com.Com;
-import flora.traffic.DtnTrafficGenerator;
+import florasat.ground.station.components.GroundStationMobility;
+import florasat.routing_old.dtn.Dtn;
+import florasat.routing_old.dtn.com.Com;
+import florasat.traffic.DtnTrafficGenerator;
 
 module DtnGroundStationRouting extends GroundStationRoutingBase
 {

@@ -10,7 +10,7 @@
 
 using namespace omnetpp;
 
-namespace flora {
+namespace florasat {
 
 Register_Abstract_Class(INorad);
 // Define_Module(INorad);
@@ -90,4 +90,4 @@ void INorad::setJulian(std::tm* currentTime) {
                             currentTime->tm_min, 0);
 }
 
-}  // namespace flora
+}  // namespace florasat

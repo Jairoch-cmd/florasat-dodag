@@ -1,6 +1,6 @@
 #include "ContactPlan.h"
 
-namespace flora {
+namespace florasat {
 
 Define_Module(ContactPlan);
 

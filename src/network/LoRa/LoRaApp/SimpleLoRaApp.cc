@@ -19,7 +19,7 @@
 #include "LoRa/LoRaTagInfo_m.h"
 #include "mobility/UniformGroundMobility.h"
 
-namespace flora {
+namespace florasat {
 
 Define_Module(SimpleLoRaApp);
 

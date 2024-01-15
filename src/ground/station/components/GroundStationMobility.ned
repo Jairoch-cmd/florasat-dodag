@@ -1,4 +1,4 @@
-package flora.ground.station.components;
+package florasat.ground.station.components;
 
 //
 // Initializes the initial positions of Base Stations

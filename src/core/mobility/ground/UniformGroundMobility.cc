@@ -12,7 +12,7 @@
 #include "libnorad/cEcef.h"
 #include "libnorad/globals.h"
 
-namespace flora {
+namespace florasat {
 
 Define_Module(UniformGroundMobility);
 
@@ -104,4 +104,4 @@ void UniformGroundMobility::setInitialPosition() {
     lastPosition = Coord(lastPosition.x, lastPosition.y, 0);
 }
 
-}  // namespace flora
+}  // namespace florasat

@@ -9,7 +9,7 @@
 
 using namespace omnetpp;
 
-namespace flora {
+namespace florasat {
 
 Define_Module(NoradTLE);
 
@@ -142,4 +142,4 @@ void NoradTLE::setJulian(std::tm* currentTime) {
                             currentTime->tm_min, 0);
 }
 
-}  // namespace flora
+}  // namespace florasat

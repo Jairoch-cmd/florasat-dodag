@@ -13,7 +13,7 @@
 #include "routing_old/dtn/MsgTypes.h"
 #include "routing_old/DtnRoutingHeader_m.h"
 
-namespace flora {
+namespace florasat {
 namespace routing {
 
 using namespace std;
@@ -35,6 +35,6 @@ private:
 
 };
 
-} // namespace flora
+} // namespace florasat
 } // namespace routing
 #endif /* __FLORA_ROUTING_DTN_COM_H_ */

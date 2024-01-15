@@ -2,7 +2,7 @@
 // Author: Robin Ohs
 // Version: 1.0
 
-package flora.orbit.common;
+package florasat.orbit.common;
 
 simple MobilityOrchestrator
 {

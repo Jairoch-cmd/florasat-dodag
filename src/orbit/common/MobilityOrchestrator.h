@@ -20,7 +20,7 @@
 #include "libnorad/cOrbitA.h"
 #include "orbit/satellite/base/components/SatelliteMobility.h"
 
-namespace flora {
+namespace florasat {
 
 using namespace omnetpp;
 using namespace inet;
@@ -51,4 +51,4 @@ class MobilityOrchestrator : public ClockUserModuleMixin<cSimpleModule> {
     ClockEvent* selfMsg = nullptr;
 };
 
-}  // namespace flora
+}  // namespace florasat

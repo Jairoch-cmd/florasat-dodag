@@ -23,7 +23,7 @@
 
 using namespace inet;
 
-namespace flora {
+namespace florasat {
 
 class LoRaEnergyConsumer: public inet::physicallayer::StateBasedEpEnergyConsumer {
 public:

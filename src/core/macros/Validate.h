@@ -7,7 +7,7 @@
 
 #pragma once
 
-namespace flora {
+namespace florasat {
 
 /**
  * @brief Macros that can be used to validate expressions (even in production).
@@ -34,4 +34,4 @@ namespace flora {
                           __FUNCTION__, __FILE__, __LINE__),              \
                       0)))
 
-}  // namespace flora
+}  // namespace florasat

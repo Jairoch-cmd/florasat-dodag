@@ -38,7 +38,7 @@
 
 using namespace omnetpp;
 
-namespace flora {
+namespace florasat {
 
 // class CraSatellitePacketHandler : public OperationalBase, public INetworkProtocol, public DefaultProtocolRegistrationListener {
 class CraSatellitePacketHandler : public cSimpleModule,
@@ -77,4 +77,4 @@ class CraSatellitePacketHandler : public cSimpleModule,
     Satellite* satellite = nullptr;
 };
 
-}  // namespace flora
+}  // namespace florasat

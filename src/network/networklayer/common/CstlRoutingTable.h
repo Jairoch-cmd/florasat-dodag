@@ -18,7 +18,7 @@
 using namespace omnetpp;
 using namespace inet;
 
-namespace flora {
+namespace florasat {
 
 class CstlRoutingTable : public cSimpleModule {
    public:
@@ -38,4 +38,4 @@ class CstlRoutingTable : public cSimpleModule {
     std::map<L3Address, size_t> addresses;
 };
 
-}  // namespace flora
+}  // namespace florasat

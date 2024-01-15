@@ -13,13 +13,13 @@
 // along with this program.  If not, see http://www.gnu.org/licenses/.
 // 
 
-package flora.LoRa;
+package florasat.LoRa;
 
 import inet.networklayer.common.InterfaceTable;
 import inet.mobility.contract.IMobility;
-import flora.LoRa.LoRaNic;
-import flora.LoRaApp.SimpleLoRaApp;
-import flora.mobility.UniformGroundMobility;
+import florasat.LoRa.LoRaNic;
+import florasat.LoRaApp.SimpleLoRaApp;
+import florasat.mobility.UniformGroundMobility;
 
 module LoRaNode
 {

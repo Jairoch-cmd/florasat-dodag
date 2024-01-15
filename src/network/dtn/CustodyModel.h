@@ -14,7 +14,7 @@
 
 using namespace omnetpp;
 
-namespace flora {
+namespace florasat {
 namespace routing {
 
 class CustodyModel {
@@ -45,6 +45,6 @@ class CustodyModel {
 };
 
 }  // namespace routing
-}  // namespace flora
+}  // namespace florasat
 
 #endif /* __FLORA_ROUTING_CUSTODYMODEL_H */

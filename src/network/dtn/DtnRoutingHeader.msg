@@ -27,7 +27,7 @@ class intList
     @existingClass;
 }
 
-namespace flora;
+namespace florasat;
 
 class routing::CgrRoute
 {

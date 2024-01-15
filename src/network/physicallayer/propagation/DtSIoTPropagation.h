@@ -22,7 +22,7 @@
 #include "mobility/UniformGroundMobility.h"
 #include "orbit/satellite/base/components/SatelliteMobility.h"
 
-namespace flora {
+namespace florasat {
 
 using namespace physicallayer;
 
@@ -49,6 +49,6 @@ class DtSIoTPropagation : public PropagationBase {
     virtual const IArrival *computeArrival(const ITransmission *transmission, IMobility *mobility) const override;
 };
 
-}  // namespace flora
+}  // namespace florasat
 
 #endif /* LORAPHY_PROPAGATION_DTSIOTPROPAGATION_H_ */

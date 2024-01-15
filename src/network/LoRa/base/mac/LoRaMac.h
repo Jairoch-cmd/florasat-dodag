@@ -16,7 +16,7 @@
 
 #include "LoRaRadio.h"
 
-namespace flora {
+namespace florasat {
 
 using namespace physicallayer;
 

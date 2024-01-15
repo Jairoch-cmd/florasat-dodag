@@ -2,7 +2,7 @@
 // Author: Robin Ohs
 // Version: 1.0
 
-package flora.statistics;
+package florasat.statistics;
 
 import inet.queueing.flow.FlowMeasurementRecorder;
 

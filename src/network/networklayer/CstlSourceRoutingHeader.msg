@@ -1,6 +1,6 @@
 import inet.common.packet.chunk.Chunk;
 
-namespace flora;
+namespace florasat;
 
 class CstlSourceRoutingHeader extends inet::FieldsChunk {
     uint8_t srcGs;

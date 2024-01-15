@@ -1,4 +1,4 @@
-package flora.networklayer;
+package florasat.networklayer;
 
 import inet.networklayer.ipv4.Ipv4;
 

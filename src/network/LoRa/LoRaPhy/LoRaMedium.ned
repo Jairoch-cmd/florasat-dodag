@@ -13,10 +13,10 @@
 // along with this program.  If not, see http://www.gnu.org/licenses/.
 // 
 
-package flora.LoRaPhy;
+package florasat.LoRaPhy;
 
 import inet.physicallayer.wireless.common.medium.RadioMedium;
-import flora.physicallayer.propagation.DtSIoTPropagation;
+import florasat.physicallayer.propagation.DtSIoTPropagation;
 
 module LoRaMedium extends RadioMedium
 {

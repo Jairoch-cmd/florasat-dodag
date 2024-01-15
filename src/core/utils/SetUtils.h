@@ -11,7 +11,7 @@
 #include <algorithm>
 #include <set>
 
-namespace flora {
+namespace florasat {
 namespace core {
 namespace utils {
 namespace set {
@@ -46,6 +46,6 @@ std::string toString(T begin, T end) {
 }  // namespace set
 }  // namespace utils
 }  // namespace core
-}  // namespace flora
+}  // namespace florasat
 
 #endif  // __FLORA_CORE_UTILS_SETUTILS_H_

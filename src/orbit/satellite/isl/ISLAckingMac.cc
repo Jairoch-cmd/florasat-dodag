@@ -26,7 +26,7 @@
 #include "LoRa/LoRaMacFrame_m.h"
 
 
-namespace flora {
+namespace florasat {
 
 using namespace inet::physicallayer;
 

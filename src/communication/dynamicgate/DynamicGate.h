@@ -15,7 +15,7 @@
 #include "inet/common/INETDefs_m.h"
 #include "inet/common/ModuleAccess.h"
 
-namespace flora {
+namespace florasat {
 
 using namespace omnetpp;
 using namespace inet;
@@ -50,4 +50,4 @@ class DynamicGate : public cSimpleModule {
     int next_width = 275;
 };
 
-}  // namespace flora
+}  // namespace florasat

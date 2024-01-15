@@ -17,7 +17,7 @@
 
 #include "LoRa/LoRaMacFrame_m.h"
 
-namespace flora {
+namespace florasat {
 
 using namespace inet;
 using namespace inet::physicallayer;
@@ -57,6 +57,6 @@ class ISLAckingMac : public AckingMac
     virtual void initialize(int stage) override;
 };
 
-} // namespace flora
+} // namespace florasat
 
 #endif /* SATELLITE_ISLACKINGMAC_H_ */

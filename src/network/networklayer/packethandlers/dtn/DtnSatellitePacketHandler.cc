@@ -9,7 +9,7 @@
 
 #include "DtnSatellitePacketHandler.h"
 
-namespace flora {
+namespace florasat {
 
 Define_Module(DtnSatellitePacketHandler);
 
@@ -82,4 +82,4 @@ void DtnSatellitePacketHandler::handleMessage(cMessage *msg)
     }
 }
 
-}  // namespace flora
+}  // namespace florasat

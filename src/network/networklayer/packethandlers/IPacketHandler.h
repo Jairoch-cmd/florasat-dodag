@@ -14,11 +14,11 @@
 
 using namespace omnetpp;
 
-namespace flora {
+namespace florasat {
 
 class IPacketHandler {
    public:
     virtual void handlePacket(inet::Packet *packet) = 0;
 };
 
-}  // namespace flora
+}  // namespace florasat

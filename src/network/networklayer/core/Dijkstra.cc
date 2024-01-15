@@ -9,7 +9,7 @@
 
 using namespace omnetpp;
 
-namespace flora {
+namespace florasat {
 namespace dijkstra {
 
 namespace {
@@ -101,4 +101,4 @@ std::tuple<S2SPath, double> generateS2SPath(RoutingTopology const& topology, siz
 }
 
 }  // namespace dijkstra
-}  // namespace flora
+}  // namespace florasat

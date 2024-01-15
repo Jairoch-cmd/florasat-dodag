@@ -20,7 +20,7 @@
 #include <unordered_set>
 #include "routing_old/DtnRoutingHeader_m.h"
 
-namespace flora {
+namespace florasat {
 namespace routing {
 
 using namespace omnetpp;
@@ -83,6 +83,6 @@ protected:
 };
 
 }  // namespace routing
-}  // namespace flora
+}  // namespace florasat
 
 #endif /* __FLORA_ROUTING_NET_ROUTING_H_ */

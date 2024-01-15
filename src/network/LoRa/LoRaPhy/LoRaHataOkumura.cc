@@ -15,7 +15,7 @@
 
 #include "LoRaHataOkumura.h"
 
-namespace flora {
+namespace florasat {
 
 Define_Module(LoRaHataOkumura);
 

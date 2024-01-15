@@ -13,7 +13,7 @@
 // along with this program.  If not, see http://www.gnu.org/licenses/.
 // 
 
-package flora.satellite;
+package florasat.satellite;
 
 import inet.queueing.contract.IPacketQueue;
 import inet.linklayer.base.MacProtocolBase;

@@ -9,7 +9,7 @@
 
 using namespace omnetpp;
 
-namespace flora {
+namespace florasat {
 
 Define_Module(CraSatellitePacketHandler);
 
@@ -135,4 +135,4 @@ void CraSatellitePacketHandler::refreshDisplay() const {
 //     delete packet;
 // }
 
-}  // namespace flora
+}  // namespace florasat

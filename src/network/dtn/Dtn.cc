@@ -1,6 +1,6 @@
 #include "routing_old/dtn/Dtn.h"
 
-namespace flora {
+namespace florasat {
 namespace routing {
 
 Define_Module(Dtn);
@@ -1064,5 +1064,5 @@ int Dtn::checkExistenceOfContact(int sourceEid, int destinationEid, int start)
 }
 
 } // namespace routing
-} // namespace flora
+} // namespace florasat
 

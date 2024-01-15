@@ -2,9 +2,9 @@
 // Author: Robin Ohs
 // Version: 1.0
 
-package flora.routing.packethandlers.dtn;
+package florasat.routing.packethandlers.dtn;
 
-import flora.routing.packethandlers.ISatellitePacketHandler;
+import florasat.routing.packethandlers.ISatellitePacketHandler;
 import inet.queueing.sink.ActivePacketSink;
 
 simple DtnSatellitePacketHandler like ISatellitePacketHandler

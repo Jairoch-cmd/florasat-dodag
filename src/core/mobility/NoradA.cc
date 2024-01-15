@@ -2,7 +2,7 @@
 
 using namespace omnetpp;
 
-namespace flora {
+namespace florasat {
 
 Define_Module(NoradA);
 
@@ -143,4 +143,4 @@ bool NoradA::isInterSatelliteLink(const int sat2Index) {
     return false;
 }
 
-}  // namespace flora
+}  // namespace florasat

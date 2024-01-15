@@ -7,7 +7,7 @@
 
 #pragma once
 
-namespace flora {
+namespace florasat {
 
 enum class SupportedConstellationType {
     DELTA,
@@ -15,4 +15,4 @@ enum class SupportedConstellationType {
     BOTH
 };
 
-}  // namespace flora
+}  // namespace florasat

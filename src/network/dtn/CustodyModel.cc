@@ -1,6 +1,6 @@
 #include "routing_old/dtn/CustodyModel.h"
 
-namespace flora {
+namespace florasat {
 namespace routing {
 
 CustodyModel::CustodyModel()
@@ -162,4 +162,4 @@ void CustodyModel::printBundlesInCustody(){
 }
 
 } // namespace routing
-} // namespace flora
+} // namespace florasat

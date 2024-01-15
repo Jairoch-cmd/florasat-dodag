@@ -17,7 +17,7 @@
 
 
 
-namespace flora {
+namespace florasat {
 
 Define_Module(GroundForwarder);
 

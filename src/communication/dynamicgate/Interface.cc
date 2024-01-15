@@ -7,7 +7,7 @@
 
 #include "Interface.h"
 
-namespace flora {
+namespace florasat {
 
 Define_Module(Interface);
 
@@ -103,4 +103,4 @@ std::string Interface::resolveDirective(char directive) const {
     return result.c_str();
 }
 
-}  // namespace flora
+}  // namespace florasat

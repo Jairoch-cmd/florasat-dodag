@@ -12,7 +12,7 @@
 
 #include "libnorad/cEcef.h"
 
-namespace flora {
+namespace florasat {
 namespace core {
 
 class IPositionAware {
@@ -31,4 +31,4 @@ class IPositionAware {
 };
 
 }  // namespace core
-}  // namespace flora
+}  // namespace florasat

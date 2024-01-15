@@ -16,7 +16,7 @@
 
 using namespace omnetpp;
 
-namespace flora {
+namespace florasat {
 
 class RoutingBase : public cSimpleModule {
    public:
@@ -38,4 +38,4 @@ class RoutingBase : public cSimpleModule {
     size_t gs_id;
 };
 
-}  // namespace flora
+}  // namespace florasat

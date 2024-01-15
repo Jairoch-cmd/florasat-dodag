@@ -14,7 +14,7 @@
 
 using namespace std::chrono;
 
-namespace flora {
+namespace florasat {
 namespace core {
 
 class Timer {
@@ -42,4 +42,4 @@ class Timer {
 };
 
 }  // namespace core
-}  // namespace flora
+}  // namespace florasat

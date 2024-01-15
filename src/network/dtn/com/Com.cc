@@ -1,6 +1,6 @@
 #include "routing_old/dtn/com/Com.h"
 
-namespace flora {
+namespace florasat {
 namespace routing {
 
 Define_Module(Com);
@@ -63,5 +63,5 @@ void Com::handleMessage(cMessage *msg)
 }
 
 } // namespace routing
-} // namespace flora
+} // namespace florasat
 

@@ -9,7 +9,7 @@
 
 using namespace omnetpp;
 
-namespace flora {
+namespace florasat {
 
 Define_Module(CraGroundPacketHandler);
 
@@ -406,4 +406,4 @@ void CraGroundPacketHandler::decapsulate(Packet *packet) {
     packet->addTagIfAbsent<HopLimitInd>()->setHopLimit(ipv4Header->getTimeToLive());
 }
 
-}  // namespace flora
+}  // namespace florasat

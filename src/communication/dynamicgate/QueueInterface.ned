@@ -2,12 +2,12 @@
 // Author: Robin Ohs
 // Version: 1.0
 
-package flora.communication.dynamicgate;
+package florasat.communication.dynamicgate;
 
 import inet.queueing.queue.DropTailQueue;
 import inet.queueing.server.PacketServer;
 
-import flora.communication.dynamicgate.Interface;
+import florasat.communication.dynamicgate.Interface;
 
 module QueueInterface
 {

@@ -19,7 +19,7 @@
 
 using namespace omnetpp;
 
-namespace flora {
+namespace florasat {
 
 class ConstellationCreator : public cSimpleModule {
    protected:
@@ -53,4 +53,4 @@ class ConstellationCreator : public cSimpleModule {
     double eccentricity;
 };
 
-}  // namespace flora
+}  // namespace florasat

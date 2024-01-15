@@ -1,7 +1,7 @@
 #include <routing_old/dtn/RoutingCgrModelRev17.h>
 
 
-namespace flora {
+namespace florasat {
 namespace routing {
 
 // This function initializes the routing class:
@@ -1011,4 +1011,4 @@ int RoutingCgrModelRev17::getRouteTableEntriesExplored() {
 }
 
 }  // namespace routing
-}  // namespace flora
+}  // namespace florasat

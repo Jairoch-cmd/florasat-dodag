@@ -18,7 +18,7 @@
 
 using namespace omnetpp;
 
-namespace flora {
+namespace florasat {
 namespace dijkstra {
 
 std::tuple<G2GPath, double> generateG2GPath(RoutingTopology const& topology, size_t gs_id_start, size_t gs_id_end);
@@ -28,4 +28,4 @@ std::tuple<S2SPath, double> generateS2SPath(RoutingTopology const& topology, siz
 // std::vector<size_t> generateSatSatPath(RoutingTopology const& topology, size_t sat_id_start, size_t sat_id_end);
 
 }  // namespace dijkstra
-}  // namespace flora
+}  // namespace florasat

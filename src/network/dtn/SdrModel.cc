@@ -1,6 +1,6 @@
 #include "routing_old/dtn/SdrModel.h"
 
-namespace flora {
+namespace florasat {
 namespace routing {
 
 
@@ -476,4 +476,4 @@ list<BundlePkt*> SdrModel::getTransmittedBundlesInCustody()
 }
 
 } // namespace routing
-} // namespace flora
+} // namespace florasat

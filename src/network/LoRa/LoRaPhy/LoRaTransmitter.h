@@ -23,7 +23,7 @@
 #include "LoRa/LoRaMacFrame_m.h"
 #include "libnorad/ccoord.h"
 
-namespace flora {
+namespace florasat {
 
 class LoRaTransmitter : public FlatTransmitterBase
 {

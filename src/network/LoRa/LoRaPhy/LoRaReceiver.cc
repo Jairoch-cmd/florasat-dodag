@@ -22,7 +22,7 @@
 #include "LoRaApp/SimpleLoRaApp.h"
 #include "LoRaPhyPreamble_m.h"
 
-namespace flora {
+namespace florasat {
 
 Define_Module(LoRaReceiver);
 
@@ -38,7 +38,7 @@ FlatReceiverBase::initialize(stage);
     {
         snirThreshold = math::dB2fraction(par("snirThreshold"));
         energyDetection = mW(math::dBmW2mW(par("energyDetection")));
-        if(strcmp(getParentModule()->getClassName(), "flora::LoRaGWRadio") == 0)
+        if(strcmp(getParentModule()->getClassName(), "florasat::LoRaGWRadio") == 0)
         {
             iAmGateway = true;
         } else iAmGateway = false;

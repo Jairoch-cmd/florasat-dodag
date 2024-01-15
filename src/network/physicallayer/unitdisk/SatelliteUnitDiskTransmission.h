@@ -22,7 +22,7 @@
 using namespace inet;
 using namespace inet::physicallayer;
 
-namespace flora {
+namespace florasat {
 namespace physicallayer {
 
 //-----------------------------------------------------
@@ -46,6 +46,6 @@ class SatelliteUnitDiskTransmission : public UnitDiskTransmission {
 };
 
 }  // namespace physicallayer
-}  // namespace flora
+}  // namespace florasat
 
 #endif /* OS3_PHYSICALLAYER_UNITDISK_SATELLITEUNITDISKTRANSMISSION_H_ */

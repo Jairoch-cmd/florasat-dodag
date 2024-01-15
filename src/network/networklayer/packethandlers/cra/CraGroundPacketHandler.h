@@ -36,7 +36,7 @@
 
 using namespace omnetpp;
 
-namespace flora {
+namespace florasat {
 
 class CraGroundPacketHandler : public OperationalBase, public INetworkProtocol, public DefaultProtocolRegistrationListener {
    public:
@@ -112,4 +112,4 @@ class CraGroundPacketHandler : public OperationalBase, public INetworkProtocol, 
     RoutingBase* routing = nullptr;
 };
 
-}  // namespace flora
+}  // namespace florasat

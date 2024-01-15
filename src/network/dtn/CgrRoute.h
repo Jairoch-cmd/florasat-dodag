@@ -12,7 +12,7 @@
 
 #include "routing_old/dtn/contactplan/Contact.h"
 
-namespace flora {
+namespace florasat {
 namespace routing {
 
 #define NO_ROUTE_FOUND (-1)
@@ -33,6 +33,6 @@ typedef struct
 } CgrRoute;
 
 }  // namespace routing
-}  // namespace flora
+}  // namespace florasat
 
 #endif /* __FLORA_ROUTING_CGRROUTE_H_ */

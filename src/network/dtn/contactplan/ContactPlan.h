@@ -12,7 +12,7 @@
 
 using namespace omnetpp;
 
-namespace flora {
+namespace florasat {
 
 class ContactPlan : public cSimpleModule {
 

@@ -19,7 +19,7 @@
 
 using namespace std;
 
-namespace flora {
+namespace florasat {
 namespace routing {
 
 class ContactHistory
@@ -75,6 +75,6 @@ private:
 };
 
 }  // namespace routing
-}  // namespace flora
+}  // namespace florasat
 
 #endif /* __FLORA_ROUTING_CONTACT_HISTORY_H */

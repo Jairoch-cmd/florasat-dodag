@@ -22,7 +22,7 @@
 #include "ground/station/components/GroundStationMobility.h"
 #include "mobility/UniformGroundMobility.h"
 
-namespace flora {
+namespace florasat {
 
 Define_Module(LoRaTransmitter);
 
@@ -43,7 +43,7 @@ void LoRaTransmitter::initialize(int stage)
         bandwidth = Hz(par("bandwidth"));
         LoRaTransmissionCreated = registerSignal("LoRaTransmissionCreated");
         iAmGateway = false;
-        if(strcmp(getParentModule()->getClassName(), "flora::LoRaGWRadio") == 0)
+        if(strcmp(getParentModule()->getClassName(), "florasat::LoRaGWRadio") == 0)
             iAmGateway = true;
     }
 }

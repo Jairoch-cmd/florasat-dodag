@@ -22,7 +22,7 @@
 #include "../LoRaApp/LoRaAppPacket_m.h"
 #include <list>
 
-namespace flora {
+namespace florasat {
 
 class knownNode
 {
@@ -115,6 +115,6 @@ public:
     int counterUniqueReceivedPacketsPerSF[6];
 };
 
-} //namespace flora
+} //namespace florasat
 
 #endif /* GROUND_LORANETWORKSERVERAPP_H_ */

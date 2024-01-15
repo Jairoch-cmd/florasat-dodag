@@ -9,7 +9,7 @@
 
 #include <cmath>
 
-namespace flora {
+namespace florasat {
 
 Define_Module(ContactPlanTopologyControl);
 
@@ -113,4 +113,4 @@ int ContactPlanTopologyControl::getShiftedSatelliteId(int satId) const {
     return numGroundStations + satId + 1;
 }
 
-}  // namespace flora
+}  // namespace florasat

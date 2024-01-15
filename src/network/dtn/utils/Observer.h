@@ -8,7 +8,7 @@
 #ifndef __FLORA_ROUTING_OBSERVER_H_
 #define __FLORA_ROUTING_OBSERVER_H_
 
-namespace flora {
+namespace florasat {
 namespace routing {
 
 class Observer
@@ -19,6 +19,6 @@ public:
 };
 
 }  // namespace routing
-}  // namespace flora
+}  // namespace florasat
 
 #endif /* SRC_UTILS_OBSERVER_H_ */

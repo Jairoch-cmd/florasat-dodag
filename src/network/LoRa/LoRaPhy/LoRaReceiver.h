@@ -38,7 +38,7 @@
 
 //based on Ieee802154UWBIRReceiver
 
-namespace flora {
+namespace florasat {
 
 class LoRaReceiver : public FlatReceiverBase
 

@@ -29,7 +29,7 @@
 using namespace omnetpp;
 using namespace inet;
 
-namespace flora {
+namespace florasat {
 
 class DtnPacketGenerator : public cSimpleModule {
     public:
@@ -72,6 +72,6 @@ class DtnPacketGenerator : public cSimpleModule {
         simsignal_t appBundleReceivedDelay;
 };
 
-}  // namespace flora
+}  // namespace florasat
 
 #endif  // __FLORA_GROUND_DTNPACKETGENERATOR_H_

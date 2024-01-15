@@ -11,7 +11,7 @@
 
 #include <optional>
 
-namespace flora {
+namespace florasat {
 
 using namespace omnetpp;
 
@@ -23,4 +23,4 @@ struct GateState {
     std::optional<size_t> partner = std::nullopt;
 };
 
-}  // namespace flora
+}  // namespace florasat

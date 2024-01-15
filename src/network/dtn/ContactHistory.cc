@@ -8,7 +8,7 @@
 #include "ContactHistory.h"
 
 
-namespace flora {
+namespace florasat {
 namespace routing {
 
 
@@ -484,6 +484,6 @@ vector<Contact> ContactHistory::predictAndAddAllContacts(double currentTime, Con
 }
 
 } // namespace routing
-} // namespace flora
+} // namespace florasat
 
 

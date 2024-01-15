@@ -7,7 +7,7 @@
 #define	MAX_SPEED_MPH	(150000)
 
 
-namespace flora {
+namespace florasat {
 namespace routing {
 
 class RoutingCgrModelRev17: public RoutingDeterministic {
@@ -61,6 +61,6 @@ private:
 };
 
 }  // namespace routing
-}  // namespace flora
+}  // namespace florasat
 
 #endif /* __FLORA_ROUTING_ROUTINGCGRMODELREV17_H_ */

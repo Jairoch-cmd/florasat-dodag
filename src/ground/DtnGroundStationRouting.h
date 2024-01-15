@@ -11,9 +11,9 @@
 #include "ground/GroundStationRoutingBase.h"
 
 using namespace omnetpp;
-using namespace flora::core;
+using namespace florasat::core;
 
-namespace flora {
+namespace florasat {
 namespace ground {
 
 class DtnGroundStationRouting : public GroundStationRoutingBase {
@@ -23,6 +23,6 @@ class DtnGroundStationRouting : public GroundStationRoutingBase {
 };
 
 }  // namespace ground
-}  // namespace flora
+}  // namespace florasat
 
 #endif  // __FLORA_GROUND_DTNGROUNDSTATIONROUTING_H_

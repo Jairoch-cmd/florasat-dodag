@@ -15,7 +15,7 @@
 using namespace omnetpp;
 using namespace inet;
 
-namespace flora {
+namespace florasat {
 
 //
 // This channels adds support for flow measurements like transmission and propagation delay on a per packet base.
@@ -33,4 +33,4 @@ class MeasuringChannel : public cDatarateChannel {
     virtual cChannel::Result processMessage(cMessage *msg, const SendOptions &options, simtime_t t) override;
 };
 
-}  // namespace flora
+}  // namespace florasat

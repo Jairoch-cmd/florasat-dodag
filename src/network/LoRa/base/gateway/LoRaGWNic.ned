@@ -13,12 +13,12 @@
 // along with this program.  If not, see http://www.gnu.org/licenses/.
 // 
 
-package flora.LoRa;
+package florasat.LoRa;
 
 import inet.linklayer.contract.IWirelessInterface;
 import inet.linklayer.common.WirelessInterface;
 
-import flora.LoRaPhy.LoRaMedium;
+import florasat.LoRaPhy.LoRaMedium;
 
 module LoRaGWNic extends WirelessInterface
 {

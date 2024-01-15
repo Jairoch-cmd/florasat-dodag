@@ -20,7 +20,7 @@
 #include "libnorad/cEci.h"
 #include "libnorad/cOrbitA.h"
 
-namespace flora {
+namespace florasat {
 
 using namespace omnetpp;
 using namespace inet;
@@ -123,4 +123,4 @@ class SatelliteMobility : public cSimpleModule {
     int mapY;
 };
 
-}  // namespace flora
+}  // namespace florasat

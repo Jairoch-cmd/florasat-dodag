@@ -28,7 +28,7 @@
 
 using namespace omnetpp;
 
-namespace flora {
+namespace florasat {
 
 class GroundStation : public cSimpleModule, public core::IPositionAware, public DynamicGateSupport {
    public:
@@ -78,4 +78,4 @@ class GroundStation : public cSimpleModule, public core::IPositionAware, public 
     cCoordGeo* coord = nullptr;
 };
 
-}  // namespace flora
+}  // namespace florasat

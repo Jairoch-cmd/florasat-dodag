@@ -10,7 +10,7 @@
 #include "inet/linklayer/common/InterfaceTag_m.h"
 #include "inet/networklayer/common/NextHopAddressTag_m.h"
 
-namespace flora {
+namespace florasat {
 namespace networklayer {
 
 Define_Module(Ipv4Interceptor);
@@ -83,4 +83,4 @@ INetfilter::IHook::Result Ipv4Interceptor::datagramLocalOutHook(Packet *datagram
 }
 
 }  // namespace networklayer
-}  // namespace flora
+}  // namespace florasat

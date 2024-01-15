@@ -7,7 +7,7 @@
 
 #include "MeasuringChannel.h"
 
-namespace flora {
+namespace florasat {
 
 Register_Class(MeasuringChannel);
 
@@ -38,4 +38,4 @@ cChannel::Result MeasuringChannel::processMessage(cMessage* msg, const SendOptio
     return result;
 }
 
-}  // namespace flora
+}  // namespace florasat

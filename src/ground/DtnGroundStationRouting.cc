@@ -7,7 +7,7 @@
 
 #include "DtnGroundStationRouting.h"
 
-namespace flora {
+namespace florasat {
 namespace ground {
 
 Define_Module(DtnGroundStationRouting);
@@ -17,4 +17,4 @@ void DtnGroundStationRouting::initialize(int stage) {
 }
 
 }  // namespace ground
-}  // namespace flora
+}  // namespace florasat

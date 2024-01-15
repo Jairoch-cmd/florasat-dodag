@@ -7,7 +7,7 @@
 
 #include "DtSIoTPropagation.h"
 
-namespace flora {
+namespace florasat {
 
 Define_Module(DtSIoTPropagation);
 
@@ -133,4 +133,4 @@ const IArrival *DtSIoTPropagation::computeArrival(const ITransmission *transmiss
     }
 }
 
-}  // namespace flora
+}  // namespace florasat

@@ -13,10 +13,10 @@
 // along with this program.  If not, see http://www.gnu.org/licenses/.
 // 
 
-package flora.LoRa;
+package florasat.LoRa;
 
-import flora.LoRaPhy.LoRaTransmitter;
-import flora.LoRaPhy.LoRaReceiver;
+import florasat.LoRaPhy.LoRaTransmitter;
+import florasat.LoRaPhy.LoRaReceiver;
 
 
 import inet.physicallayer.wireless.common.base.packetlevel.FlatRadioBase;

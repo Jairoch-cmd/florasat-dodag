@@ -2,7 +2,7 @@
 // Author: Robin Ohs
 // Version: 1.0
 
-package flora.routing;
+package florasat.routing;
 
 moduleinterface IRoutingBase
 {

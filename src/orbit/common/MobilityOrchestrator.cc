@@ -7,7 +7,7 @@
 
 #include "MobilityOrchestrator.h"
 
-namespace flora {
+namespace florasat {
 
 Define_Module(MobilityOrchestrator);
 
@@ -94,4 +94,4 @@ std::tuple<double, double, double, bool> MobilityOrchestrator::calculate_sat_pos
     return {latRad, lonRad, altMeters, is_ascending};
 }
 
-}  // namespace flora
+}  // namespace florasat

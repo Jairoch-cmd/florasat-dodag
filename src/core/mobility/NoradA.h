@@ -18,7 +18,7 @@
 
 using namespace omnetpp;
 
-namespace flora {
+namespace florasat {
 
 //-----------------------------------------------------
 // Class: NoradA
@@ -64,6 +64,6 @@ class NoradA : public INorad {
     cOrbitA* orbit;
 };
 
-}  // namespace flora
+}  // namespace florasat
 
 #endif

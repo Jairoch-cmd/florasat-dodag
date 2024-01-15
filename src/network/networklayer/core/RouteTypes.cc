@@ -7,7 +7,7 @@
 
 #include "RouteTypes.h"
 
-namespace flora {
+namespace florasat {
 
 /////////////
 
@@ -104,4 +104,4 @@ size_t S2GPath::getDstGsId() const {
 
 /////////////
 
-}  // namespace flora
+}  // namespace florasat

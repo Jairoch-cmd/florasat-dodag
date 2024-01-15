@@ -7,7 +7,7 @@
 
 #include "RoutingBase.h"
 
-namespace flora {
+namespace florasat {
 
 Define_Module(RoutingBase);
 
@@ -62,4 +62,4 @@ G2GPath RoutingBase::calculate_route(size_t dst_gs_id) {
 //     return firstSatReachable && routeValid && lastSatReachable;
 // }
 
-}  // namespace flora
+}  // namespace florasat

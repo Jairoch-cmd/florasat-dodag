@@ -9,7 +9,7 @@
 
 using namespace omnetpp;
 
-namespace flora {
+namespace florasat {
 
 Define_Module(CstlRoutingTable);
 
@@ -79,4 +79,4 @@ std::optional<size_t> CstlRoutingTable::getGroundStationForAddress(L3Address add
     }
 }
 
-}  // namespace flora
+}  // namespace florasat

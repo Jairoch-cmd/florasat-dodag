@@ -2,9 +2,9 @@
 // Author: Robin Ohs
 // Version: 1.0
 
-package flora.routing.packethandlers.cra;
+package florasat.routing.packethandlers.cra;
 
-import flora.routing.packethandlers.ISatellitePacketHandler;
+import florasat.routing.packethandlers.ISatellitePacketHandler;
 import inet.networklayer.base.NetworkProtocolBase;
 import inet.networklayer.contract.INetworkProtocol;
 

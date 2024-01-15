@@ -27,7 +27,7 @@
 #include "orbit/satellite/base/components/SatelliteMobility.h"
 #include "mobility/UniformGroundMobility.h"
 
-namespace flora {
+namespace florasat {
 
 Define_Module(LoRaAnalogModel);
 

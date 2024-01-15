@@ -1,6 +1,6 @@
 #include <routing_old/dtn/utils/Subject.h>
 
-namespace flora {
+namespace florasat {
 namespace routing {
 
 Subject::Subject()
@@ -29,4 +29,4 @@ void Subject::notify()
 }
 
 } // namespace routing
-} // namespace flora
+} // namespace florasat

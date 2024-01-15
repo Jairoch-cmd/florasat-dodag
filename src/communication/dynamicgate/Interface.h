@@ -18,7 +18,7 @@ using namespace omnetpp;
 using namespace inet;
 using namespace inet::queueing;
 
-namespace flora {
+namespace florasat {
 
 class Interface : public ClockUserModuleMixin<ActivePacketSinkBase> {
    public:
@@ -45,4 +45,4 @@ class Interface : public ClockUserModuleMixin<ActivePacketSinkBase> {
     size_t numDroppedPackets = 0;
 };
 
-}  // namespace flora
+}  // namespace florasat

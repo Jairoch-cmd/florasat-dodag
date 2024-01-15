@@ -17,7 +17,7 @@
 #include "LoRa/LoRaMacControlInfo_m.h"
 #include "LoRa/LoRaMacFrame_m.h"
 
-namespace flora {
+namespace florasat {
 
 class GroundForwarder : public cSimpleModule, public cListener
 {

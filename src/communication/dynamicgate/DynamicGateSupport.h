@@ -14,7 +14,7 @@
 #include "DynamicGate.h"
 #include "communication/channels/MeasuringChannel.h"
 
-namespace flora {
+namespace florasat {
 
 using namespace omnetpp;
 
@@ -34,4 +34,4 @@ class DynamicGateSupport {
     virtual std::vector<size_t> getPartners(DynamicGateType gate_type) const;
 };
 
-}  // namespace flora
+}  // namespace florasat

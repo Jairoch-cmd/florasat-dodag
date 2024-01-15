@@ -8,7 +8,7 @@
 #ifndef __FLORA_CORE_CONSTANTS_H_
 #define __FLORA_CORE_CONSTANTS_H_
 
-namespace flora {
+namespace florasat {
 namespace core {
 
 class Constants {
@@ -43,6 +43,6 @@ class Constants {
 };
 
 }  // namespace core
-}  // namespace flora
+}  // namespace florasat
 
 #endif  // __FLORA_CORE_CONSTANTS_H_

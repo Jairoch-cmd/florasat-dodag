@@ -7,7 +7,7 @@
 
 #include "GroundStationRoutingBase.h"
 
-namespace flora {
+namespace florasat {
 namespace ground {
 
 Define_Module(GroundStationRoutingBase);
@@ -57,4 +57,4 @@ std::string to_string(const GroundStationRoutingBase& gs) {
 }
 
 }  // namespace ground
-}  // namespace flora
+}  // namespace florasat

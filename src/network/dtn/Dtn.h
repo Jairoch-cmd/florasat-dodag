@@ -28,7 +28,7 @@
 using namespace omnetpp;
 using namespace std;
 
-namespace flora {
+namespace florasat {
 namespace routing {
 
 class Dtn: public cSimpleModule, public Observer
@@ -120,7 +120,7 @@ private:
 };
 
 }  // namespace routing
-}  // namespace flora
+}  // namespace florasat
 
 #endif /* _FLORA_ROUTING_DTN_H_ */
 

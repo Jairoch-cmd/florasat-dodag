@@ -15,7 +15,7 @@
 
 #include "LoRaModulation.h"
 
-namespace flora {
+namespace florasat {
 
 const std::vector<ApskSymbol> LoRaModulation::constellation = {};
 

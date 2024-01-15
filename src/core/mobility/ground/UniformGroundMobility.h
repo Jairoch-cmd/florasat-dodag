@@ -14,7 +14,7 @@
 
 using namespace inet;
 
-namespace flora {
+namespace florasat {
 
 //-----------------------------------------------------
 // Class: UniformGroundMobility
@@ -42,6 +42,6 @@ class UniformGroundMobility : public StationaryMobility {
     double mapx, mapy;                       // size of canvas map
 };
 
-}  // namespace flora
+}  // namespace florasat
 
 #endif /* MOBILITY_UNIFORMGROUNDMOBILITY_H_ */
