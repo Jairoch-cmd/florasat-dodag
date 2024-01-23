@@ -10,7 +10,7 @@ A general introduction to the topic is provided in [1]. A description of the ear
 
 
 
-The FLoRaSat simulator is based on an extended version of [florasat](https://florasat.aalto.fi/), [leosatellites](https://github.com/Avian688/leosatellites), [OS3](https://github.com/inet-framework/os3), and [INET](https://inet.omnetpp.org/) integrated in a single [Omnet++](https://omnetpp.org/) framework to provide an accurate simulation model for space-terrestrial integrated IoT.
+The FLoRaSat simulator is based on an extended version of [FLoRa](https://florasat.aalto.fi/), [leosatellites](https://github.com/Avian688/leosatellites), [OS3](https://github.com/inet-framework/os3), and [INET](https://inet.omnetpp.org/) integrated in a single [Omnet++](https://omnetpp.org/) framework to provide an accurate simulation model for space-terrestrial integrated IoT.
 
 
 
@@ -41,7 +41,7 @@ Currently, we support a single sample scenario comprising 16 satellites in a gri
     	- Spreading Factors (configurable and fixed per node)
     	- Capture effect (TD)
     - MAC: LoRaWAN
-    	- Class A (from florasat)
+    	- Class A (from FLoRa)
     	- Class B (downlink beacon only, uplink TD)
     	- Class C (TD)
     	- [Class S](https://hal.laas.fr/hal-03694383) (time-slotted Class B extension, downlink beacon only, uplink TD)
@@ -93,7 +93,7 @@ Currently, we support a single sample scenario comprising 16 satellites in a gri
 	- Internet
 		- From INET
 	- Network Server
-		- Lora/LoRaWAN Network server (from florasat)
+		- Lora/LoRaWAN Network server (from FLoRa)
 
 
 
