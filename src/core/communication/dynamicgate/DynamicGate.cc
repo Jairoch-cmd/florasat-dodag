@@ -107,7 +107,7 @@ size_t DynamicGate::createNewGate() {
     // cGate* outputInt = subjectModule->add(gate_name_int.c_str(), cGate::Type::OUTPUT);
 
     // create interface module
-    cModule* queue_interface = omnetpp::cModuleType::get("florasat.communication.dynamicgate.QueueInterface")->create(gate_vector_name.c_str(), subjectModule, tmp_size);
+    cModule* queue_interface = omnetpp::cModuleType::get("florasat.core.communication.dynamicgate.QueueInterface")->create(gate_vector_name.c_str(), subjectModule, tmp_size);
     // set parameters
     queue_interface->par("switchingTime").setDoubleValue(par("switchingTime").doubleValue());
     queue_interface->par("packetCapacity").setIntValue(par("packetCapacity").intValue());
