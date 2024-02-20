@@ -2,9 +2,9 @@
 // Author: Sebastian Montoya
 // Version: 1.0
 
-package flora.orbit.constellation.topologycontrol.dtn;
+package florasat.orbit.constellation.topologycontrol.dtn;
 
-import flora.orbit.constellation.topologycontrol.TopologyControlBase;
+import florasat.orbit.constellation.topologycontrol.TopologyControlBase;
 
 simple DtnTopologyControl extends TopologyControlBase
 {

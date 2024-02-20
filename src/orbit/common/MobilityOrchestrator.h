@@ -15,12 +15,12 @@
 #include "core/macros/Validate.h"
 #include "inet/common/INETDefs.h"
 #include "inet/common/clock/ClockUserModuleMixin.h"
-#include "libnorad/cEcef.h"
-#include "libnorad/cEci.h"
-#include "libnorad/cOrbitA.h"
-#include "orbit/satellite/base/components/SatelliteMobility.h"
+#include "core/mobility/libnorad/cEcef.h"
+#include "core/mobility/libnorad/cEci.h"
+#include "core/mobility/libnorad/cOrbitA.h"
+#include "core/mobility/satellite/SatelliteMobility.h"
 
-namespace flora {
+namespace florasat {
 
 using namespace omnetpp;
 using namespace inet;
@@ -51,4 +51,4 @@ class MobilityOrchestrator : public ClockUserModuleMixin<cSimpleModule> {
     ClockEvent* selfMsg = nullptr;
 };
 
-}  // namespace flora
+}  // namespace florasat

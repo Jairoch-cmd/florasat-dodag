@@ -25,7 +25,7 @@
 
 #include "DtnTrafficGenerator.h"
 
-namespace flora {
+namespace florasat {
 namespace traffic {
 
 Define_Module(DtnTrafficGenerator);
@@ -165,4 +165,4 @@ vector<double> DtnTrafficGenerator::getStarts()
 }
 
 }  // namespace traffic
-}  // namespace flora
+}  // namespace florasat

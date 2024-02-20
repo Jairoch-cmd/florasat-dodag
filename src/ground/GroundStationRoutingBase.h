@@ -16,12 +16,12 @@
 #include "core/Constants.h"
 #include "core/interfaces/IPositionAware.h"
 #include "core/utils/SetUtils.h"
-#include "ground/station/components/GroundStationMobility.h"
+#include "core/mobility/ground/GroundStationMobility.h"
 
 using namespace omnetpp;
-using namespace flora::core;
+using namespace florasat::core;
 
-namespace flora {
+namespace florasat {
 namespace ground {
 
 class GroundStationRoutingBase : public cSimpleModule, public IPositionAware {
@@ -84,6 +84,6 @@ class GroundStationRoutingBase : public cSimpleModule, public IPositionAware {
 };
 
 }  // namespace ground
-}  // namespace flora
+}  // namespace florasat
 
 #endif  // __FLORA_GROUND_GROUNDSTATIONROUTINGBASE_H_

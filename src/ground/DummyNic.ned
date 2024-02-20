@@ -13,7 +13,7 @@
 // along with this program.  If not, see http://www.gnu.org/licenses/.
 // 
 
-package flora.ground;
+package florasat.ground;
 
 import inet.queueing.contract.IPacketQueue;
 import inet.linklayer.contract.IWirelessInterface;

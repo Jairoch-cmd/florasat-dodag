@@ -14,7 +14,7 @@
 
 using namespace inet;
 
-namespace flora {
+namespace florasat {
 namespace networklayer {
 
 /**
@@ -48,6 +48,6 @@ class Ipv4Interceptor : public cSimpleModule, public NetfilterBase::HookBase {
 };
 
 }  // namespace networklayer
-}  // namespace flora
+}  // namespace florasat
 
 #endif

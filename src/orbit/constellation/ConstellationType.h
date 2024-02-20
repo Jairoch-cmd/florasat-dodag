@@ -7,11 +7,11 @@
 
 #pragma once
 
-namespace flora {
+namespace florasat {
 
 enum class ConstellationType {
     WALKER_STAR,
     WALKER_DELTA,
 };
 
-} // flora
+} // florasat

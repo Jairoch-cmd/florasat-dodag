@@ -2,7 +2,7 @@
 // Author: Robin Ohs
 // Version: 1.0
 
-package flora.orbit.constellation.topologycontrol;
+package florasat.orbit.constellation.topologycontrol;
 
 simple TopologyControlBase like ITopologyControl
 {

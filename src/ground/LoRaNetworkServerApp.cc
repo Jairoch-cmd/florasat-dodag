@@ -33,7 +33,7 @@
 
 using namespace std;
 
-namespace flora {
+namespace florasat {
 
 Define_Module(LoRaNetworkServerApp);
 

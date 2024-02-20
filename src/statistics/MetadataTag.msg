@@ -4,7 +4,7 @@
 
 import inet.common.TagBase;
 
-namespace flora;
+namespace florasat;
 
 class MetadataTag extends inet::TagBase
 {

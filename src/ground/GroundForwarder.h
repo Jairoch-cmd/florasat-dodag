@@ -10,14 +10,15 @@
 
 #include <omnetpp.h>
 #include <vector>
-#include "inet/common/INETDefs.h"
-#include "inet/applications/base/ApplicationBase.h"
 #include "inet/transportlayer/contract/udp/UdpSocket.h"
 #include "inet/physicallayer/wireless/common/contract/packetlevel/RadioControlInfo_m.h"
-#include "LoRa/LoRaMacControlInfo_m.h"
-#include "LoRa/LoRaMacFrame_m.h"
+#include "inet/common/INETDefs.h"
+#include "inet/applications/base/ApplicationBase.h"
 
-namespace flora {
+#include "LoRa/base/mac/LoRaMacControlInfo_m.h"
+#include "LoRa/base/mac/LoRaMacFrame_m.h"
+
+namespace florasat {
 
 class GroundForwarder : public cSimpleModule, public cListener
 {

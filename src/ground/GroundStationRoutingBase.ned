@@ -13,9 +13,9 @@
 // along with this program.  If not, see http://www.gnu.org/licenses/.
 // 
 
-package flora.ground;
+package florasat.ground;
 
-import flora.ground.station.components.GroundStationMobility;
+import florasat.core.mobility.ground.GroundStationMobility;
 
 import inet.node.inet.StandardHost;
 

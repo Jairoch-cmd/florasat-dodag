@@ -7,7 +7,7 @@
 
 #include "DynamicTopologyControl.h"
 
-namespace flora {
+namespace florasat {
 
 Register_Class(DynamicTopologyControl);
 
@@ -78,4 +78,4 @@ void DynamicTopologyControl::update_groundstation_links(RoutingTopology &topo, b
     }
 }
 
-}  // namespace flora
+}  // namespace florasat

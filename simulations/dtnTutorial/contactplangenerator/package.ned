@@ -13,14 +13,14 @@
 // along with this program.  If not, see http://www.gnu.org/licenses/.
 // 
 
-package flora.simulations.dtnTutorial.contactplangenerator;
+package florasat.simulations.dtnTutorial.contactplangenerator;
 
-import flora.orbit.constellation.ConstellationCreator;
-import flora.orbit.constellation.topologycontrol.ITopologyControl;
-import flora.orbit.common.MobilityOrchestrator;
-import flora.ground.station.GroundStation;
-import flora.routing.common.CstlRoutingTable;
-import flora.routing_old.dtn.contactplan.ContactPlan;
+import florasat.orbit.constellation.ConstellationCreator;
+import florasat.orbit.constellation.topologycontrol.ITopologyControl;
+import florasat.orbit.common.MobilityOrchestrator;
+import florasat.ground.station.GroundStation;
+import florasat.networklayer.common.CstlRoutingTable;
+import florasat.dtn.contactplan.ContactPlan;
 
 import inet.visualizer.common.IntegratedVisualizer;
 import inet.networklayer.configurator.ipv4.Ipv4NetworkConfigurator;

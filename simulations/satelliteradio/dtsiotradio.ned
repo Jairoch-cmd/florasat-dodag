@@ -1,4 +1,4 @@
-package flora.simulations.satelliteradio;
+package florasat.simulations.satelliteradio;
 
 import inet.applications.udpapp.UdpBasicApp;
 import inet.node.inet.Router;
@@ -9,11 +9,11 @@ import inet.node.ethernet.Eth1G;
 import inet.visualizer.common.IntegratedVisualizer;
 import inet.physicallayer.wireless.unitdisk.UnitDiskRadioMedium;
 
-import flora.LoRaPhy.LoRaMedium;
-import flora.LoRa.LoRaNode;
-import flora.ground.GroundStation;
+import florasat.LoRa.LoRaPhy.LoRaMedium;
+import florasat.LoRa.base.LoRaNode;
+import florasat.ground.GroundStation;
 
-import flora.satellite.Satellite;
+import florasat.orbit.satellite.satellite.Satellite;
 
 @license(LGPL);
 network FLoRaSatNetworkRadio

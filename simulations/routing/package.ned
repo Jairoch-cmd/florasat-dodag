@@ -1,10 +1,10 @@
-package flora.simulations.routing;
+package florasat.simulations.routing;
 
-import flora.orbit.constellation.ConstellationCreator;
-import flora.orbit.constellation.topologycontrol.ITopologyControl;
-import flora.orbit.common.MobilityOrchestrator;
-import flora.ground.station.GroundStation;
-import flora.routing.common.CstlRoutingTable;
+import florasat.orbit.constellation.ConstellationCreator;
+import florasat.orbit.constellation.topologycontrol.ITopologyControl;
+import florasat.orbit.common.MobilityOrchestrator;
+import florasat.ground.station.GroundStation;
+import florasat.networklayer.common.CstlRoutingTable;
 
 import inet.visualizer.common.IntegratedVisualizer;
 import inet.networklayer.configurator.ipv4.Ipv4NetworkConfigurator;

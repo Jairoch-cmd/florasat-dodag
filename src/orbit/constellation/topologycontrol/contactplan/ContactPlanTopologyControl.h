@@ -8,9 +8,9 @@
 #pragma once
 
 #include "orbit/constellation/topologycontrol/TopologyControlBase.h"
-#include "routing_old/dtn/contactplan/ContactPlan.h"
+#include "dtn/contactplan/ContactPlan.h"
 
-namespace flora {
+namespace florasat {
 
 class ContactPlanTopologyControl : public TopologyControlBase {
    public:
@@ -33,4 +33,4 @@ class ContactPlanTopologyControl : public TopologyControlBase {
     mutable std::map<std::pair<int, int>, double> contactStarts;
 };
 
-}  // namespace flora
+}  // namespace florasat

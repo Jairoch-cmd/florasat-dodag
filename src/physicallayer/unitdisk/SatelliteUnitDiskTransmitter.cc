@@ -21,10 +21,10 @@
 #include "inet/physicallayer/wireless/unitdisk/UnitDiskPhyHeader_m.h"
 #include "inet/physicallayer/wireless/unitdisk/UnitDiskTransmission.h"
 #include "inet/physicallayer/wireless/unitdisk/UnitDiskTransmitter.h"
-#include "ground/station/components/GroundStationMobility.h"
-#include "orbit/satellite/base/components/SatelliteMobility.h"
+#include "core/mobility/ground/GroundStationMobility.h"
+#include "core/mobility/satellite/SatelliteMobility.h"
 
-namespace flora {
+namespace florasat {
 namespace physicallayer {
 
 Define_Module(SatelliteUnitDiskTransmitter);
@@ -72,4 +72,4 @@ const ITransmission *SatelliteUnitDiskTransmitter::createTransmission(const IRad
 }
 
 } /* namespace physicallayer */
-} /* namespace flora */
+} /* namespace florasat */

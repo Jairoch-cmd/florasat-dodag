@@ -8,10 +8,9 @@
 #pragma once
 
 #include <omnetpp.h>
-
 #include <chrono>
 
-namespace flora {
+namespace florasat {
 namespace core {
 
 inline double round_to(double value, int decimals = 0) {
@@ -21,4 +20,4 @@ inline double round_to(double value, int decimals = 0) {
 }
 
 }  // namespace core
-}  // namespace flora
+}  // namespace florasat

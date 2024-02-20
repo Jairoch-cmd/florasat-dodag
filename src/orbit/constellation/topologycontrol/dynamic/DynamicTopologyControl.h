@@ -9,7 +9,7 @@
 
 #include "orbit/constellation/topologycontrol/TopologyControlBase.h"
 
-namespace flora {
+namespace florasat {
 
 using namespace omnetpp;
 using namespace inet;
@@ -21,4 +21,4 @@ class DynamicTopologyControl : public TopologyControlBase {
     virtual void update_groundstation_links(RoutingTopology& topo, bool connect_modules) const override;
 };
 
-}  // namespace flora
+}  // namespace florasat

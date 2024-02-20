@@ -14,11 +14,11 @@
 #include <utility>
 
 #include "orbit/constellation/topologycontrol/TopologyControlBase.h"
-#include "routing_old/dtn/contactplan/ContactPlan.h"
+#include "dtn/contactplan/ContactPlan.h"
 
 using namespace omnetpp;
 
-namespace flora {
+namespace florasat {
 
 class DtnTopologyControl : public TopologyControlBase {
    public:
@@ -33,4 +33,4 @@ class DtnTopologyControl : public TopologyControlBase {
     int getShiftedSatelliteId(int satId) const;
 };
 
-}  // namespace flora
+}  // namespace florasat

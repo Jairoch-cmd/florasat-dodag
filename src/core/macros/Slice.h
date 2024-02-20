@@ -7,7 +7,7 @@
 
 #pragma once
 
-namespace flora {
+namespace florasat {
 
 template <int left = 0, int right = 0, typename T>
 constexpr auto slice(T&& container) {
@@ -18,4 +18,4 @@ constexpr auto slice(T&& container) {
     }
 }
 
-}  // namespace flora
+}  // namespace florasat

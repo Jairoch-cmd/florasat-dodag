@@ -8,27 +8,27 @@
 #pragma once
 
 #include <omnetpp.h>
-
 #include <optional>
 #include <string>
 
-#include "communication/dynamicgate/DynamicGate.h"
-#include "communication/dynamicgate/DynamicGateSupport.h"
-#include "components/GroundStationMobility.h"
-#include "core/interfaces/IPositionAware.h"
 #include "inet/common/Simsignals.h"
 #include "inet/networklayer/ipv4/Ipv4Header_m.h"
 #include "inet/transportlayer/tcp_common/TcpHeader_m.h"
-#include "libnorad/cEci.h"
-#include "libnorad/cJulian.h"
-#include "libnorad/cSite.h"
-#include "libnorad/ccoord.h"
+
+#include "core/communication/dynamicgate/DynamicGate.h"
+#include "core/communication/dynamicgate/DynamicGateSupport.h"
+#include "core/mobility/ground/GroundStationMobility.h"
+#include "core/interfaces/IPositionAware.h"
+#include "core/mobility/libnorad/cEci.h"
+#include "core/mobility/libnorad/cJulian.h"
+#include "core/mobility/libnorad/cSite.h"
+#include "core/mobility/libnorad/ccoord.h"
 #include "orbit/satellite/base/Satellite.h"
-#include "routing/common/CstlRoutingTable.h"
+#include "networklayer/common/CstlRoutingTable.h"
 
 using namespace omnetpp;
 
-namespace flora {
+namespace florasat {
 
 class GroundStation : public cSimpleModule, public core::IPositionAware, public DynamicGateSupport {
    public:
@@ -78,4 +78,4 @@ class GroundStation : public cSimpleModule, public core::IPositionAware, public 
     cCoordGeo* coord = nullptr;
 };
 
-}  // namespace flora
+}  // namespace florasat

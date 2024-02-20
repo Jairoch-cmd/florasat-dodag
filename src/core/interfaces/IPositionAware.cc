@@ -7,7 +7,7 @@
 
 #include "IPositionAware.h"
 
-namespace flora {
+namespace florasat {
 namespace core {
 
 /** Returns the distance in meters from this entity to a reference entity. */
@@ -19,4 +19,4 @@ double IPositionAware::getDistance(const IPositionAware* other) const {
 }
 
 }  // namespace core
-}  // namespace flora
+}  // namespace florasat

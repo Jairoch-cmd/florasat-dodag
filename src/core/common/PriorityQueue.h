@@ -11,7 +11,7 @@
 #include <utility>
 #include <vector>
 
-namespace flora {
+namespace florasat {
 
 template <typename Key, typename Priority>
 struct priority_queue_node {
@@ -165,4 +165,4 @@ class updatable_priority_queue {
     }
 };
 
-}  // namespace flora
+}  // namespace florasat

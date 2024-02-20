@@ -2,9 +2,9 @@
 // Author: Sebastian Montoya
 // Version: 1.0
 
-package flora.orbit.constellation.topologycontrol.contactplan;
+package florasat.orbit.constellation.topologycontrol.contactplan;
 
-import flora.orbit.constellation.topologycontrol.TopologyControlBase;
+import florasat.orbit.constellation.topologycontrol.TopologyControlBase;
 
 simple ContactPlanTopologyControl extends TopologyControlBase
 {

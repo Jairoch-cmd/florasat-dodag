@@ -2,12 +2,12 @@
 // Author: Robin Ohs
 // Version: 1.0
 
-package flora.ground.station;
+package florasat.ground.station;
 
-import flora.ground.station.components.GroundStationMobility;
-import flora.communication.dynamicgate.DynamicGate;
-import flora.routing.packethandlers.cra.CraGroundPacketHandler;
-import flora.routing.IRoutingBase;
+import florasat.core.mobility.ground.GroundStationMobility;
+import florasat.core.communication.dynamicgate.DynamicGate;
+import florasat.networklayer.packethandlers.cra.CraGroundPacketHandler;
+import florasat.networklayer.IRoutingBase;
 
 import inet.applications.contract.IApp;
 import inet.common.MessageDispatcher;

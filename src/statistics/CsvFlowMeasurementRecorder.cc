@@ -7,7 +7,7 @@
 
 #include "CsvFlowMeasurementRecorder.h"
 
-namespace flora {
+namespace florasat {
 
 Define_Module(CsvFlowMeasurementRecorder);
 
@@ -141,4 +141,4 @@ simtime_t CsvFlowMeasurementRecorder::get_total_time(const inet::TimeTagBase* ti
     }
 }
 
-}  // namespace flora
+}  // namespace florasat

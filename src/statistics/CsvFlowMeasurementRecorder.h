@@ -23,7 +23,7 @@ using namespace omnetpp;
 using namespace inet;
 using namespace inet::queueing;
 
-namespace flora {
+namespace florasat {
 
 class CsvFlowMeasurementRecorder : public FlowMeasurementRecorder {
    protected:
@@ -41,4 +41,4 @@ class CsvFlowMeasurementRecorder : public FlowMeasurementRecorder {
     std::ofstream file;
 };
 
-}  // namespace flora
+}  // namespace florasat

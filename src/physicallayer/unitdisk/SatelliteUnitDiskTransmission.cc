@@ -15,7 +15,7 @@
 
 #include "SatelliteUnitDiskTransmission.h"
 
-namespace flora {
+namespace florasat {
 namespace physicallayer {
 
 /**
@@ -29,4 +29,4 @@ SatelliteUnitDiskTransmission::SatelliteUnitDiskTransmission(const IRadio *trans
 }
 
 }  // namespace physicallayer
-}  // namespace flora
+}  // namespace florasat

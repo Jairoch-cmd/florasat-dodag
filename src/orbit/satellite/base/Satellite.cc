@@ -7,7 +7,7 @@
 
 #include "Satellite.h"
 
-namespace flora {
+namespace florasat {
 
 Define_Module(Satellite);
 
@@ -43,4 +43,4 @@ DynamicGate* Satellite::getDynamicGatesByIndex(DynamicGateType gate_type) const 
     }
 }
 
-}  // namespace flora
+}  // namespace florasat

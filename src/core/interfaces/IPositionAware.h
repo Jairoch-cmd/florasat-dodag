@@ -10,9 +10,9 @@
 #include <iostream>
 #include <omnetpp.h>
 
-#include "libnorad/cEcef.h"
+#include "core/mobility/libnorad/cEcef.h"
 
-namespace flora {
+namespace florasat {
 namespace core {
 
 class IPositionAware {
@@ -31,4 +31,4 @@ class IPositionAware {
 };
 
 }  // namespace core
-}  // namespace flora
+}  // namespace florasat

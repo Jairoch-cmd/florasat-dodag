@@ -2,11 +2,11 @@
 // Author: Robin Ohs
 // Version: 1.0
 
-package flora.orbit.satellite.base;
+package florasat.orbit.satellite.base;
 
-import flora.orbit.satellite.base.components.SatelliteMobility;
-import flora.communication.dynamicgate.DynamicGate;
-import flora.routing.packethandlers.ISatellitePacketHandler;
+import florasat.core.mobility.satellite.SatelliteMobility;
+import florasat.core.communication.dynamicgate.DynamicGate;
+import florasat.networklayer.packethandlers.ISatellitePacketHandler;
 
 module Satellite {
     parameters:
