@@ -89,6 +89,8 @@ void DQNodeMac::initialize(int stage) {
 
         txQueue = check_and_cast<queueing::IPacketQueue *>(getSubmodule("queue"));
 
+        this->fbpPacketLenBits = par("numContentionSlots").intValue() * 8 + 8;
+
         double satelliteAltitude = 600.0 * 1000; // meters
         double propagationSpeed = 299792458.0; // Speed of light m/s
         double propagationDelay = satelliteAltitude / propagationSpeed;
@@ -101,7 +103,7 @@ void DQNodeMac::initialize(int stage) {
         double arsTransmissionDelay = this->computeTimeOnAir(par("arsPacketLenBits"), par("LoRaSF"), par("LoRaBW"), par("LoRaCR"));
         this->arsTimeSlot = arsTransmissionDelay + propagationDelay + propDelayGuard;
 
-        double fbpTransmissionDelay = this->computeTimeOnAir(par("fbpPacketLenBits"), par("LoRaSF"), par("LoRaBW"), par("LoRaCR"));
+        double fbpTransmissionDelay = this->computeTimeOnAir(this->fbpPacketLenBits, par("LoRaSF"), par("LoRaBW"), par("LoRaCR"));
         this->fbpTimeSlot = fbpTransmissionDelay + propagationDelay + propDelayGuard;
 
         this->state = IDLE;

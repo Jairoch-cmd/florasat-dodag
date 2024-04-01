@@ -80,6 +80,8 @@ class DQSatelliteMac: public MacBase {
         double dataTimeSlot;
         double fbpTimeSlot;
 
+        int fbpPacketLenBits;
+
         int LoRaSF;
         int LoRaCR;
         double LoRaTP;

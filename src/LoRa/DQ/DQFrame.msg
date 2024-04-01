@@ -28,7 +28,7 @@ cplusplus {{
 class DQFrame extends MacFrameBase {
 	int kind @enum(FrameKind);
 	
-	int contentionSlots[7];
+	int contentionSlots[51];
 	
 	double queuedAt;
 }

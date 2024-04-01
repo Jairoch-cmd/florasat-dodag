@@ -129,8 +129,6 @@ void RESSIoTNodeMac::configureNetworkInterface() {
 }
 
 void RESSIoTNodeMac::handleSelfMessage(cMessage *msg) {
-    EV << "Current state: " << this->state << endl;
-
     switch (this->state) {
         case LISTENING: {
             if (msg == this->eventListenBeacon || msg == this->eventListenVCTS) {
@@ -218,14 +216,15 @@ void RESSIoTNodeMac::reserve() {
 
     // Select time slot and schedule wake up to send RTS packet based on an inverse exponential distribution
     // then cap value to a maximum and finally clamp the time to the nearest slot
-    double maxBackOff = par("wrx").doubleValue();
-    double sample = exponential(maxBackOff * par("alpha").doubleValue());
-    sample = std::min(sample, maxBackOff);
-    sample = maxBackOff - sample;
+    double wrx = par("wrx").doubleValue();
+    double sample = exponential(wrx * par("alpha").doubleValue());
+    sample = std::min(sample, wrx);
+    sample = wrx - sample;
 
-    double miniSlot = this->rtsTimeSlot * par("miniSlotMultiplier").doubleValue();
-    double timeSlot = miniSlot * round(sample / miniSlot);
-    timeSlot = std::min(timeSlot, par("wrx").doubleValue() - this->rtsTimeSlot);
+    double slotDuration = wrx / par("numSlots").intValue();
+
+    double timeSlot = slotDuration * round(sample / slotDuration);
+    timeSlot = std::min(timeSlot, wrx - this->rtsTimeSlot);
     scheduleAt(simTime() + timeSlot, this->eventSleepRTSEnd);
 
     // Wake up at end of Wrx time period to start listening for VCTS frame

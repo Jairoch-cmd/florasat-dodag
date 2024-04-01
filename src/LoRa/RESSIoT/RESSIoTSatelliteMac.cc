@@ -127,8 +127,6 @@ void RESSIoTSatelliteMac::configureNetworkInterface() {
 }
 
 void RESSIoTSatelliteMac::handleSelfMessage(cMessage *msg) {
-    EV << "Current state: " << this->state << endl;
-
     switch (this->state) {
         case BROADCASTING: {
             if (msg == this->eventBroadcastBeacon) {

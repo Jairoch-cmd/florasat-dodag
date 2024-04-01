@@ -65,6 +65,8 @@ class DQNodeMac : public MacBase {
         double dataTimeSlot;
         double fbpTimeSlot;
 
+        int fbpPacketLenBits;
+
         int LoRaSF;
         int LoRaCR;
         double LoRaTP;
@@ -86,7 +88,7 @@ class DQNodeMac : public MacBase {
 
         // Statistics
         long numARSPacketsSent = 0;
-        int contentionSlotNumbers[5] = {0, 0, 0, 0, 0};
+        int contentionSlotNumbers[51] = {0, 0, 0, 0, 0};
         long dataPacketsSent = 0;
 };
 

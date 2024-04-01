@@ -32,7 +32,7 @@ module RESSIoTNodeMac extends MacProtocolBase like IMacProtocol
         
     	double wrx = default(9);
     	double alpha = default(0.15);
-    	double miniSlotMultiplier = default(0.1);
+    	int numSlots = default(100);
         
         string radioModule = default("^.radio"); // The path to the Radio module  //FIXME remove default value
         

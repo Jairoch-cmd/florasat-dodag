@@ -31,7 +31,6 @@ module DQNodeMac extends MacProtocolBase like IMacProtocol
         
         int dataPacketLenBits = 504;
         int arsPacketLenBits = 8;
-        int fbpPacketLenBits = 48;
         
         int numContentionSlots = default(3);
         
