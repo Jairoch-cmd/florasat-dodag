@@ -48,7 +48,9 @@ void ContactPlanTopologyControl::updateGroundstationLinks() {
             SatelliteRoutingBase *sat = satellites.at(satId);
             if (isGroundStationContactValid(gs, sat) && contactStarts.count(std::pair<int, int>(gsId, getShiftedSatelliteId(satId))) == 0){
                 EV << "Starting Contact: " << endl;
-                contactStarts.emplace(std::pair<int, int>(gsId, getShiftedSatelliteId(satId)), simTime().dbl());
+                if (simTime().dbl() != 0.0) {
+                    contactStarts.emplace(std::pair<int, int>(gsId, getShiftedSatelliteId(satId)), simTime().dbl());
+                }
             } else if (!isGroundStationContactValid(gs, sat) && contactStarts.count(std::pair<int, int>(gsId, getShiftedSatelliteId(satId))) > 0) {
                 EV << "Ending Contact: " << endl;
                 double startTime = contactStarts.at(std::pair<int, int>(gsId, getShiftedSatelliteId(satId)));
@@ -75,7 +77,9 @@ void ContactPlanTopologyControl::updateInterSatelliteLinks() {
             int shiftedSat2 = getShiftedSatelliteId(sat2Id);
             if (isIslContactValid(sat1, sat2) && (contactStarts.count(std::pair<int, int>(shiftedSat1, shiftedSat2)) == 0 || contactStarts.count(std::pair<int, int>(shiftedSat2, shiftedSat1)) == 0)){
                 EV << "Starting Contact: " << endl;
-                contactStarts.emplace(std::pair<int, int>(shiftedSat1, shiftedSat2), simTime().dbl());
+                if (simTime().dbl() != 0.0) {
+                    contactStarts.emplace(std::pair<int, int>(shiftedSat1, shiftedSat2), simTime().dbl());
+                }
             } else if (!isIslContactValid(sat1, sat2) && contactStarts.count(std::pair<int, int>(shiftedSat1, shiftedSat2)) > 0 && contactStarts.count(std::pair<int, int>(shiftedSat2, shiftedSat1)) > 0) {
                 EV << "Ending Contact: " << endl;
                 double startTime = contactStarts.at(std::pair<int, int>(shiftedSat1, shiftedSat2));
