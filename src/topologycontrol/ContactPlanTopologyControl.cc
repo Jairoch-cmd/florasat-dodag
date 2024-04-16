@@ -27,7 +27,9 @@ void ContactPlanTopologyControl::updateTopology() {
     core::Timer timer = core::Timer();
     // update ISL links and groundlinks
     topologyChanged = false;
-    updateInterSatelliteLinks();
+    if (!interPlaneIslDisabled){
+        updateInterSatelliteLinks();
+    }
     updateGroundstationLinks();
 
     EV << "TC: Calculation took " << timer.getTime() / 1000 / 1000 << "ms" << endl;
