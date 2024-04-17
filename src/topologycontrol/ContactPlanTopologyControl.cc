@@ -57,9 +57,9 @@ void ContactPlanTopologyControl::updateGroundstationLinks() {
                 EV << "Ending Contact: " << endl;
                 double startTime = contactStarts.at(std::pair<int, int>(gsId, getShiftedSatelliteId(satId)));
                 double endTime = simTime().dbl();
-                contactPlan->addContact(startTime, endTime, gsId + 1, getShiftedSatelliteId(satId) + 1, 1000, 1);
-                contactPlan->addContact(startTime, endTime, getShiftedSatelliteId(satId) + 1, gsId + 1, 1000, 1);
-                contactPlan->addRange(startTime, endTime, gsId + 1, getShiftedSatelliteId(satId) + 1, 0, 1);
+                contactPlan->addContact(startTime, endTime, gsId + 1, getShiftedSatelliteId(satId), 1000, 1);
+                contactPlan->addContact(startTime, endTime, getShiftedSatelliteId(satId), gsId + 1, 1000, 1);
+                contactPlan->addRange(startTime, endTime, gsId + 1, getShiftedSatelliteId(satId), 0, 1);
                 contactStarts.erase(std::pair<int, int>(gsId, getShiftedSatelliteId(satId)));
             }
         }
@@ -80,6 +80,63 @@ void ContactPlanTopologyControl::updateInterSatelliteLinks() {
             if (isIslContactValid(sat1, sat2) && (contactStarts.count(std::pair<int, int>(shiftedSat1, shiftedSat2)) == 0 || contactStarts.count(std::pair<int, int>(shiftedSat2, shiftedSat1)) == 0)){
                 EV << "Starting Contact: " << endl;
                 if (simTime().dbl() != 0.0) {
+                    if (sat1->isAscending()) {
+                        if (sat2->hasLeftSat()) {
+                            int inplaceSat = getShiftedSatelliteId(sat2->getLeftSatId());
+                            if (contactStarts.count(std::pair<int, int>(inplaceSat, shiftedSat2)) > 0 && contactStarts.count(std::pair<int, int>(shiftedSat2, inplaceSat)) > 0){
+                                EV << "Finishing connection due to network collition in sat: " << shiftedSat2 << "has left sat";
+                                double startTime = contactStarts.at(std::pair<int, int>(inplaceSat, shiftedSat2));
+                                double endTime = simTime().dbl();
+                                contactPlan->addContact(startTime, endTime, inplaceSat + 1, shiftedSat2 + 1, 1000, 1);
+                                contactPlan->addContact(startTime, endTime, shiftedSat2 + 1,inplaceSat + 1, 1000, 1);
+                                contactPlan->addRange(startTime, endTime, inplaceSat + 1, shiftedSat2 + 1, 0, 1);
+                                contactStarts.erase(std::pair<int, int>(inplaceSat, shiftedSat2));
+                                disconnectSatellites(sat2, sat2->getLeftSat(), isldirection::Direction::ISL_LEFT);
+                            }
+                        }
+                        if (sat1->hasRightSat()) {
+                            int inplaceSat = getShiftedSatelliteId(sat1->getRightSatId());
+                            if (contactStarts.count(std::pair<int, int>(shiftedSat1, inplaceSat)) > 0 && contactStarts.count(std::pair<int, int>(inplaceSat, shiftedSat1)) > 0){
+                                EV << "Finishing connection due to network collition in sat: " << shiftedSat1 << "has right sat";
+                                double startTime = contactStarts.at(std::pair<int, int>(shiftedSat1, inplaceSat));
+                                double endTime = simTime().dbl();
+                                contactPlan->addContact(startTime, endTime, shiftedSat1 + 1, inplaceSat + 1, 1000, 1);
+                                contactPlan->addContact(startTime, endTime, inplaceSat + 1,shiftedSat1 + 1, 1000, 1);
+                                contactPlan->addRange(startTime, endTime, shiftedSat1 + 1, inplaceSat + 1, 0, 1);
+                                contactStarts.erase(std::pair<int, int>(shiftedSat1, inplaceSat));
+                                disconnectSatellites(sat1, sat1->getRightSat(), isldirection::Direction::ISL_RIGHT);
+                            }
+                        }
+                        connectSatellites(sat1, sat2, isldirection::Direction::ISL_RIGHT);
+                    } else {
+                        if (sat1->hasLeftSat()) {
+                            int inplaceSat = getShiftedSatelliteId(sat1->getLeftSatId());
+                            if (contactStarts.count(std::pair<int, int>(inplaceSat, shiftedSat1)) > 0 && contactStarts.count(std::pair<int, int>(shiftedSat1, inplaceSat)) > 0){
+                                EV << "Finishing connection due to network collition in sat: " << shiftedSat1 << "has left sat";
+                                double startTime = contactStarts.at(std::pair<int, int>(inplaceSat, shiftedSat1));
+                                double endTime = simTime().dbl();
+                                contactPlan->addContact(startTime, endTime, inplaceSat + 1, shiftedSat1 + 1, 1000, 1);
+                                contactPlan->addContact(startTime, endTime, shiftedSat1 + 1,inplaceSat + 1, 1000, 1);
+                                contactPlan->addRange(startTime, endTime, inplaceSat + 1, shiftedSat1 + 1, 0, 1);
+                                contactStarts.erase(std::pair<int, int>(inplaceSat, shiftedSat1));
+                                disconnectSatellites(sat1, sat1->getLeftSat(), isldirection::Direction::ISL_LEFT);
+                            }
+                        }
+                        if (sat2->hasRightSat()) {
+                            int inplaceSat = getShiftedSatelliteId(sat2->getRightSatId());
+                            if (contactStarts.count(std::pair<int, int>(shiftedSat2, inplaceSat)) > 0 && contactStarts.count(std::pair<int, int>(inplaceSat, shiftedSat2)) > 0){
+                                EV << "Finishing connection due to network collition in sat: " << shiftedSat2 << "has right sat";
+                                double startTime = contactStarts.at(std::pair<int, int>(shiftedSat2, inplaceSat));
+                                double endTime = simTime().dbl();
+                                contactPlan->addContact(startTime, endTime, shiftedSat2 + 1, inplaceSat + 1, 1000, 1);
+                                contactPlan->addContact(startTime, endTime, inplaceSat + 1,shiftedSat2 + 1, 1000, 1);
+                                contactPlan->addRange(startTime, endTime, shiftedSat2 + 1, inplaceSat + 1, 0, 1);
+                                contactStarts.erase(std::pair<int, int>(shiftedSat2, inplaceSat));
+                                disconnectSatellites(sat2, sat2->getRightSat(), isldirection::Direction::ISL_RIGHT);
+                            }
+                        }
+                        connectSatellites(sat1, sat2, isldirection::Direction::ISL_LEFT);
+                    }
                     contactStarts.emplace(std::pair<int, int>(shiftedSat1, shiftedSat2), simTime().dbl());
                 }
             } else if (!isIslContactValid(sat1, sat2) && contactStarts.count(std::pair<int, int>(shiftedSat1, shiftedSat2)) > 0 && contactStarts.count(std::pair<int, int>(shiftedSat2, shiftedSat1)) > 0) {
@@ -112,7 +169,7 @@ bool ContactPlanTopologyControl::isIslContactValid(SatelliteRoutingBase *sat1, S
 
 
 int ContactPlanTopologyControl::getShiftedSatelliteId(int satId) {
-    return numGroundStations + satId;
+    return numGroundStations + satId + 1;
 }
 
 }  // namespace topologycontrol
