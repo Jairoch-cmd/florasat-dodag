@@ -201,20 +201,8 @@ void DtnTopologyControl::updateInterSatelliteLinks() {
                 SatelliteRoutingBase *otherSat = satellites.at(unshiftedOtherSatId);
                 if (isDtnContactStarting(contact)) {
                     if (curSat->isAscending()) {
-                        if (otherSat->hasLeftSat()) {
-                            disconnectSatellites(otherSat, otherSat->getLeftSat(), isldirection::Direction::ISL_LEFT);
-                        }
-                        if (curSat->hasRightSat()) {
-                            disconnectSatellites(curSat, curSat->getRightSat(), isldirection::Direction::ISL_RIGHT);
-                        }
                         connectSatellites(curSat, otherSat, isldirection::Direction::ISL_RIGHT);
                     } else {
-                        if (otherSat->hasRightSat()) {
-                            disconnectSatellites(otherSat, otherSat->getRightSat(), isldirection::Direction::ISL_RIGHT);
-                        }
-                        if (curSat->hasLeftSat()) {
-                            disconnectSatellites(curSat, curSat->getLeftSat(), isldirection::Direction::ISL_LEFT);
-                        }
                         connectSatellites(curSat, otherSat, isldirection::Direction::ISL_LEFT);
                     }
                 } else if (isDtnContactEnding(contact.getSourceEid(), contact.getDestinationEid(), contact)) {
