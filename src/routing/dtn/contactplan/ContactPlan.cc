@@ -535,11 +535,19 @@ void ContactPlan::exportContactPlan(string filename){
 }
 
 void ContactPlan::finish(){
+    //exportFileName = par("exportFileName").stdstringValue();
+    //if (exportFileName != "") {
+    //    exportContactPlan(exportFileName);
+    //}
+}
+
+void ContactPlan::writeContactPlan(){
     exportFileName = par("exportFileName").stdstringValue();
     if (exportFileName != "") {
         exportContactPlan(exportFileName);
     }
 }
+
 
 vector<Contact>::iterator ContactPlan::deleteContactById(int contactId)
 {

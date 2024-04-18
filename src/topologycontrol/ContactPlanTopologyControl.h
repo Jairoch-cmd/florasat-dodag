@@ -21,6 +21,10 @@ namespace topologycontrol {
 
 class ContactPlanTopologyControl : public TopologyControlBase {
 
+   public:
+    virtual void finish() override;
+    bool endOfSim = false;
+
    protected:
     virtual void initialize(int stage) override;
     virtual void updateTopology() override;
@@ -40,6 +44,8 @@ class ContactPlanTopologyControl : public TopologyControlBase {
     std::pair<SatelliteRoutingBase *, SatelliteRoutingBase *> getNearestNeighborsSamePlane(SatelliteRoutingBase *sat);
     SatelliteRoutingBase* getNearestNeighborsPlaneAbove(SatelliteRoutingBase *sat);
     SatelliteRoutingBase* getNearestNeighborsPlaneBelow(SatelliteRoutingBase *sat);
+    std::pair<SatelliteRoutingBase *, SatelliteRoutingBase *> getSamePlaneNeighbors(SatelliteRoutingBase *sat);
+    std::pair<SatelliteRoutingBase *, SatelliteRoutingBase *> getAdyadenctPlaneNeighbors(SatelliteRoutingBase *sat);
 };
 
 }  // namespace topologycontrol

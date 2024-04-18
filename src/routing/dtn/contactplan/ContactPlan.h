@@ -21,6 +21,7 @@ class ContactPlan : public cSimpleModule {
         virtual void initialize(int stage) override;
         virtual int numInitStages() const override { return inet::NUM_INIT_STAGES; }
         virtual void finish() override;
+        void writeContactPlan();
 
         // Contact plan population functions
         int addContact(double start, double end, int sourceEid, int destinationEid, double dataRate, double confidence);

@@ -194,35 +194,35 @@ void DtnTopologyControl::updateInterSatelliteLinks() {
         vector<Contact> satContacts = contactPlan->getContactsBySrc(getShiftedSatelliteId(satId));
         for (size_t contactIndex = 0; contactIndex < satContacts.size(); contactIndex++) {
             Contact contact = satContacts.at(contactIndex);
+
             if (contact.getSourceEid() >= numGroundStations + 1 && contact.getDestinationEid() >= numGroundStations + 1) {
                 int unshiftedCurSatId = contact.getSourceEid()- numGroundStations - 1;
                 int unshiftedOtherSatId = contact.getDestinationEid() - numGroundStations - 1;
                 SatelliteRoutingBase *curSat = satellites.at(unshiftedCurSatId);
                 SatelliteRoutingBase *otherSat = satellites.at(unshiftedOtherSatId);
-                if (curSat->getNumberInPlane() == otherSat->getNumberInPlane() - 1){
-                    connectSatellites(curSat, otherSat, isldirection::Direction::ISL_DOWN);
+
+                int curPlane = curSat->getPlane();
+                int otherPlane = otherSat->getPlane();
+                int curNumInPlane = curSat->getNumberInPlane();
+                int otherNumInPlane = otherSat->getNumberInPlane();
+
+                if (curPlane == otherPlane){
+                    if ((curNumInPlane == 0 && otherNumInPlane == satsPerPlane-1)
+                            || curNumInPlane == otherNumInPlane+1)
+                        connectSatellites(curSat, otherSat, isldirection::Direction::ISL_DOWN);
+
+                    if ((curNumInPlane == satsPerPlane-1 && otherNumInPlane == 0)
+                            || curNumInPlane == otherNumInPlane-1)
+                        connectSatellites(curSat, otherSat, isldirection::Direction::ISL_UP);
                 }
-                if (curSat->getNumberInPlane() == otherSat->getNumberInPlane() + 1){
-                    connectSatellites(curSat, otherSat, isldirection::Direction::ISL_UP);
-                }
-                int satPlane = curSat->getPlane();
-                int belowPlane = 0;
-                if (satPlane == 0) {
-                    belowPlane = planeCount - 1;
-                } else {
-                    belowPlane = satPlane - 1;
-                }
-                if (otherSat->getPlane() == belowPlane && curSat->getNumberInPlane() == otherSat->getNumberInPlane()){
-                    connectSatellites(curSat, otherSat, isldirection::Direction::ISL_LEFT);
-                }
-                int abovePlane = 0;
-                if (satPlane == planeCount - 1) {
-                    abovePlane = 0;
-                } else {
-                    abovePlane = satPlane + 1;
-                }
-                if (otherSat->getPlane() == abovePlane && curSat->getNumberInPlane() == otherSat->getNumberInPlane()){
-                    connectSatellites(curSat, otherSat, isldirection::Direction::ISL_RIGHT);
+
+                if (curNumInPlane == otherNumInPlane){
+                    if ((curPlane == 0 && otherPlane == planeCount-1)
+                            || curPlane == otherPlane+1)
+                        connectSatellites(curSat, otherSat, isldirection::Direction::ISL_LEFT);
+                    if ((curPlane == planeCount-1 && otherPlane == 0)
+                            || curPlane == otherPlane-1)
+                        connectSatellites(curSat, otherSat, isldirection::Direction::ISL_RIGHT);
                 }
 
                 topologyChanged = true;
