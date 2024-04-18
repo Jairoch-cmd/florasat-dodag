@@ -199,26 +199,32 @@ void DtnTopologyControl::updateInterSatelliteLinks() {
                 int unshiftedOtherSatId = contact.getDestinationEid() - numGroundStations - 1;
                 SatelliteRoutingBase *curSat = satellites.at(unshiftedCurSatId);
                 SatelliteRoutingBase *otherSat = satellites.at(unshiftedOtherSatId);
-                if (isDtnContactStarting(contact)) {
-                    if (curSat->isAscending()) {
-                        if (!otherSat->hasLeftSat() && !curSat->hasRightSat()) {
-                            connectSatellites(curSat, otherSat, isldirection::Direction::ISL_RIGHT);
-                        }
-                    } else {
-                        if (!curSat->hasLeftSat() && !otherSat->hasRightSat()) {
-                            connectSatellites(curSat, otherSat, isldirection::Direction::ISL_LEFT);
-                        }
-                    }
-                } else if (isDtnContactEnding(contact.getSourceEid(), contact.getDestinationEid(), contact)) {
-                    EV << "Disconnecting : " << contact.getSourceEid() << " " << contact.getDestinationEid() << endl;
-                    if (curSat->hasRightSat() && curSat->getRightSatId() == otherSat->getId()) {
-                        disconnectSatellites(curSat, otherSat, isldirection::Direction::ISL_RIGHT);
-                    } else if (curSat->hasLeftSat() && curSat->getLeftSatId() == otherSat->getId()) {
-                        disconnectSatellites(curSat, otherSat, isldirection::Direction::ISL_LEFT);
-                    } else {
-                        EV << "Disconnecting : " << endl;
-                    }
+                if (curSat->getNumberInPlane() == otherSat->getNumberInPlane() - 1){
+                    connectSatellites(curSat, otherSat, isldirection::Direction::ISL_DOWN);
                 }
+                if (curSat->getNumberInPlane() == otherSat->getNumberInPlane() + 1){
+                    connectSatellites(curSat, otherSat, isldirection::Direction::ISL_UP);
+                }
+                int satPlane = curSat->getPlane();
+                int belowPlane = 0;
+                if (satPlane == 0) {
+                    belowPlane = planeCount - 1;
+                } else {
+                    belowPlane = satPlane - 1;
+                }
+                if (otherSat->getPlane() == belowPlane && curSat->getNumberInPlane() == otherSat->getNumberInPlane()){
+                    connectSatellites(curSat, otherSat, isldirection::Direction::ISL_LEFT);
+                }
+                int abovePlane = 0;
+                if (satPlane == planeCount - 1) {
+                    abovePlane = 0;
+                } else {
+                    abovePlane = satPlane + 1;
+                }
+                if (otherSat->getPlane() == abovePlane && curSat->getNumberInPlane() == otherSat->getNumberInPlane()){
+                    connectSatellites(curSat, otherSat, isldirection::Direction::ISL_RIGHT);
+                }
+
                 topologyChanged = true;
             }
         }
