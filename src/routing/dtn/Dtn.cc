@@ -452,9 +452,9 @@ void Dtn::handleMessage(cMessage *msg)
 
 void Dtn::dispatchBundle(BundlePkt *bundle)
 {
-    char bundleName[10];
-    sprintf(bundleName, "Src:%d,Dst:%d(id:%d)", bundle->getSourceEid() , bundle->getDestinationEid(), (int) bundle->getId());
-    std::cout << "Dispatching " << bundleName << endl;
+    //char bundleName[20];
+    //sprintf(bundleName, "Src:%d,Dst:%d(id:%d)", bundle->getSourceEid() , bundle->getDestinationEid(), (int) bundle->getId());
+    //std::cout << "Dispatching " << bundleName << " in node id " << this->eid_ << endl;
 
     if (this->eid_ == bundle->getDestinationEid())
     {
@@ -478,6 +478,7 @@ void Dtn::dispatchBundle(BundlePkt *bundle)
                 // If custody was rejected, reroute
                 if (reSendBundle != NULL)
                     this->dispatchBundle(reSendBundle);
+
             }
             else
             {

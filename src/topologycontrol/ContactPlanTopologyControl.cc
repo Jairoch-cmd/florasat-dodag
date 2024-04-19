@@ -76,28 +76,13 @@ void ContactPlanTopologyControl::updateGroundstationLinks() {
     contactPlan->printContactPlan();
 }
 
-std::pair<SatelliteRoutingBase*, SatelliteRoutingBase*> ContactPlanTopologyControl::getNearestNeighborsSamePlane(SatelliteRoutingBase *sat){
-    int satNumber = sat->getNumberInPlane();
-    SatelliteRoutingBase* satDown = nullptr;
-    SatelliteRoutingBase* satUp = nullptr;
-    for (size_t sat1Id = 0; sat1Id < numSatellites; sat1Id++) {
-        SatelliteRoutingBase *currentSat = satellites.at(sat1Id);
-        if (sat1Id != sat->getId() && satNumber == currentSat->getNumberInPlane() - 1){
-            satDown = currentSat;
-        }
-        if (sat1Id != sat->getId() && satNumber == currentSat->getNumberInPlane() + 1){
-            satUp = currentSat;
-        }
-    }
-    return std::pair<SatelliteRoutingBase*, SatelliteRoutingBase*>(satDown, satUp);
-}
-
-
 
 std::pair<SatelliteRoutingBase*, SatelliteRoutingBase*> ContactPlanTopologyControl::getSamePlaneNeighbors(SatelliteRoutingBase *sat){
 
     SatelliteRoutingBase* satUp = nullptr;
     SatelliteRoutingBase* satDown = nullptr;
+    //if (planeCount==1)
+
     int satId = sat->getId();
     int satNumberinPlane = sat->getNumberInPlane();
 
@@ -149,22 +134,12 @@ void ContactPlanTopologyControl::updateInterSatelliteLinks() {
         for (size_t satId = 0; satId < numSatellites; satId++) {
             SatelliteRoutingBase *sat = satellites.at(satId);
 
-            //std::pair<SatelliteRoutingBase*, SatelliteRoutingBase*> topSatsSamePlane = getNearestNeighborsSamePlane(sat);
-            //SatelliteRoutingBase* satDown = topSatsSamePlane.first;
-            //SatelliteRoutingBase* satUp = topSatsSamePlane.second;
-            //SatelliteRoutingBase* satRight = getNearestNeighborsPlaneAbove(sat);
-            //SatelliteRoutingBase* satLeft = getNearestNeighborsPlaneBelow(sat);
-
             std::pair<SatelliteRoutingBase*, SatelliteRoutingBase*> samePlaneNeighbors = getSamePlaneNeighbors(sat);
             SatelliteRoutingBase* satUp = samePlaneNeighbors.first;
             SatelliteRoutingBase* satDown = samePlaneNeighbors.second;
             std::pair<SatelliteRoutingBase*, SatelliteRoutingBase*> adyadenctPlaneNeighbors = getAdyadenctPlaneNeighbors(sat);
             SatelliteRoutingBase* satLeft = adyadenctPlaneNeighbors.first;
             SatelliteRoutingBase* satRight = adyadenctPlaneNeighbors.second;
-
-            //std::cout << "satId: " << satId << " ; plane: " << sat->getPlane() << " ; numInPlane: " << sat->getNumberInPlane() << endl;
-            //std::cout << "up: " << satUp->getId() << " ; down: " << satDown->getId() << " ; left: " << satLeft->getId() << " ; right: " << satRight->getId() << endl;
-            //std::cout << "." << endl;
 
             int shiftedSat = getShiftedSatelliteId(sat->getId());
             int shiftedSatDown = -1;

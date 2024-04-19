@@ -88,7 +88,7 @@ void DtnPacketGenerator::handleMessage(cMessage *msg) {
         //std::cout << "Bundle Received in DtnPacketGenerator " << bundleName << endl;
 
         int destinationEid = bundle->getDestinationEid();
-        std::cout << "Bundle destinationEid " << destinationEid << endl;
+        //std::cout << "Bundle destinationEid " << destinationEid << endl;
         if (this->eid_ == destinationEid)
         {
             emit(appBundleReceived, true);
