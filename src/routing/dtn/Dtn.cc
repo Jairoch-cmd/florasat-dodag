@@ -454,7 +454,7 @@ void Dtn::dispatchBundle(BundlePkt *bundle)
 {
     char bundleName[10];
     sprintf(bundleName, "Src:%d,Dst:%d(id:%d)", bundle->getSourceEid() , bundle->getDestinationEid(), (int) bundle->getId());
-    EV << "Dispatching " << bundleName << endl;
+    std::cout << "Dispatching " << bundleName << endl;
 
     if (this->eid_ == bundle->getDestinationEid())
     {

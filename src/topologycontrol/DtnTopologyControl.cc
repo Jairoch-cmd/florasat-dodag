@@ -193,9 +193,12 @@ void DtnTopologyControl::updateInterSatelliteLinks() {
     for (size_t satId = 0; satId < numSatellites; satId++) {
         vector<Contact> satContacts = contactPlan->getContactsBySrc(getShiftedSatelliteId(satId));
         for (size_t contactIndex = 0; contactIndex < satContacts.size(); contactIndex++) {
+
             Contact contact = satContacts.at(contactIndex);
 
-            if (contact.getSourceEid() >= numGroundStations + 1 && contact.getDestinationEid() >= numGroundStations + 1) {
+            //std::cout << "satid " << satId << " ; contactid " << contactIndex << " ; dest " << contact.getDestinationEid() << endl;
+
+            if (contact.getSourceEid() >= numGroundStations + 1 && contact.getDestinationEid() >= numGroundStations + 1){
                 int unshiftedCurSatId = contact.getSourceEid()- numGroundStations - 1;
                 int unshiftedOtherSatId = contact.getDestinationEid() - numGroundStations - 1;
                 SatelliteRoutingBase *curSat = satellites.at(unshiftedCurSatId);
@@ -207,21 +210,16 @@ void DtnTopologyControl::updateInterSatelliteLinks() {
                 int otherNumInPlane = otherSat->getNumberInPlane();
 
                 if (curPlane == otherPlane){
-                    if ((curNumInPlane == 0 && otherNumInPlane == satsPerPlane-1)
-                            || curNumInPlane == otherNumInPlane+1)
+                    if (curNumInPlane == otherNumInPlane+1 || (curNumInPlane == 0 && otherNumInPlane == satsPerPlane-1))
                         connectSatellites(curSat, otherSat, isldirection::Direction::ISL_DOWN);
-
-                    if ((curNumInPlane == satsPerPlane-1 && otherNumInPlane == 0)
-                            || curNumInPlane == otherNumInPlane-1)
+                    if (curNumInPlane == otherNumInPlane-1 || (curNumInPlane == satsPerPlane-1 && otherNumInPlane == 0))
                         connectSatellites(curSat, otherSat, isldirection::Direction::ISL_UP);
                 }
 
                 if (curNumInPlane == otherNumInPlane){
-                    if ((curPlane == 0 && otherPlane == planeCount-1)
-                            || curPlane == otherPlane+1)
+                    if (curPlane == otherPlane+1 || (curPlane == 0 && otherPlane == planeCount-1))
                         connectSatellites(curSat, otherSat, isldirection::Direction::ISL_LEFT);
-                    if ((curPlane == planeCount-1 && otherPlane == 0)
-                            || curPlane == otherPlane-1)
+                    if (curPlane == otherPlane-1 || (curPlane == planeCount-1 && otherPlane == 0))
                         connectSatellites(curSat, otherSat, isldirection::Direction::ISL_RIGHT);
                 }
 

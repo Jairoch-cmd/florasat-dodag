@@ -170,6 +170,7 @@ void TopologyControlBase::connectSatellites(SatelliteRoutingBase *first, Satelli
     // 4. Save the new satellite pair.
     switch (direction) {
         case isldirection::Direction::ISL_LEFT:
+            if (second->hasRightSat() && second->getRightSatId() == first->getId()) break;
             // 1.
             if (second->hasRightSat() && second->getRightSatId() != first->getId()) {
                 disconnectSatellites(second, second->getRightSat(), counterDirection);
@@ -189,6 +190,7 @@ void TopologyControlBase::connectSatellites(SatelliteRoutingBase *first, Satelli
             second->setRightSat(first);
             break;
         case isldirection::Direction::ISL_UP:
+            if (second->hasDownSat() && second->getDownSatId() == first->getId()) break;
             // 1.
             if (second->hasDownSat() && second->getDownSatId() != first->getId()) {
                 disconnectSatellites(second, second->getDownSat(), counterDirection);
@@ -208,6 +210,7 @@ void TopologyControlBase::connectSatellites(SatelliteRoutingBase *first, Satelli
             second->setDownSat(first);
             break;
         case isldirection::Direction::ISL_RIGHT:
+            if (second->hasLeftSat() && second->getLeftSatId() == first->getId()) break;
             // 1.
             if (second->hasLeftSat() && second->getLeftSatId() != first->getId()) {
                 disconnectSatellites(second, second->getLeftSat(), counterDirection);
@@ -227,6 +230,7 @@ void TopologyControlBase::connectSatellites(SatelliteRoutingBase *first, Satelli
             second->setLeftSat(first);
             break;
         case isldirection::Direction::ISL_DOWN:
+            if (second->hasUpSat() && second->getUpSatId() == first->getId()) break;
             // 1.
             if (second->hasUpSat() && second->getUpSatId() != first->getId()) {
                 disconnectSatellites(second, second->getUpSat(), counterDirection);

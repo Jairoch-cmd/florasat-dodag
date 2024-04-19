@@ -84,10 +84,11 @@ void DtnPacketGenerator::handleMessage(cMessage *msg) {
     {
         BundlePkt* bundle = check_and_cast<BundlePkt *>(msg);
         char bundleName[10];
-        sprintf(bundleName, "Src:%d,Dst:%d(id:%d)", bundle->getSourceEid() , bundle->getDestinationEid(), (int) bundle->getId());
-        EV << "Bundle Received in DtnPacketGenerator " << bundleName << endl;
+        //sprintf(bundleName, "Src:%d,Dst:%d(id:%d)", bundle->getSourceEid() , bundle->getDestinationEid(), (int) bundle->getId());
+        //std::cout << "Bundle Received in DtnPacketGenerator " << bundleName << endl;
 
         int destinationEid = bundle->getDestinationEid();
+        std::cout << "Bundle destinationEid " << destinationEid << endl;
         if (this->eid_ == destinationEid)
         {
             emit(appBundleReceived, true);

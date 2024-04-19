@@ -42,8 +42,7 @@ class ContactPlanTopologyControl : public TopologyControlBase {
     bool isGroundStationContactValid(GroundStationRoutingBase *gs, SatelliteRoutingBase *sat);
     bool isIslContactValid(SatelliteRoutingBase *sat1, SatelliteRoutingBase *sat2);
     std::pair<SatelliteRoutingBase *, SatelliteRoutingBase *> getNearestNeighborsSamePlane(SatelliteRoutingBase *sat);
-    SatelliteRoutingBase* getNearestNeighborsPlaneAbove(SatelliteRoutingBase *sat);
-    SatelliteRoutingBase* getNearestNeighborsPlaneBelow(SatelliteRoutingBase *sat);
+
     std::pair<SatelliteRoutingBase *, SatelliteRoutingBase *> getSamePlaneNeighbors(SatelliteRoutingBase *sat);
     std::pair<SatelliteRoutingBase *, SatelliteRoutingBase *> getAdyadenctPlaneNeighbors(SatelliteRoutingBase *sat);
 };
