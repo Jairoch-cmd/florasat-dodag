@@ -25,7 +25,8 @@ void ContactPlanTopologyControl::initialize(int stage) {
 
 void ContactPlanTopologyControl::finish(){
     endOfSim = true;
-    updateInterSatelliteLinks();
+    if (!interPlaneIslDisabled)
+        updateInterSatelliteLinks();
     contactPlan->writeContactPlan();
 }
 
@@ -81,7 +82,7 @@ std::pair<SatelliteRoutingBase*, SatelliteRoutingBase*> ContactPlanTopologyContr
 
     SatelliteRoutingBase* satUp = nullptr;
     SatelliteRoutingBase* satDown = nullptr;
-    //if (planeCount==1)
+    if (satsPerPlane == 1) return std::pair<SatelliteRoutingBase*, SatelliteRoutingBase*>(satUp, satDown);
 
     int satId = sat->getId();
     int satNumberinPlane = sat->getNumberInPlane();
@@ -107,6 +108,8 @@ std::pair<SatelliteRoutingBase*, SatelliteRoutingBase*> ContactPlanTopologyContr
 std::pair<SatelliteRoutingBase*, SatelliteRoutingBase*> ContactPlanTopologyControl::getAdyadenctPlaneNeighbors(SatelliteRoutingBase *sat){
     SatelliteRoutingBase* satLeft = nullptr;
     SatelliteRoutingBase* satRight = nullptr;
+    if (planeCount == 1) return std::pair<SatelliteRoutingBase*, SatelliteRoutingBase*>(satLeft, satRight);
+
     int satId = sat->getId();
     int satPlane = sat->getPlane();
 
