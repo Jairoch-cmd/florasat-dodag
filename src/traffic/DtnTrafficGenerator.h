@@ -76,6 +76,8 @@ class DtnTrafficGenerator : public cSimpleModule
         void parseDestinationsEid();
         void parseSizes();
         void parseStarts();
+        std::vector<int> randomDestEid;
+        void setRandomsDestinationEid();
 
     public:
         DtnTrafficGenerator(){};

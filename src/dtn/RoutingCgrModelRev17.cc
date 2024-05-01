@@ -950,7 +950,7 @@ bool RoutingCgrModelRev17::compareRoutes(CgrRoute i, CgrRoute j) {
 void RoutingCgrModelRev17::checkRoutingTypeString() {
 	// If no routing type set, set a default one
 	if (routingType_.compare("none") == 0) {
-		routingType_ = "contactPlan:local,routeListType:perNeighborBestPath,volumeAware:allContacts,extensionBlock:off";
+		routingType_ = "contactPlan:local,routeListType:perNeighborBestPath,volumeAware:allContacts,extensionBlock:on";
 		cout << "NODE: " << eid_ << ", DEFAULT rouingType string: " << routingType_ << endl;
 	}
 

@@ -43,14 +43,15 @@ void DtnTrafficGenerator::initialize(int stage) {
            << " Destination Eid: " << destinationsEid.size()
            << " Sizes: " << sizes.size()
            << " Starts: " << starts.size() << endl;
-        for (unsigned int i = 0; i < bundlesNumber.size(); i++)
+        setRandomsDestinationEid();
+        for (unsigned int i = 0; i < bundlesNumber.size(); i++)  // 9
         {
             TrafficGeneratorMsg * trafficGenMsg = new TrafficGeneratorMsg("trafGenMsg");
             trafficGenMsg->setSchedulingPriority(TRAFFIC_TIMER);
             trafficGenMsg->setKind(TRAFFIC_TIMER);
-            trafficGenMsg->setBundlesNumber(bundlesNumber.at(i));
-            trafficGenMsg->setDestinationEid(destinationsEid.at(i));
-            trafficGenMsg->setSize(sizes.at(i));
+            trafficGenMsg->setBundlesNumber(bundlesNumber.at(i));   // bundlesNumber.at(i) ; 100
+            trafficGenMsg->setDestinationEid(destinationsEid.at(i));  // destinationsEid.at(i) ; getRandomsDestinationEid(){
+            trafficGenMsg->setSize(sizes.at(i));                   // sizes.at(i) ; 51
             trafficGenMsg->setInterval(par("interval"));
             trafficGenMsg->setTtl(par("ttl"));
             scheduleAt(starts.at(i), trafficGenMsg);
@@ -60,6 +61,14 @@ void DtnTrafficGenerator::initialize(int stage) {
     WATCH(appBundleReceived);
     WATCH(appBundleReceivedHops);
     WATCH(appBundleReceivedDelay);
+}
+
+void DtnTrafficGenerator::setRandomsDestinationEid(){
+    for (int i=1; i<11; ++i){
+        if (i != getEid())
+            randomDestEid.push_back(i);
+    }
+    std::random_shuffle(randomDestEid.begin(), randomDestEid.end());
 }
 
 void DtnTrafficGenerator::parseBundlesNumber() {
