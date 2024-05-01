@@ -7,7 +7,7 @@
 
 #include "GroundStationRoutingBase.h"
 
-namespace flora {
+namespace florasat {
 namespace ground {
 
 Define_Module(GroundStationRoutingBase);
@@ -15,7 +15,7 @@ Define_Module(GroundStationRoutingBase);
 void GroundStationRoutingBase::initialize(int stage) {
     if (stage == INITSTAGE_LOCAL) {
         groundStationId = getIndex();
-        mobility = check_and_cast<GroundStationMobility*>(getSubmodule("gsMobility"));
+        groundstation_mobility = check_and_cast<GroundStationMobility*>(getSubmodule("groundstation_mobility"));
         satellites = std::set<int>();
     }
 }
@@ -26,18 +26,6 @@ cGate* GroundStationRoutingBase::getInputGate(int index) {
 
 cGate* GroundStationRoutingBase::getOutputGate(int index) {
     return gateHalf(Constants::GS_SATLINK_NAME, cGate::Type::OUTPUT, index);
-}
-
-double GroundStationRoutingBase::getLongitude() const {
-    return mobility->getLongitude();
-}
-
-double GroundStationRoutingBase::getLatitude() const {
-    return mobility->getLatitude();
-}
-
-double GroundStationRoutingBase::getAltitude() const {
-    return 0;
 }
 
 const std::set<int>& GroundStationRoutingBase::getSatellites() const {
@@ -69,4 +57,4 @@ std::string to_string(const GroundStationRoutingBase& gs) {
 }
 
 }  // namespace ground
-}  // namespace flora
+}  // namespace florasat

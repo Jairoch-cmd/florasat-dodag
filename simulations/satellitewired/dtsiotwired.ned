@@ -1,4 +1,4 @@
-package flora.simulations.satellitewired;
+package florasat.simulations.satellitewired;
 
 import inet.applications.udpapp.UdpBasicApp;
 import inet.node.inet.Router;
@@ -9,10 +9,10 @@ import inet.node.ethernet.Eth1G;
 import inet.visualizer.common.IntegratedVisualizer;
 import inet.physicallayer.wireless.unitdisk.UnitDiskRadioMedium;
 
-import flora.LoRaPhy.LoRaMedium;
-import flora.LoRa.LoRaNode;
-import flora.ground.GroundStation;
-import flora.satellite.SatelliteWired;
+import florasat.LoRa.LoRaPhy.LoRaMedium;
+import florasat.LoRa.base.LoRaNode;
+import florasat.ground.GroundStation;
+import florasat.orbit.satellite.satellite.SatelliteWired;
 
 @license(LGPL);
 network FLoRaSatNetworkWired
@@ -28,14 +28,14 @@ network FLoRaSatNetworkWired
         {
             datarate = 100Mbps;
             delay = 0.002s;
-            @display("ls=black,1");
+            @display("ls=purple,1");
         }
         
         channel DatarateChannel1 extends ned.DatarateChannel
         {
             datarate = 20kbps;
             delay = 0s;
-            @display("ls=red,2");
+            @display("ls=black,1");
         }
 
     submodules:

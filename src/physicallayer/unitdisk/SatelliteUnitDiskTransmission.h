@@ -16,13 +16,15 @@
 #ifndef OS3_PHYSICALLAYER_UNITDISK_SATELLITEUNITDISKTRANSMISSION_H_
 #define OS3_PHYSICALLAYER_UNITDISK_SATELLITEUNITDISKTRANSMISSION_H_
 
-#include "../../libnorad/ccoord.h"
 #include "inet/physicallayer/wireless/unitdisk/UnitDiskTransmission.h"
+
+#include "core/mobility/libnorad/ccoord.h""
+
 
 using namespace inet;
 using namespace inet::physicallayer;
 
-namespace flora {
+namespace florasat {
 namespace physicallayer {
 
 //-----------------------------------------------------
@@ -46,6 +48,6 @@ class SatelliteUnitDiskTransmission : public UnitDiskTransmission {
 };
 
 }  // namespace physicallayer
-}  // namespace flora
+}  // namespace florasat
 
 #endif /* OS3_PHYSICALLAYER_UNITDISK_SATELLITEUNITDISKTRANSMISSION_H_ */

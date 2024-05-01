@@ -29,9 +29,6 @@
 #include <vector>
 #include <string>
 
-#include "inet/applications/base/ApplicationBase.h"
-#include "inet/applications/base/ApplicationPacket_m.h"
-#include "ground/DtnTransportHeader_m.h"
 #include "inet/common/Simsignals.h"
 #include "inet/common/TimeTag_m.h"
 #include "inet/common/clock/ClockUserModuleMixin.h"
@@ -39,9 +36,13 @@
 #include "inet/common/packet/Packet.h"
 #include "inet/networklayer/common/L3Address.h"
 #include "inet/transportlayer/contract/udp/UdpSocket.h"
-#include "ground/DtnPacketGenerator.h"
+#include "inet/applications/base/ApplicationBase.h"
+#include "inet/applications/base/ApplicationPacket_m.h"
 
-namespace flora {
+#include "dtn/DtnTransportHeader_m.h"
+#include "dtn/DtnPacketGenerator.h"
+
+namespace florasat {
 namespace traffic {
 
 using namespace omnetpp;
@@ -90,6 +91,6 @@ class DtnTrafficGenerator : public cSimpleModule
 };
 
 }  // namespace traffic
-}  // namespace flora
+}  // namespace florasat
 
 #endif  // __FLORA_TRAFFIC_DTNUDPTRAFFICGENERATOR_H_

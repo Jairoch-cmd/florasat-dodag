@@ -13,9 +13,9 @@
 // along with this program.  If not, see http://www.gnu.org/licenses/.
 // 
 
-package flora.ground;
+package florasat.ground;
 
-import inet.node.inet.INetworkNode;
+import inet.node.contract.INetworkNode;
 import inet.common.MessageDispatcher;
 import inet.applications.contract.IApp;
 import inet.transportlayer.contract.IUdp;
@@ -26,10 +26,10 @@ import inet.linklayer.loopback.LoopbackInterface;
 import inet.linklayer.contract.IWiredInterface;
 import inet.linklayer.acking.AckingWirelessInterface;
 import inet.physicallayer.wireless.unitdisk.UnitDiskRadioMedium;
-import flora.mobility.GroundStationMobility;
-import flora.ground.DummyNic;
+import florasat.core.mobility.ground.GroundStationMobility;
+import florasat.ground.DummyNic;
 
-import flora.ground.GroundForwarder;
+import florasat.ground.GroundForwarder;
 
 
 // The GroundStation module realys the communications between the LoRaGW (satellites)

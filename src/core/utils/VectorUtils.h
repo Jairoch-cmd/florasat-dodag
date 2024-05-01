@@ -8,32 +8,32 @@
 #ifndef __FLORA_CORE_UTILS_VECTORUTILS_H_
 #define __FLORA_CORE_UTILS_VECTORUTILS_H_
 
-#include <string>
 #include <sstream>
+#include <string>
 
-namespace flora {
+namespace florasat {
 namespace core {
 namespace utils {
 namespace vector {
 
-template<typename T>
-std::string toString(T begin, T end)
-{
+template <typename T>
+std::string toString(T begin, T end) {
     std::stringstream ss;
+    ss << "[";
     bool first = true;
-    for (; begin != end; begin++)
-    {
+    for (; begin != end; begin++) {
         if (!first)
             ss << ", ";
         ss << *begin;
         first = false;
     }
+    ss << "]";
     return ss.str();
 }
 
 }  // namespace vector
 }  // namespace utils
 }  // namespace core
-}  // namespace flora
+}  // namespace florasat
 
 #endif  // __FLORA_CORE_UTILS_VECTORUTILS_H_

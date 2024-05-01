@@ -13,20 +13,28 @@
 // along with this program.  If not, see http://www.gnu.org/licenses/.
 // 
 
-package flora.ground;
+package florasat.ground;
 
-import flora.mobility.GroundStationMobility;
+import florasat.core.mobility.ground.GroundStationMobility;
 
-import flora.traffic.UdpTrafficGenerator;
+import inet.node.inet.StandardHost;
 
-module GroundStationRoutingBase
+module GroundStationRoutingBase extends StandardHost
 {
     parameters:
+        forwarding = true;
+        hasIpv4 = true;
+        numEthInterfaces = default(1);
         @class(ground::GroundStationRoutingBase);
         @display("i=device/receiverdish");
         int numGroundLinks = default(40);
-		string localAddress;
-
+        
+    
     gates:
         inout satelliteLink[numGroundLinks] @labels(EtherFrame-conn);
+        
+    submodules:
+        groundstation_mobility: GroundStationMobility {
+            @display("p=125,400");
+        };
 }

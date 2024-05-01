@@ -19,7 +19,7 @@
 *.exe
 *.out
 *.app
-src/flora
+src/florasat
 src/flora_dbg
 
 src/**/*_m.h
@@ -35,4 +35,8 @@ simulations/**/.qtenvrc
 simulations/**/.cmdenv-log
 simulations/**/valgrind.out
 simulations/**/log.txt
+simulations/**/*.csv
 /.pydevproject
+
+# Vscode
+.vscode/

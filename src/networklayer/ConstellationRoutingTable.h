@@ -10,23 +10,23 @@
 
 #include <omnetpp.h>
 
-#include <unordered_map>
+#include <map>
 
 #include "inet/networklayer/common/L3Address.h"
 
 using namespace omnetpp;
 using namespace inet;
 
-namespace flora {
+namespace florasat {
 namespace networklayer {
 
 class ConstellationRoutingTable : public cSimpleModule {
    protected:
-    std::unordered_map<int, L3Address> entries;
+    std::map<L3Address, int> entries;
 
    public:
-    void addEntry(int gsId, L3Address address);
-    void removeEntry(int gsId, L3Address address);
+    void addEntry(L3Address address, int gsId);
+    void removeEntry(L3Address address, int gsId);
     L3Address getAddressOfGroundstation(int gsId);
     int getGroundstationFromAddress(L3Address address);
 
@@ -36,6 +36,6 @@ class ConstellationRoutingTable : public cSimpleModule {
 };
 
 }  // namespace networklayer
-}  // namespace flora
+}  // namespace florasat
 
 #endif  // __FLORA_NETWORKLAYER_CONSTELLATIONROUTINGTABLE_H_

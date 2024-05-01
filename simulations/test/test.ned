@@ -1,4 +1,4 @@
-package flora.simulations.test;
+package florasat.simulations.test;
 
 import inet.applications.udpapp.UdpBasicApp;
 import inet.node.inet.Router;
@@ -9,10 +9,10 @@ import inet.node.ethernet.Eth1G;
 import inet.visualizer.common.IntegratedVisualizer;
 import inet.physicallayer.wireless.unitdisk.UnitDiskRadioMedium;
 
-import flora.LoRaPhy.LoRaMedium;
-import flora.LoRa.LoRaNode;
-import flora.ground.GroundStation;
-import flora.satellite.SatelliteWired;
+import florasat.LoRa.LoRaPhy.LoRaMedium;
+import florasat.LoRa.base.LoRaNode;
+import florasat.ground.GroundStation;
+import florasat.orbit.satellite.satellite.SatelliteWired;
 
 @license(LGPL);
 network TestNetwork
