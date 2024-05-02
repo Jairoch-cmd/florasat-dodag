@@ -23,7 +23,6 @@ void ContactPlanTopologyControl::initialize(int stage) {
     }
 }
 
-<<<<<<< HEAD:src/topologycontrol/ContactPlanTopologyControl.cc
 void ContactPlanTopologyControl::finish(){
     endOfSim = true;
     if (!interPlaneIslDisabled)
@@ -40,10 +39,9 @@ void ContactPlanTopologyControl::updateTopology() {
     }*/
     updateInterSatelliteLinks();
     updateGroundstationLinks();
-=======
+
 void ContactPlanTopologyControl::update_intra_plane_isls(RoutingTopology &topo, bool connect_modules) const {
     EV << "updateInterSatelliteLinks: starting" << endl;
->>>>>>> master:src/orbit/constellation/topologycontrol/contactplan/ContactPlanTopologyControl.cc
 
     int numSatellites = m_satellites.size();
     int numGroundStations = m_groundstations.size();
@@ -115,7 +113,7 @@ void ContactPlanTopologyControl::update_groundstation_links(RoutingTopology &top
     contactPlan->printContactPlan();
 }
 
-<<<<<<< HEAD:src/topologycontrol/ContactPlanTopologyControl.cc
+
 
 std::pair<SatelliteRoutingBase*, SatelliteRoutingBase*> ContactPlanTopologyControl::getSamePlaneNeighbors(SatelliteRoutingBase *sat){
 
@@ -303,12 +301,11 @@ void ContactPlanTopologyControl::updateInterSatelliteLinks() {
 bool ContactPlanTopologyControl::isGroundStationContactValid(GroundStationRoutingBase *gs, SatelliteRoutingBase *sat){
     double distance = sat->getDistance(*gs);
     EV << "Distance: " << distance << " (KM)" << " GS: " << gs->getId() + 1 << " Sat: " << getShiftedSatelliteId(sat->getId()) + 1 << endl;
-=======
+
 bool ContactPlanTopologyControl::isGroundStationContactValid(GroundStation *gs, Satellite *sat) const {
     double distance = sat->getDistance(gs);
     EV << "Distance: " << distance << " (KM)"
        << " GS: " << gs->getId() + 1 << " Sat: " << getShiftedSatelliteId(sat->getId()) + 1 << endl;
->>>>>>> master:src/orbit/constellation/topologycontrol/contactplan/ContactPlanTopologyControl.cc
     return distance < maxRangeGs;
 }
 
@@ -319,13 +316,12 @@ bool ContactPlanTopologyControl::isIslContactValid(Satellite *sat1, Satellite *s
     return distance < maxRangeIsl;
 }
 
-<<<<<<< HEAD:src/topologycontrol/ContactPlanTopologyControl.cc
+
 
 int ContactPlanTopologyControl::getShiftedSatelliteId(int satId) {
-=======
+
 int ContactPlanTopologyControl::getShiftedSatelliteId(int satId) const {
     int numGroundStations = m_groundstations.size();
->>>>>>> master:src/orbit/constellation/topologycontrol/contactplan/ContactPlanTopologyControl.cc
     return numGroundStations + satId + 1;
 }
 
