@@ -12,7 +12,7 @@ import inet.physicallayer.wireless.unitdisk.UnitDiskRadioMedium;
 import florasat.LoRa.LoRaPhy.LoRaMedium;
 import florasat.LoRa.base.LoRaNode;
 import florasat.ground.GroundStation;
-import florasat.orbit.satellite.satellite.SatelliteWired;
+import florasat.orbit.satellite.base.SatelliteWired;
 
 @license(LGPL);
 network FLoRaSatNetworkWired

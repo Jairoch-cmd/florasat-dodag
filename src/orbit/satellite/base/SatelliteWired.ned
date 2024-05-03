@@ -13,7 +13,7 @@
 // along with this program.  If not, see http://www.gnu.org/licenses/.
 // 
 
-package florasat.orbit.satellite.satellite;
+package florasat.orbit.satellite.base;
 
 import inet.node.contract.INetworkNode;
 import inet.networklayer.common.InterfaceTable;
@@ -23,10 +23,9 @@ import florasat.core.mobility.NoradA;
 import florasat.core.mobility.satellite.SatelliteMobility;
 
 import florasat.LoRa.base.gateway.LoRaGWNic;
-import florasat.orbit.satellite.packethandler.PacketHandler;
-import florasat.orbit.satellite.isl.ISLAckingWirelessInterface;
+import florasat.networklayer.packethandlers.PacketHandlerWired;
 
-module Satellite like INetworkNode
+module SatelliteWired like INetworkNode
 {
     parameters:
         @networkNode();
@@ -37,6 +36,10 @@ module Satellite like INetworkNode
 
     gates:
         inout groundLink;
+        inout left;
+        inout right;
+        inout up;
+        inout down;
 
     submodules:
         mobility: SatelliteMobility {
@@ -55,28 +58,23 @@ module Satellite like INetworkNode
             @display("p=270,56");
         }
 
-        ISLNic: ISLAckingWirelessInterface {
-            @display("p=301,161");
-        }
-
-        packetHandler: PacketHandler {
+        packetHandler: PacketHandlerWired {
             @display("p=181,161");
         }
 
     connections allowunconnected:
+        
+        //internal connection needed for the simulator
+        packetHandler.down1  <--> down;
+        packetHandler.right1  <--> right;
+        packetHandler.left1  <--> left;
+        packetHandler.up1  <--> up;
+        
         // LoRa packet to and from the LoRaGWNic and the PacketHandler
         LoRaGWNic.upperLayerIn <-- packetHandler.lowerLayerLoRaOut;
         LoRaGWNic.upperLayerOut --> packetHandler.lowerLayerLoRaIn;
-
-        // packet to and from the ISLNic and the PacketHandler
-        ISLNic.upperLayerIn <-- packetHandler.lowerLayerISLOut;
-        ISLNic.upperLayerOut --> packetHandler.lowerLayerISLIn;
 
         // packet to and from the GroundStation and the PacketHandler
         // uhf radio module to be implemented
         groundLink <--> packetHandler.lowerLayerGS;
 }
-
-
-
-
