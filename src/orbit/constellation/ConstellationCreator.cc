@@ -18,6 +18,7 @@ void ConstellationCreator::initialize(int stage) {
         // cache ptrs
         simulation_module = getSystemModule();
         std::string constellation_type = par("constellation_type");
+        satelliteType = par("satelliteType");
 
         inclination = par("inclination");
         plane_count = par("plane_count");
@@ -87,7 +88,7 @@ void ConstellationCreator::create_constellation() {
 }
 
 void ConstellationCreator::configure_satellite(int index, double raan, double mean_anomaly, int plane_index) {
-    cModule* satellite = omnetpp::cModuleType::get("florasat.orbit.satellite.base.Satellite")->create("satellites", simulation_module, index);
+    cModule* satellite = omnetpp::cModuleType::get(satelliteType)->create("satellites", simulation_module, index);
     satellite->callInitialize(0);
 
     auto sat_mobility = check_and_cast<SatelliteMobility*>(satellite->getSubmodule("satellite_mobility"));

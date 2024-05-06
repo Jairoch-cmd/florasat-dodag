@@ -9,6 +9,7 @@ simple ConstellationCreator
     parameters:
         @class(ConstellationCreator);
         string constellation_type @enum("Walker-Delta","Walker-Star");
+        string satelliteType = default("florasat.orbit.satellite.base.Satellite");
         double inclination;
         int plane_count;
         int sats_per_plane;

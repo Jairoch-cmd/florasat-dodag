@@ -13,7 +13,7 @@
 // along with this program.  If not, see http://www.gnu.org/licenses/.
 // 
 
-package florasat.ground;
+package florasat.LoRa.LoRaNetworkServer;
 
 import inet.applications.contract.IApp;
 

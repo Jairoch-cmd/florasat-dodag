@@ -51,6 +51,8 @@ class ConstellationCreator : public cSimpleModule {
     double base_day;
 
     double eccentricity;
+
+    const char* satelliteType;
 };
 
 }  // namespace florasat
