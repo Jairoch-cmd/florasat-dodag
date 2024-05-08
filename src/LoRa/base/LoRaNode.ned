@@ -32,7 +32,7 @@ module LoRaNode
         interfaceTable: InterfaceTable {
             @display("p=72,32");
         }
-        mobility: <default("UniformGroundMobility")> like IMobility if typename != "" {
+        mobility: UniformGroundMobility {
             @display("p=72,152");
         }
         LoRaNic: LoRaNic {
