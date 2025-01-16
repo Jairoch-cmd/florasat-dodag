@@ -1,3 +1,3 @@
-package florasat;
-@namespace(florasat);
+package flora;
+@namespace(flora);
 @license(LGPL);

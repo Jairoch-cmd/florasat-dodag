@@ -1,0 +1,638 @@
+//
+// Generated file, do not edit! Created by opp_msgtool 6.0 from routing/disco/DiscoHeader.msg.
+//
+
+// Disable warnings about unused variables, empty switch stmts, etc:
+#ifdef _MSC_VER
+#  pragma warning(disable:4101)
+#  pragma warning(disable:4065)
+#endif
+
+#if defined(__clang__)
+#  pragma clang diagnostic ignored "-Wshadow"
+#  pragma clang diagnostic ignored "-Wconversion"
+#  pragma clang diagnostic ignored "-Wunused-parameter"
+#  pragma clang diagnostic ignored "-Wc++98-compat"
+#  pragma clang diagnostic ignored "-Wunreachable-code-break"
+#  pragma clang diagnostic ignored "-Wold-style-cast"
+#elif defined(__GNUC__)
+#  pragma GCC diagnostic ignored "-Wshadow"
+#  pragma GCC diagnostic ignored "-Wconversion"
+#  pragma GCC diagnostic ignored "-Wunused-parameter"
+#  pragma GCC diagnostic ignored "-Wold-style-cast"
+#  pragma GCC diagnostic ignored "-Wsuggest-attribute=noreturn"
+#  pragma GCC diagnostic ignored "-Wfloat-conversion"
+#endif
+
+#include <iostream>
+#include <sstream>
+#include <memory>
+#include <type_traits>
+#include "DiscoHeader_m.h"
+
+namespace omnetpp {
+
+// Template pack/unpack rules. They are declared *after* a1l type-specific pack functions for multiple reasons.
+// They are in the omnetpp namespace, to allow them to be found by argument-dependent lookup via the cCommBuffer argument
+
+// Packing/unpacking an std::vector
+template<typename T, typename A>
+void doParsimPacking(omnetpp::cCommBuffer *buffer, const std::vector<T,A>& v)
+{
+    int n = v.size();
+    doParsimPacking(buffer, n);
+    for (int i = 0; i < n; i++)
+        doParsimPacking(buffer, v[i]);
+}
+
+template<typename T, typename A>
+void doParsimUnpacking(omnetpp::cCommBuffer *buffer, std::vector<T,A>& v)
+{
+    int n;
+    doParsimUnpacking(buffer, n);
+    v.resize(n);
+    for (int i = 0; i < n; i++)
+        doParsimUnpacking(buffer, v[i]);
+}
+
+// Packing/unpacking an std::list
+template<typename T, typename A>
+void doParsimPacking(omnetpp::cCommBuffer *buffer, const std::list<T,A>& l)
+{
+    doParsimPacking(buffer, (int)l.size());
+    for (typename std::list<T,A>::const_iterator it = l.begin(); it != l.end(); ++it)
+        doParsimPacking(buffer, (T&)*it);
+}
+
+template<typename T, typename A>
+void doParsimUnpacking(omnetpp::cCommBuffer *buffer, std::list<T,A>& l)
+{
+    int n;
+    doParsimUnpacking(buffer, n);
+    for (int i = 0; i < n; i++) {
+        l.push_back(T());
+        doParsimUnpacking(buffer, l.back());
+    }
+}
+
+// Packing/unpacking an std::set
+template<typename T, typename Tr, typename A>
+void doParsimPacking(omnetpp::cCommBuffer *buffer, const std::set<T,Tr,A>& s)
+{
+    doParsimPacking(buffer, (int)s.size());
+    for (typename std::set<T,Tr,A>::const_iterator it = s.begin(); it != s.end(); ++it)
+        doParsimPacking(buffer, *it);
+}
+
+template<typename T, typename Tr, typename A>
+void doParsimUnpacking(omnetpp::cCommBuffer *buffer, std::set<T,Tr,A>& s)
+{
+    int n;
+    doParsimUnpacking(buffer, n);
+    for (int i = 0; i < n; i++) {
+        T x;
+        doParsimUnpacking(buffer, x);
+        s.insert(x);
+    }
+}
+
+// Packing/unpacking an std::map
+template<typename K, typename V, typename Tr, typename A>
+void doParsimPacking(omnetpp::cCommBuffer *buffer, const std::map<K,V,Tr,A>& m)
+{
+    doParsimPacking(buffer, (int)m.size());
+    for (typename std::map<K,V,Tr,A>::const_iterator it = m.begin(); it != m.end(); ++it) {
+        doParsimPacking(buffer, it->first);
+        doParsimPacking(buffer, it->second);
+    }
+}
+
+template<typename K, typename V, typename Tr, typename A>
+void doParsimUnpacking(omnetpp::cCommBuffer *buffer, std::map<K,V,Tr,A>& m)
+{
+    int n;
+    doParsimUnpacking(buffer, n);
+    for (int i = 0; i < n; i++) {
+        K k; V v;
+        doParsimUnpacking(buffer, k);
+        doParsimUnpacking(buffer, v);
+        m[k] = v;
+    }
+}
+
+// Default pack/unpack function for arrays
+template<typename T>
+void doParsimArrayPacking(omnetpp::cCommBuffer *b, const T *t, int n)
+{
+    for (int i = 0; i < n; i++)
+        doParsimPacking(b, t[i]);
+}
+
+template<typename T>
+void doParsimArrayUnpacking(omnetpp::cCommBuffer *b, T *t, int n)
+{
+    for (int i = 0; i < n; i++)
+        doParsimUnpacking(b, t[i]);
+}
+
+// Default rule to prevent compiler from choosing base class' doParsimPacking() function
+template<typename T>
+void doParsimPacking(omnetpp::cCommBuffer *, const T& t)
+{
+    throw omnetpp::cRuntimeError("Parsim error: No doParsimPacking() function for type %s", omnetpp::opp_typename(typeid(t)));
+}
+
+template<typename T>
+void doParsimUnpacking(omnetpp::cCommBuffer *, T& t)
+{
+    throw omnetpp::cRuntimeError("Parsim error: No doParsimUnpacking() function for type %s", omnetpp::opp_typename(typeid(t)));
+}
+
+}  // namespace omnetpp
+
+namespace flora {
+namespace routing {
+namespace disco {
+
+Register_Class(DiscoHeader)
+
+DiscoHeader::DiscoHeader() : ::inet::FieldsChunk()
+{
+}
+
+DiscoHeader::DiscoHeader(const DiscoHeader& other) : ::inet::FieldsChunk(other)
+{
+    copy(other);
+}
+
+DiscoHeader::~DiscoHeader()
+{
+    delete [] this->route;
+}
+
+DiscoHeader& DiscoHeader::operator=(const DiscoHeader& other)
+{
+    if (this == &other) return *this;
+    ::inet::FieldsChunk::operator=(other);
+    copy(other);
+    return *this;
+}
+
+void DiscoHeader::copy(const DiscoHeader& other)
+{
+    this->dstGs = other.dstGs;
+    this->hop = other.hop;
+    delete [] this->route;
+    this->route = (other.route_arraysize==0) ? nullptr : new int[other.route_arraysize];
+    route_arraysize = other.route_arraysize;
+    for (size_t i = 0; i < route_arraysize; i++) {
+        this->route[i] = other.route[i];
+    }
+}
+
+void DiscoHeader::parsimPack(omnetpp::cCommBuffer *b) const
+{
+    ::inet::FieldsChunk::parsimPack(b);
+    doParsimPacking(b,this->dstGs);
+    doParsimPacking(b,this->hop);
+    b->pack(route_arraysize);
+    doParsimArrayPacking(b,this->route,route_arraysize);
+}
+
+void DiscoHeader::parsimUnpack(omnetpp::cCommBuffer *b)
+{
+    ::inet::FieldsChunk::parsimUnpack(b);
+    doParsimUnpacking(b,this->dstGs);
+    doParsimUnpacking(b,this->hop);
+    delete [] this->route;
+    b->unpack(route_arraysize);
+    if (route_arraysize == 0) {
+        this->route = nullptr;
+    } else {
+        this->route = new int[route_arraysize];
+        doParsimArrayUnpacking(b,this->route,route_arraysize);
+    }
+}
+
+int DiscoHeader::getDstGs() const
+{
+    return this->dstGs;
+}
+
+void DiscoHeader::setDstGs(int dstGs)
+{
+    handleChange();
+    this->dstGs = dstGs;
+}
+
+int DiscoHeader::getHop() const
+{
+    return this->hop;
+}
+
+void DiscoHeader::setHop(int hop)
+{
+    handleChange();
+    this->hop = hop;
+}
+
+size_t DiscoHeader::getRouteArraySize() const
+{
+    return route_arraysize;
+}
+
+int DiscoHeader::getRoute(size_t k) const
+{
+    if (k >= route_arraysize) throw omnetpp::cRuntimeError("Array of size %lu indexed by %lu", (unsigned long)route_arraysize, (unsigned long)k);
+    return this->route[k];
+}
+
+void DiscoHeader::setRouteArraySize(size_t newSize)
+{
+    handleChange();
+    int *route2 = (newSize==0) ? nullptr : new int[newSize];
+    size_t minSize = route_arraysize < newSize ? route_arraysize : newSize;
+    for (size_t i = 0; i < minSize; i++)
+        route2[i] = this->route[i];
+    for (size_t i = minSize; i < newSize; i++)
+        route2[i] = 0;
+    delete [] this->route;
+    this->route = route2;
+    route_arraysize = newSize;
+}
+
+void DiscoHeader::setRoute(size_t k, int route)
+{
+    if (k >= route_arraysize) throw omnetpp::cRuntimeError("Array of size %lu indexed by %lu", (unsigned long)route_arraysize, (unsigned long)k);
+    handleChange();
+    this->route[k] = route;
+}
+
+void DiscoHeader::insertRoute(size_t k, int route)
+{
+    if (k > route_arraysize) throw omnetpp::cRuntimeError("Array of size %lu indexed by %lu", (unsigned long)route_arraysize, (unsigned long)k);
+    handleChange();
+    size_t newSize = route_arraysize + 1;
+    int *route2 = new int[newSize];
+    size_t i;
+    for (i = 0; i < k; i++)
+        route2[i] = this->route[i];
+    route2[k] = route;
+    for (i = k + 1; i < newSize; i++)
+        route2[i] = this->route[i-1];
+    delete [] this->route;
+    this->route = route2;
+    route_arraysize = newSize;
+}
+
+void DiscoHeader::appendRoute(int route)
+{
+    insertRoute(route_arraysize, route);
+}
+
+void DiscoHeader::eraseRoute(size_t k)
+{
+    if (k >= route_arraysize) throw omnetpp::cRuntimeError("Array of size %lu indexed by %lu", (unsigned long)route_arraysize, (unsigned long)k);
+    handleChange();
+    size_t newSize = route_arraysize - 1;
+    int *route2 = (newSize == 0) ? nullptr : new int[newSize];
+    size_t i;
+    for (i = 0; i < k; i++)
+        route2[i] = this->route[i];
+    for (i = k; i < newSize; i++)
+        route2[i] = this->route[i+1];
+    delete [] this->route;
+    this->route = route2;
+    route_arraysize = newSize;
+}
+
+class DiscoHeaderDescriptor : public omnetpp::cClassDescriptor
+{
+  private:
+    mutable const char **propertyNames;
+    enum FieldConstants {
+        FIELD_dstGs,
+        FIELD_hop,
+        FIELD_route,
+    };
+  public:
+    DiscoHeaderDescriptor();
+    virtual ~DiscoHeaderDescriptor();
+
+    virtual bool doesSupport(omnetpp::cObject *obj) const override;
+    virtual const char **getPropertyNames() const override;
+    virtual const char *getProperty(const char *propertyName) const override;
+    virtual int getFieldCount() const override;
+    virtual const char *getFieldName(int field) const override;
+    virtual int findField(const char *fieldName) const override;
+    virtual unsigned int getFieldTypeFlags(int field) const override;
+    virtual const char *getFieldTypeString(int field) const override;
+    virtual const char **getFieldPropertyNames(int field) const override;
+    virtual const char *getFieldProperty(int field, const char *propertyName) const override;
+    virtual int getFieldArraySize(omnetpp::any_ptr object, int field) const override;
+    virtual void setFieldArraySize(omnetpp::any_ptr object, int field, int size) const override;
+
+    virtual const char *getFieldDynamicTypeString(omnetpp::any_ptr object, int field, int i) const override;
+    virtual std::string getFieldValueAsString(omnetpp::any_ptr object, int field, int i) const override;
+    virtual void setFieldValueAsString(omnetpp::any_ptr object, int field, int i, const char *value) const override;
+    virtual omnetpp::cValue getFieldValue(omnetpp::any_ptr object, int field, int i) const override;
+    virtual void setFieldValue(omnetpp::any_ptr object, int field, int i, const omnetpp::cValue& value) const override;
+
+    virtual const char *getFieldStructName(int field) const override;
+    virtual omnetpp::any_ptr getFieldStructValuePointer(omnetpp::any_ptr object, int field, int i) const override;
+    virtual void setFieldStructValuePointer(omnetpp::any_ptr object, int field, int i, omnetpp::any_ptr ptr) const override;
+};
+
+Register_ClassDescriptor(DiscoHeaderDescriptor)
+
+DiscoHeaderDescriptor::DiscoHeaderDescriptor() : omnetpp::cClassDescriptor(omnetpp::opp_typename(typeid(flora::routing::disco::DiscoHeader)), "inet::FieldsChunk")
+{
+    propertyNames = nullptr;
+}
+
+DiscoHeaderDescriptor::~DiscoHeaderDescriptor()
+{
+    delete[] propertyNames;
+}
+
+bool DiscoHeaderDescriptor::doesSupport(omnetpp::cObject *obj) const
+{
+    return dynamic_cast<DiscoHeader *>(obj)!=nullptr;
+}
+
+const char **DiscoHeaderDescriptor::getPropertyNames() const
+{
+    if (!propertyNames) {
+        static const char *names[] = {  nullptr };
+        omnetpp::cClassDescriptor *base = getBaseClassDescriptor();
+        const char **baseNames = base ? base->getPropertyNames() : nullptr;
+        propertyNames = mergeLists(baseNames, names);
+    }
+    return propertyNames;
+}
+
+const char *DiscoHeaderDescriptor::getProperty(const char *propertyName) const
+{
+    omnetpp::cClassDescriptor *base = getBaseClassDescriptor();
+    return base ? base->getProperty(propertyName) : nullptr;
+}
+
+int DiscoHeaderDescriptor::getFieldCount() const
+{
+    omnetpp::cClassDescriptor *base = getBaseClassDescriptor();
+    return base ? 3+base->getFieldCount() : 3;
+}
+
+unsigned int DiscoHeaderDescriptor::getFieldTypeFlags(int field) const
+{
+    omnetpp::cClassDescriptor *base = getBaseClassDescriptor();
+    if (base) {
+        if (field < base->getFieldCount())
+            return base->getFieldTypeFlags(field);
+        field -= base->getFieldCount();
+    }
+    static unsigned int fieldTypeFlags[] = {
+        FD_ISEDITABLE,    // FIELD_dstGs
+        FD_ISEDITABLE,    // FIELD_hop
+        FD_ISARRAY | FD_ISEDITABLE | FD_ISRESIZABLE,    // FIELD_route
+    };
+    return (field >= 0 && field < 3) ? fieldTypeFlags[field] : 0;
+}
+
+const char *DiscoHeaderDescriptor::getFieldName(int field) const
+{
+    omnetpp::cClassDescriptor *base = getBaseClassDescriptor();
+    if (base) {
+        if (field < base->getFieldCount())
+            return base->getFieldName(field);
+        field -= base->getFieldCount();
+    }
+    static const char *fieldNames[] = {
+        "dstGs",
+        "hop",
+        "route",
+    };
+    return (field >= 0 && field < 3) ? fieldNames[field] : nullptr;
+}
+
+int DiscoHeaderDescriptor::findField(const char *fieldName) const
+{
+    omnetpp::cClassDescriptor *base = getBaseClassDescriptor();
+    int baseIndex = base ? base->getFieldCount() : 0;
+    if (strcmp(fieldName, "dstGs") == 0) return baseIndex + 0;
+    if (strcmp(fieldName, "hop") == 0) return baseIndex + 1;
+    if (strcmp(fieldName, "route") == 0) return baseIndex + 2;
+    return base ? base->findField(fieldName) : -1;
+}
+
+const char *DiscoHeaderDescriptor::getFieldTypeString(int field) const
+{
+    omnetpp::cClassDescriptor *base = getBaseClassDescriptor();
+    if (base) {
+        if (field < base->getFieldCount())
+            return base->getFieldTypeString(field);
+        field -= base->getFieldCount();
+    }
+    static const char *fieldTypeStrings[] = {
+        "int",    // FIELD_dstGs
+        "int",    // FIELD_hop
+        "int",    // FIELD_route
+    };
+    return (field >= 0 && field < 3) ? fieldTypeStrings[field] : nullptr;
+}
+
+const char **DiscoHeaderDescriptor::getFieldPropertyNames(int field) const
+{
+    omnetpp::cClassDescriptor *base = getBaseClassDescriptor();
+    if (base) {
+        if (field < base->getFieldCount())
+            return base->getFieldPropertyNames(field);
+        field -= base->getFieldCount();
+    }
+    switch (field) {
+        default: return nullptr;
+    }
+}
+
+const char *DiscoHeaderDescriptor::getFieldProperty(int field, const char *propertyName) const
+{
+    omnetpp::cClassDescriptor *base = getBaseClassDescriptor();
+    if (base) {
+        if (field < base->getFieldCount())
+            return base->getFieldProperty(field, propertyName);
+        field -= base->getFieldCount();
+    }
+    switch (field) {
+        default: return nullptr;
+    }
+}
+
+int DiscoHeaderDescriptor::getFieldArraySize(omnetpp::any_ptr object, int field) const
+{
+    omnetpp::cClassDescriptor *base = getBaseClassDescriptor();
+    if (base) {
+        if (field < base->getFieldCount())
+            return base->getFieldArraySize(object, field);
+        field -= base->getFieldCount();
+    }
+    DiscoHeader *pp = omnetpp::fromAnyPtr<DiscoHeader>(object); (void)pp;
+    switch (field) {
+        case FIELD_route: return pp->getRouteArraySize();
+        default: return 0;
+    }
+}
+
+void DiscoHeaderDescriptor::setFieldArraySize(omnetpp::any_ptr object, int field, int size) const
+{
+    omnetpp::cClassDescriptor *base = getBaseClassDescriptor();
+    if (base) {
+        if (field < base->getFieldCount()){
+            base->setFieldArraySize(object, field, size);
+            return;
+        }
+        field -= base->getFieldCount();
+    }
+    DiscoHeader *pp = omnetpp::fromAnyPtr<DiscoHeader>(object); (void)pp;
+    switch (field) {
+        case FIELD_route: pp->setRouteArraySize(size); break;
+        default: throw omnetpp::cRuntimeError("Cannot set array size of field %d of class 'DiscoHeader'", field);
+    }
+}
+
+const char *DiscoHeaderDescriptor::getFieldDynamicTypeString(omnetpp::any_ptr object, int field, int i) const
+{
+    omnetpp::cClassDescriptor *base = getBaseClassDescriptor();
+    if (base) {
+        if (field < base->getFieldCount())
+            return base->getFieldDynamicTypeString(object,field,i);
+        field -= base->getFieldCount();
+    }
+    DiscoHeader *pp = omnetpp::fromAnyPtr<DiscoHeader>(object); (void)pp;
+    switch (field) {
+        default: return nullptr;
+    }
+}
+
+std::string DiscoHeaderDescriptor::getFieldValueAsString(omnetpp::any_ptr object, int field, int i) const
+{
+    omnetpp::cClassDescriptor *base = getBaseClassDescriptor();
+    if (base) {
+        if (field < base->getFieldCount())
+            return base->getFieldValueAsString(object,field,i);
+        field -= base->getFieldCount();
+    }
+    DiscoHeader *pp = omnetpp::fromAnyPtr<DiscoHeader>(object); (void)pp;
+    switch (field) {
+        case FIELD_dstGs: return long2string(pp->getDstGs());
+        case FIELD_hop: return long2string(pp->getHop());
+        case FIELD_route: return long2string(pp->getRoute(i));
+        default: return "";
+    }
+}
+
+void DiscoHeaderDescriptor::setFieldValueAsString(omnetpp::any_ptr object, int field, int i, const char *value) const
+{
+    omnetpp::cClassDescriptor *base = getBaseClassDescriptor();
+    if (base) {
+        if (field < base->getFieldCount()){
+            base->setFieldValueAsString(object, field, i, value);
+            return;
+        }
+        field -= base->getFieldCount();
+    }
+    DiscoHeader *pp = omnetpp::fromAnyPtr<DiscoHeader>(object); (void)pp;
+    switch (field) {
+        case FIELD_dstGs: pp->setDstGs(string2long(value)); break;
+        case FIELD_hop: pp->setHop(string2long(value)); break;
+        case FIELD_route: pp->setRoute(i,string2long(value)); break;
+        default: throw omnetpp::cRuntimeError("Cannot set field %d of class 'DiscoHeader'", field);
+    }
+}
+
+omnetpp::cValue DiscoHeaderDescriptor::getFieldValue(omnetpp::any_ptr object, int field, int i) const
+{
+    omnetpp::cClassDescriptor *base = getBaseClassDescriptor();
+    if (base) {
+        if (field < base->getFieldCount())
+            return base->getFieldValue(object,field,i);
+        field -= base->getFieldCount();
+    }
+    DiscoHeader *pp = omnetpp::fromAnyPtr<DiscoHeader>(object); (void)pp;
+    switch (field) {
+        case FIELD_dstGs: return pp->getDstGs();
+        case FIELD_hop: return pp->getHop();
+        case FIELD_route: return pp->getRoute(i);
+        default: throw omnetpp::cRuntimeError("Cannot return field %d of class 'DiscoHeader' as cValue -- field index out of range?", field);
+    }
+}
+
+void DiscoHeaderDescriptor::setFieldValue(omnetpp::any_ptr object, int field, int i, const omnetpp::cValue& value) const
+{
+    omnetpp::cClassDescriptor *base = getBaseClassDescriptor();
+    if (base) {
+        if (field < base->getFieldCount()){
+            base->setFieldValue(object, field, i, value);
+            return;
+        }
+        field -= base->getFieldCount();
+    }
+    DiscoHeader *pp = omnetpp::fromAnyPtr<DiscoHeader>(object); (void)pp;
+    switch (field) {
+        case FIELD_dstGs: pp->setDstGs(omnetpp::checked_int_cast<int>(value.intValue())); break;
+        case FIELD_hop: pp->setHop(omnetpp::checked_int_cast<int>(value.intValue())); break;
+        case FIELD_route: pp->setRoute(i,omnetpp::checked_int_cast<int>(value.intValue())); break;
+        default: throw omnetpp::cRuntimeError("Cannot set field %d of class 'DiscoHeader'", field);
+    }
+}
+
+const char *DiscoHeaderDescriptor::getFieldStructName(int field) const
+{
+    omnetpp::cClassDescriptor *base = getBaseClassDescriptor();
+    if (base) {
+        if (field < base->getFieldCount())
+            return base->getFieldStructName(field);
+        field -= base->getFieldCount();
+    }
+    switch (field) {
+        default: return nullptr;
+    };
+}
+
+omnetpp::any_ptr DiscoHeaderDescriptor::getFieldStructValuePointer(omnetpp::any_ptr object, int field, int i) const
+{
+    omnetpp::cClassDescriptor *base = getBaseClassDescriptor();
+    if (base) {
+        if (field < base->getFieldCount())
+            return base->getFieldStructValuePointer(object, field, i);
+        field -= base->getFieldCount();
+    }
+    DiscoHeader *pp = omnetpp::fromAnyPtr<DiscoHeader>(object); (void)pp;
+    switch (field) {
+        default: return omnetpp::any_ptr(nullptr);
+    }
+}
+
+void DiscoHeaderDescriptor::setFieldStructValuePointer(omnetpp::any_ptr object, int field, int i, omnetpp::any_ptr ptr) const
+{
+    omnetpp::cClassDescriptor *base = getBaseClassDescriptor();
+    if (base) {
+        if (field < base->getFieldCount()){
+            base->setFieldStructValuePointer(object, field, i, ptr);
+            return;
+        }
+        field -= base->getFieldCount();
+    }
+    DiscoHeader *pp = omnetpp::fromAnyPtr<DiscoHeader>(object); (void)pp;
+    switch (field) {
+        default: throw omnetpp::cRuntimeError("Cannot set field %d of class 'DiscoHeader'", field);
+    }
+}
+
+}  // namespace disco
+}  // namespace routing
+}  // namespace flora
+
+namespace omnetpp {
+
+}  // namespace omnetpp
+

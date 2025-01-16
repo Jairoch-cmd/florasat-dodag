@@ -25,7 +25,7 @@
 
 #include "DtnTrafficGenerator.h"
 
-namespace florasat {
+namespace flora {
 namespace traffic {
 
 Define_Module(DtnTrafficGenerator);
@@ -33,7 +33,7 @@ Define_Module(DtnTrafficGenerator);
 void DtnTrafficGenerator::initialize(int stage) {
     enable = par("enable");
     if (stage == INITSTAGE_LOCAL && enable) {
-        this->eid_ = this->getParentModule()->getIndex() + 1;
+        this->eid_ = this->getParentModule()->getIndex();
         parseBundlesNumber();
         parseDestinationsEid();
         parseSizes();
@@ -43,15 +43,14 @@ void DtnTrafficGenerator::initialize(int stage) {
            << " Destination Eid: " << destinationsEid.size()
            << " Sizes: " << sizes.size()
            << " Starts: " << starts.size() << endl;
-        setRandomsDestinationEid();
-        for (unsigned int i = 0; i < bundlesNumber.size(); i++)  // 9
+        for (unsigned int i = 0; i < bundlesNumber.size(); i++)
         {
             TrafficGeneratorMsg * trafficGenMsg = new TrafficGeneratorMsg("trafGenMsg");
             trafficGenMsg->setSchedulingPriority(TRAFFIC_TIMER);
             trafficGenMsg->setKind(TRAFFIC_TIMER);
-            trafficGenMsg->setBundlesNumber(bundlesNumber.at(i));   // bundlesNumber.at(i) ; 100
-            trafficGenMsg->setDestinationEid(destinationsEid.at(i));  // destinationsEid.at(i) ; getRandomsDestinationEid(){
-            trafficGenMsg->setSize(sizes.at(i));                   // sizes.at(i) ; 51
+            trafficGenMsg->setBundlesNumber(bundlesNumber.at(i));
+            trafficGenMsg->setDestinationEid(destinationsEid.at(i));
+            trafficGenMsg->setSize(sizes.at(i));
             trafficGenMsg->setInterval(par("interval"));
             trafficGenMsg->setTtl(par("ttl"));
             scheduleAt(starts.at(i), trafficGenMsg);
@@ -61,14 +60,6 @@ void DtnTrafficGenerator::initialize(int stage) {
     WATCH(appBundleReceived);
     WATCH(appBundleReceivedHops);
     WATCH(appBundleReceivedDelay);
-}
-
-void DtnTrafficGenerator::setRandomsDestinationEid(){
-    for (int i=1; i<11; ++i){
-        if (i != getEid())
-            randomDestEid.push_back(i);
-    }
-    std::random_shuffle(randomDestEid.begin(), randomDestEid.end());
 }
 
 void DtnTrafficGenerator::parseBundlesNumber() {
@@ -88,6 +79,7 @@ void DtnTrafficGenerator::parseDestinationsEid(){
     {
         std::string destinationEidStr = destinationEidTokenizer.nextToken();
         int destinationEid = stoi(destinationEidStr);
+        ASSERT(destinationEid > this->getParentModule()->getVectorSize());
         destinationsEid.push_back(destinationEid);
     }
 }
@@ -135,14 +127,6 @@ void DtnTrafficGenerator::handleMessage(cMessage *msg) {
         transportHeader->setInterval(trafficGenMsg->getInterval());
         transportHeader->setTtl(trafficGenMsg->getTtl());
         packet->insertAtFront(transportHeader);
-        packet->setKind(TRANSPORT_HEADER);
-
-        // Keep generating traffic
-        trafficGenMsg->setBundlesNumber((trafficGenMsg->getBundlesNumber() - 1));
-        if (trafficGenMsg->getBundlesNumber() == 0)
-            delete msg;
-        else
-            scheduleAt(simTime() + trafficGenMsg->getInterval(), msg);
         send(packet, "socketOut");
         appBundleSent++;
     }
@@ -174,4 +158,4 @@ vector<double> DtnTrafficGenerator::getStarts()
 }
 
 }  // namespace traffic
-}  // namespace florasat
+}  // namespace flora

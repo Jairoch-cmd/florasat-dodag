@@ -7,7 +7,7 @@
 
 #include "ConstellationRoutingTable.h"
 
-namespace florasat {
+namespace flora {
 namespace networklayer {
 
 Define_Module(ConstellationRoutingTable);
@@ -59,4 +59,4 @@ int ConstellationRoutingTable::getGroundstationFromAddress(L3Address address) {
 }
 
 }  // namespace networklayer
-}  // namespace florasat
+}  // namespace flora

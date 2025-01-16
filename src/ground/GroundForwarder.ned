@@ -13,7 +13,7 @@
 // along with this program.  If not, see http://www.gnu.org/licenses/.
 // 
 
-package florasat.ground;
+package flora.ground;
 
 import inet.applications.contract.IApp;
 

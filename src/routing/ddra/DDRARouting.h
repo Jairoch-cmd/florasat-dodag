@@ -1,0 +1,78 @@
+/*
+ * DDRARouting.h
+ *
+ * Created on: Jun 17, 2023
+ *     Author: Robin Ohs
+ */
+
+#ifndef __FLORA_ROUTING_DDRAROUTING_H_
+#define __FLORA_ROUTING_DDRAROUTING_H_
+
+#include <omnetpp.h>
+
+#include <vector>
+
+#include "DDRARoutingHeader_m.h"
+#include "FailedLink.h"
+#include "core/utils/SetUtils.h"
+#include "core/utils/VectorUtils.h"
+#include "inet/common/clock/ClockUserModuleMixin.h"
+#include "inet/common/packet/Packet.h"
+#include "routing/ForwardingTable.h"
+#include "routing/RoutingBase.h"
+#include "routing/SendOnTag_m.h"
+#include "routing/core/DijkstraShortestPath.h"
+#include "topologycontrol/ConstellationTopologyControl.h"
+
+namespace flora {
+namespace routing {
+namespace ddra {
+
+struct Node {
+    bool visited = false;
+    int distance = INT_MAX;
+    int prev = -1;
+};
+
+class DDRARouting : public RoutingBase, public ForwardingTable {
+   protected:
+    int broadcastId = 0;
+    int queueThreshold = -1;
+
+    // state
+    int leftDrops = 0;
+    int upDrops = 0;
+    int rightDrops = 0;
+    int downDrops = 0;
+
+    // dynamic state
+    bool congestedMsgSent = false;
+    std::vector<std::vector<int>> costMatrix;
+    std::set<int> congestedSats;
+    std::vector<FailedLink> failedLinks;
+    std::set<int> knownUnroutableSats;
+
+   public:
+    virtual void handleTopologyChange(bool topologyChanges) override;
+    virtual void handlePacket(inet::Packet *pkt) override;
+    virtual void handlePacketDrop(inet::Packet *pkt, inet::PacketDropReason reason) override;
+    virtual void handleQueueSize(int queueSize, int maxQueueSize) override;
+    virtual void handleMaxHopsReached(inet::Packet *pkt) override;
+
+   protected:
+    void initialize(int stage) override;
+    void handleMessage(cMessage *msg) override;
+    void createControlPacket(PacketType type, int failureTargetSat = -1);
+    void handleControlPacket(inet::Ptr<const flora::routing::ddra::DDRARoutingHeader> header);
+    // void broadcastPacket(inet::Packet *pkt);
+
+    void applyDynamicRoutes();
+
+    void recalculateRoutes();
+};
+
+}  // namespace ddra
+}  // namespace routing
+}  // namespace flora
+
+#endif  // __FLORA_ROUTING_DDRAROUTING_H_

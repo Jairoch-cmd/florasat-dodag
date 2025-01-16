@@ -1,13 +1,30 @@
-package florasat.simulations.routing;
+package flora.simulations.routing;
 
-import florasat.orbit.constellation.ConstellationCreator;
-import florasat.orbit.constellation.topologycontrol.ITopologyControl;
-import florasat.orbit.common.MobilityOrchestrator;
-import florasat.ground.station.GroundStation;
-import florasat.networklayer.common.CstlRoutingTable;
-
-import inet.visualizer.common.IntegratedVisualizer;
+import inet.node.inet.Router;
+import inet.node.inet.StandardHost;
+import inet.node.inet.INetworkNode;
+import inet.node.ethernet.Eth1G;
+import inet.node.internetcloud.InternetCloud;
+import inet.node.ethernet.Eth10G;
+import inet.node.ethernet.Eth100M;
+import inet.node.ethernet.EthernetSwitch;
 import inet.networklayer.configurator.ipv4.Ipv4NetworkConfigurator;
+import inet.visualizer.common.IntegratedVisualizer;
+import inet.visualizer.canvas.integrated.IntegratedCanvasVisualizer;
+import inet.physicallayer.wireless.unitdisk.UnitDiskRadioMedium;
+import inet.networklayer.configurator.ipv4.Ipv4NetworkConfigurator;
+
+import flora.LoRaPhy.LoRaMedium;
+import flora.LoRa.LoRaNode;
+import flora.ground.GroundStationRouting;
+import flora.satellite.SatelliteRouting;
+import flora.constellation.ConstellationCreator;
+import flora.topologycontrol.ConstellationTopologyControl;
+import flora.routing.disco.DiscoRouting;
+import flora.mobility.SatMobilityOrchestrator;
+import flora.networklayer.ConstellationRoutingTable;
+import flora.events.EventManager;
+import flora.statistics.PacketRecorder;
 
 
 @license(LGPL);
@@ -15,33 +32,45 @@ network Routing
 {
     parameters:
         @display("bgb=2160,1080;bgi=background_earth,s");
-        int num_groundstations;
+        int nrOfGS;
+        int nrOfGW;
 
     submodules:
-        groundstation[num_groundstations]: GroundStation;
+        groundStation[nrOfGS]: GroundStationRouting;
+        loRaGW[nrOfGW]: SatelliteRouting;
 
         configurator: Ipv4NetworkConfigurator {
-            @display("p=125,100");
-        } // network autoconfiguration
+            @display("p=25,273.375;i=block/routing");
+        }; // network autoconfiguration
 
-        constellation_creator: ConstellationCreator {
-            @display("p=125,250;i=block/broadcast");
+        constellationCreator: ConstellationCreator {
+            @display("p=25,473.375;i=block/cogwheel");
         }
 
-        cstl_routing_table: CstlRoutingTable {
-            @display("p=125,400");
+        topologyControl: ConstellationTopologyControl {
+            @display("p=25,573.375;i=block/network2");
         }
 
-        mobility_orchestrator: MobilityOrchestrator {
-            @display("p=125,550");
+        satMobilityOrchestrator: SatMobilityOrchestrator {
+            @display("p=25,673.375;i=block/rightarrow");
         }
 
-        topology_control: <default("DynamicTopologyControl")> like ITopologyControl {
-            @display("p=125,700");
+        constellationRoutingTable: ConstellationRoutingTable {
+            @display("p=25,773.375;i=block/network2");
         }
 
-        visualizer: IntegratedVisualizer {
-            @display("p=-128,875.0");
+        visualizer: IntegratedCanvasVisualizer {
+            @display("p=25,873.375");
         }
 
+        eventManager: EventManager {
+            @display("p=25,973.375");
+        }
+
+        packetRecorder: PacketRecorder {
+            @display("p=25,1073.375");
+        }
+
+    connections allowunconnected:
+        
 }

@@ -13,7 +13,7 @@
 // along with this program.  If not, see http://www.gnu.org/licenses/.
 // 
 
-package florasat.physicallayer.unitdisk;
+package flora.physicallayer.unitdisk;
 
 import inet.physicallayer.wireless.unitdisk.UnitDiskTransmitter;
 

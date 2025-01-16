@@ -1,49 +1,53 @@
-package florasat.simulations.dtnTutorial;
+package flora.simulations.dtnTutorial;
 
-import florasat.orbit.constellation.ConstellationCreator;
-import florasat.orbit.constellation.topologycontrol.ITopologyControl;
-import florasat.orbit.common.MobilityOrchestrator;
-import florasat.ground.station.GroundStation;
-import florasat.networklayer.common.CstlRoutingTable;
-import florasat.dtn.contactplan.ContactPlan;
-
+import flora.LoRaPhy.LoRaMedium;
+import flora.LoRa.LoRaNode;
+import flora.ground.DtnGroundStationRouting;
+import flora.satellite.SatelliteRouting;
+import flora.constellation.ConstellationCreator;
+import flora.topologycontrol.DtnTopologyControl;
+import flora.routing.random.RandomRouting;
+import flora.routing.dspr.DSPRRouting;
+import flora.mobility.SatMobilityOrchestrator;
+import flora.routing.dtn.contactplan.ContactPlan;
 import inet.visualizer.common.IntegratedVisualizer;
-import inet.networklayer.configurator.ipv4.Ipv4NetworkConfigurator;
-
+import flora.networklayer.ConstellationRoutingTable;
 
 
 network DtnSim
 {
     parameters:
-        @display("bgb=2160,1080;bgi=background_earth,s");
         int nrOfGS = default(2);
+        int nrOfGW = default(8);
+        @display("bgb=2160,1080;bgi=background_earth,s");
 
     submodules:
-        groundStation[nrOfGS]: GroundStation;
-
-        configurator: Ipv4NetworkConfigurator {
-            @display("p=125,100");
-        } // network autoconfiguration
+        groundStation[nrOfGS]: DtnGroundStationRouting;
+        loRaGW[nrOfGW]: SatelliteRouting;
+        routing: DSPRRouting {
+            @display("p=-128,373.375;i=block/routing");
+        }
         
         contactPlan: ContactPlan {
         	@display("p=-128,373.375");
         }
 
-        constellation_creator: ConstellationCreator {
-            @display("p=125,250;i=block/broadcast");
+        constellationCreator: ConstellationCreator {
+            @display("p=-128,473.375");
         }
 
-        topology_control: <default("DynamicTopologyControl")> like ITopologyControl {
-            @display("p=125,700");
+        topologyControl: DtnTopologyControl {
+            @display("p=-128,573.375");
         }
 
-        mobility_orchestrator: MobilityOrchestrator {
-            @display("p=125,550");
+        satMobilityOrchestrator: SatMobilityOrchestrator {
+            @display("p=-128,673.375;i=block/rightarrow");
         }
         
-        cstl_routing_table: CstlRoutingTable {
-            @display("p=125,400");
+        constellationRoutingTable: ConstellationRoutingTable {
+            @display("p=-128,773.375;i=block/network2");
         }
+        
 
         visualizer: IntegratedVisualizer {
             @display("p=-128,875.0");

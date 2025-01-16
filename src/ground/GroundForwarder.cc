@@ -5,17 +5,19 @@
  *      Author: diego
  */
 
-#include "inet/physicallayer/wireless/common/contract/packetlevel/SignalTag_m.h"
+
+
+#include "GroundForwarder.h"
+
 #include "inet/networklayer/common/L3AddressResolver.h"
 #include "inet/common/ModuleAccess.h"
 #include "inet/applications/base/ApplicationPacket_m.h"
-
-#include "LoRa/LoRaPhy/LoRaRadioControlInfo_m.h"
-#include "GroundForwarder.h"
-
+#include "../LoRaPhy/LoRaRadioControlInfo_m.h"
+#include "inet/physicallayer/wireless/common/contract/packetlevel/SignalTag_m.h"
 
 
-namespace florasat {
+
+namespace flora {
 
 Define_Module(GroundForwarder);
 

@@ -10,7 +10,7 @@ A general introduction to the topic is provided in [1]. A description of the ear
 
 
 
-The FLoRaSat simulator is based on an extended version of [FLoRa](https://florasat.aalto.fi/), [leosatellites](https://github.com/Avian688/leosatellites), [OS3](https://github.com/inet-framework/os3), and [INET](https://inet.omnetpp.org/) integrated in a single [Omnet++](https://omnetpp.org/) framework to provide an accurate simulation model for space-terrestrial integrated IoT.
+The FLoRaSat simulator is based on an extended version of [FLoRa](https://flora.aalto.fi/), [leosatellites](https://github.com/Avian688/leosatellites), [OS3](https://github.com/inet-framework/os3), and [INET](https://inet.omnetpp.org/) integrated in a single [Omnet++](https://omnetpp.org/) framework to provide an accurate simulation model for space-terrestrial integrated IoT.
 
 
 
@@ -101,27 +101,27 @@ Currently, we support a single sample scenario comprising 16 satellites in a gri
 
 1. Install OpenSSL with `sudo apt-get install libssl-dev`
 
-2. Install [OMNeT++6.0.2](https://doc.omnetpp.org/omnetpp/InstallGuide.pdf). Tips:
+2. Install [OMNeT++6.0.1](https://doc.omnetpp.org/omnetpp/InstallGuide.pdf). Tips:
 
-    * Set the omnetpp environment permanently with `echo '[ -f "$HOME/omnetpp-6.0.2/setenv" ] && source "$HOME/omnetpp-6.0.2/setenv"' >> ~/.profile`
+    * Set the omnetpp environment permanently with `echo '[ -f "$HOME/omnetpp-6.0.1/setenv" ] && source "$HOME/omnetpp-6.0.1/setenv"' >> ~/.profile`
 
     * Remember to compile with `make -j8` to take advantage of multiple processor cores
 
-    * If **ERROR: $HOME/omnetpp-6.0.2/bin is not in the path!**, add it by adding `export PATH=$HOME/omnetpp-6.0.2/bin:$PATH` in your .bashrc or .zshrc
+    * If **ERROR: /home/diego/omnetpp-6.0.1/bin is not in the path!**, add it by entering `export PATH=$HOME/omnetpp-6.0.1/bin:$PATH`
 
     * If **ERROR: make: xdg-desktop-menu: No such file or directory** do `sudo apt install xdg-utils`
     
-3. Launch omnetpp from the terminal with `omnetpp` and choose a workspace for project (default is `$HOME/omnetpp-6.0.2/samples`)
+3. Launch omnetpp from the terminal with `omnetpp` and choose a workspace for project (default is `$HOME/omnetpp-6.0.1/samples`)
 
-4. Go to **Help >> Install Simulation Models...** menu and install **INETv4.5.2* in the workspace
+4. Go to **Help >> Install Simulation Models...** menu and install **INETv4.3.x** in the workspace
 
 5. Clone `https://gitlab.inria.fr/jfraire/florasat.git` in the workspace
 
-6. Add INETv4.5.2 to the environment by executing florasat/setinet.sh passing the absolute path to the INET root directory, eg. `sh setinet.sh $HOME/omnetpp-6.0.1/samples/inet4.5.2` or directly adding `export INET_ROOT=$HOME/omnetpp-6.0.2/samples/inet4.5.2` to your .bashrc or .zshrc
+6. Add INETv4.3 to the environment by executing florasat/setinet.sh passing the absolute path to the INET root directory, eg. `sh setinet.sh $HOME/omnetpp-6.0.1/samples/inet4.3`
 
 7. In omnetpp go to **File >> Open Projects from File System** and add florasat project to the workspace
 
-8. Right-click florasat project and go to *Properties*, under *Project References* select inet4.5.2 (only)
+8. Right-click florasat project and go to *Properties*, under *Project References* select inet4.3 (only)
 
 9. Finally, right-click florasat and Build Project
 

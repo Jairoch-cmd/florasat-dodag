@@ -7,7 +7,7 @@
 
 #include "DtSIoTPropagation.h"
 
-namespace florasat {
+namespace flora {
 
 Define_Module(DtSIoTPropagation);
 
@@ -79,27 +79,27 @@ const IArrival *DtSIoTPropagation::computeArrival(const ITransmission *transmiss
     // for ISL transmissions
     if (const SatelliteUnitDiskTransmission *satUnitTransmission = dynamic_cast<const SatelliteUnitDiskTransmission *>(transmission)) {
         if (const SatelliteMobility *receiverSatMobility = dynamic_cast<const SatelliteMobility *>(mobility))
-            distance = receiverSatMobility->getDistance(satUnitTransmission->getStartLongLatPosition().m_LatRad,
-                                                        satUnitTransmission->getStartLongLatPosition().m_LonRad, satUnitTransmission->getStartLongLatPosition().m_AltMeters) *
+            distance = receiverSatMobility->getDistance(satUnitTransmission->getStartLongLatPosition().m_Lat,
+                                                        satUnitTransmission->getStartLongLatPosition().m_Lon, satUnitTransmission->getStartLongLatPosition().m_Alt) *
                        1000;  // OS3 uses KM for all measurements
     }
 
     // for LoRa transmissions
     else if (const LoRaTransmission *loraTransmission = dynamic_cast<const LoRaTransmission *>(transmission)) {
         if (const SatelliteMobility *receiverSatMobility = dynamic_cast<const SatelliteMobility *>(mobility)) {
-            distance = receiverSatMobility->getDistance(loraTransmission->getStartLongLatPosition().m_LatRad,
-                                                        loraTransmission->getStartLongLatPosition().m_LonRad, loraTransmission->getStartLongLatPosition().m_AltMeters) *
+            distance = receiverSatMobility->getDistance(loraTransmission->getStartLongLatPosition().m_Lat,
+                                                        loraTransmission->getStartLongLatPosition().m_Lon, loraTransmission->getStartLongLatPosition().m_Alt) *
                        1000;  // OS3 uses KM for all measurements
-            EV << "\nDISTANCE FROM NODE IN POSITION (" << loraTransmission->getStartLongLatPosition().m_LatRad << ", " << loraTransmission->getStartLongLatPosition().m_LonRad
+            EV << "\nDISTANCE FROM NODE IN POSITION (" << loraTransmission->getStartLongLatPosition().m_Lat << ", " << loraTransmission->getStartLongLatPosition().m_Lon
                << ") TO SATELLITE IN POSITION (" << receiverSatMobility->getLatitude() << ", " << receiverSatMobility->getLongitude()
                << ") IS: " << distance / 1000 << " km" << endl;
         } else if (const UniformGroundMobility *receiverGroundMobility = dynamic_cast<const UniformGroundMobility *>(mobility)) {
-            distance = receiverGroundMobility->getDistance(loraTransmission->getStartLongLatPosition().m_LatRad,
-                                                           loraTransmission->getStartLongLatPosition().m_LonRad, loraTransmission->getStartLongLatPosition().m_AltMeters);
+            distance = receiverGroundMobility->getDistance(loraTransmission->getStartLongLatPosition().m_Lat,
+                                                           loraTransmission->getStartLongLatPosition().m_Lon, loraTransmission->getStartLongLatPosition().m_Alt);
             // EV << "HERE" << endl;
         } else if (const GroundStationMobility *receiverGroundMobility = dynamic_cast<const GroundStationMobility *>(mobility))
-            distance = receiverGroundMobility->getDistance(loraTransmission->getStartLongLatPosition().m_LatRad,
-                                                           loraTransmission->getStartLongLatPosition().m_LonRad, loraTransmission->getStartLongLatPosition().m_AltMeters);
+            distance = receiverGroundMobility->getDistance(loraTransmission->getStartLongLatPosition().m_Lat,
+                                                           loraTransmission->getStartLongLatPosition().m_Lon, loraTransmission->getStartLongLatPosition().m_Alt);
     } else
         EV_ERROR << "OTHER TRANSMITTER DETECTED";
 
@@ -133,4 +133,4 @@ const IArrival *DtSIoTPropagation::computeArrival(const ITransmission *transmiss
     }
 }
 
-}  // namespace florasat
+}  // namespace flora

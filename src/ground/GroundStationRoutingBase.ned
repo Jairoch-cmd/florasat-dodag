@@ -13,9 +13,9 @@
 // along with this program.  If not, see http://www.gnu.org/licenses/.
 // 
 
-package florasat.ground;
+package flora.ground;
 
-import florasat.core.mobility.ground.GroundStationMobility;
+import flora.mobility.GroundStationMobility;
 
 import inet.node.inet.StandardHost;
 
@@ -34,7 +34,7 @@ module GroundStationRoutingBase extends StandardHost
         inout satelliteLink[numGroundLinks] @labels(EtherFrame-conn);
         
     submodules:
-        groundstation_mobility: GroundStationMobility {
+        gsMobility: GroundStationMobility {
             @display("p=125,400");
         };
 }

@@ -17,7 +17,7 @@
 using namespace omnetpp;
 using namespace inet;
 
-namespace florasat {
+namespace flora {
 namespace networklayer {
 
 class ConstellationRoutingTable : public cSimpleModule {
@@ -36,6 +36,6 @@ class ConstellationRoutingTable : public cSimpleModule {
 };
 
 }  // namespace networklayer
-}  // namespace florasat
+}  // namespace flora
 
 #endif  // __FLORA_NETWORKLAYER_CONSTELLATIONROUTINGTABLE_H_

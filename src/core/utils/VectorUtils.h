@@ -11,7 +11,7 @@
 #include <sstream>
 #include <string>
 
-namespace florasat {
+namespace flora {
 namespace core {
 namespace utils {
 namespace vector {
@@ -34,6 +34,6 @@ std::string toString(T begin, T end) {
 }  // namespace vector
 }  // namespace utils
 }  // namespace core
-}  // namespace florasat
+}  // namespace flora
 
 #endif  // __FLORA_CORE_UTILS_VECTORUTILS_H_

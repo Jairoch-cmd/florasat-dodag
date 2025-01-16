@@ -1,0 +1,298 @@
+<!-- Sats: 66; Time: 2500s; Phase: 80.0s; lfprob: 0.01; lrprob: 0.6; nfprob: 0.01; nrprob: 0.6; Warmup: 100; Seed: 62276  -->
+<scenario>
+	<!-- LinkFailures: 6; NodeFailures: 1 -->
+	<at t="100s">
+		<set-isl-state satid="7" dir="DOWN" value="DISABLED" />
+		<set-isl-state satid="12" dir="LEFT" value="DISABLED" />
+		<set-isl-state satid="31" dir="UP" value="DISABLED" />
+		<set-isl-state satid="40" dir="RIGHT" value="DISABLED" />
+		<set-isl-state satid="61" dir="UP" value="DISABLED" />
+		<set-isl-state satid="62" dir="UP" value="DISABLED" />
+		<set-isl-state satid="61" value="DISABLED" />
+	</at>
+	<!-- LinkFailures: 4; NodeFailures: 1 -->
+	<at t="180s">
+		<set-isl-state satid="7" dir="DOWN" value="WORKING" />
+		<set-isl-state satid="12" dir="LEFT" value="WORKING" />
+		<set-isl-state satid="31" dir="UP" value="WORKING" />
+		<set-isl-state satid="40" dir="RIGHT" value="WORKING" />
+		<set-isl-state satid="61" dir="UP" value="WORKING" />
+		<set-isl-state satid="62" dir="UP" value="WORKING" />
+		<set-isl-state satid="0" dir="DOWN" value="DISABLED" />
+		<set-isl-state satid="17" dir="UP" value="DISABLED" />
+		<set-isl-state satid="46" dir="DOWN" value="DISABLED" />
+		<set-isl-state satid="50" dir="UP" value="DISABLED" />
+	</at>
+	<!-- LinkFailures: 3; NodeFailures: 2 -->
+	<at t="260s">
+		<set-isl-state satid="0" dir="DOWN" value="WORKING" />
+		<set-isl-state satid="17" dir="UP" value="WORKING" />
+		<set-isl-state satid="46" dir="DOWN" value="WORKING" />
+		<set-isl-state satid="50" dir="UP" value="WORKING" />
+		<set-isl-state satid="0" dir="UP" value="DISABLED" />
+		<set-isl-state satid="38" dir="LEFT" value="DISABLED" />
+		<set-isl-state satid="46" dir="LEFT" value="DISABLED" />
+		<set-isl-state satid="63" value="DISABLED" />
+	</at>
+	<!-- LinkFailures: 3; NodeFailures: 1 -->
+	<at t="340s">
+		<set-isl-state satid="0" dir="UP" value="WORKING" />
+		<set-isl-state satid="38" dir="LEFT" value="WORKING" />
+		<set-isl-state satid="21" dir="UP" value="DISABLED" />
+		<set-isl-state satid="29" dir="DOWN" value="DISABLED" />
+		<set-isl-state satid="61" value="WORKING" />
+	</at>
+	<!-- LinkFailures: 4; NodeFailures: 1 -->
+	<at t="420s">
+		<set-isl-state satid="29" dir="DOWN" value="WORKING" />
+		<set-isl-state satid="58" dir="RIGHT" value="DISABLED" />
+		<set-isl-state satid="62" dir="DOWN" value="DISABLED" />
+	</at>
+	<!-- LinkFailures: 3; NodeFailures: 1 -->
+	<at t="500s">
+		<set-isl-state satid="62" dir="DOWN" value="WORKING" />
+	</at>
+	<!-- LinkFailures: 5; NodeFailures: 1 -->
+	<at t="580s">
+		<set-isl-state satid="46" dir="LEFT" value="WORKING" />
+		<set-isl-state satid="58" dir="RIGHT" value="WORKING" />
+		<set-isl-state satid="30" dir="RIGHT" value="DISABLED" />
+		<set-isl-state satid="32" dir="DOWN" value="DISABLED" />
+		<set-isl-state satid="32" dir="UP" value="DISABLED" />
+		<set-isl-state satid="62" dir="DOWN" value="DISABLED" />
+	</at>
+	<!-- LinkFailures: 3; NodeFailures: 1 -->
+	<at t="660s">
+		<set-isl-state satid="21" dir="UP" value="WORKING" />
+		<set-isl-state satid="30" dir="RIGHT" value="WORKING" />
+		<set-isl-state satid="32" dir="UP" value="WORKING" />
+		<set-isl-state satid="62" dir="DOWN" value="WORKING" />
+		<set-isl-state satid="21" dir="RIGHT" value="DISABLED" />
+		<set-isl-state satid="26" dir="LEFT" value="DISABLED" />
+		<set-isl-state satid="63" value="WORKING" />
+		<set-isl-state satid="46" value="DISABLED" />
+	</at>
+	<!-- LinkFailures: 2; NodeFailures: 1 -->
+	<at t="740s">
+		<set-isl-state satid="32" dir="DOWN" value="WORKING" />
+	</at>
+	<!-- LinkFailures: 2; NodeFailures: 0 -->
+	<at t="820s">
+		<set-isl-state satid="26" dir="LEFT" value="WORKING" />
+		<set-isl-state satid="40" dir="RIGHT" value="DISABLED" />
+		<set-isl-state satid="46" value="WORKING" />
+	</at>
+	<!-- LinkFailures: 2; NodeFailures: 0 -->
+	<at t="900s">
+		<set-isl-state satid="21" dir="RIGHT" value="WORKING" />
+		<set-isl-state satid="40" dir="RIGHT" value="WORKING" />
+		<set-isl-state satid="11" dir="RIGHT" value="DISABLED" />
+		<set-isl-state satid="60" dir="UP" value="DISABLED" />
+	</at>
+	<!-- LinkFailures: 3; NodeFailures: 1 -->
+	<at t="980s">
+		<set-isl-state satid="11" dir="RIGHT" value="WORKING" />
+		<set-isl-state satid="13" dir="LEFT" value="DISABLED" />
+		<set-isl-state satid="63" dir="RIGHT" value="DISABLED" />
+		<set-isl-state satid="32" value="DISABLED" />
+	</at>
+	<!-- LinkFailures: 7; NodeFailures: 5 -->
+	<at t="1060s">
+		<set-isl-state satid="60" dir="UP" value="WORKING" />
+		<set-isl-state satid="35" dir="RIGHT" value="DISABLED" />
+		<set-isl-state satid="39" dir="UP" value="DISABLED" />
+		<set-isl-state satid="46" dir="RIGHT" value="DISABLED" />
+		<set-isl-state satid="49" dir="RIGHT" value="DISABLED" />
+		<set-isl-state satid="57" dir="LEFT" value="DISABLED" />
+		<set-isl-state satid="32" value="WORKING" />
+		<set-isl-state satid="8" value="DISABLED" />
+		<set-isl-state satid="20" value="DISABLED" />
+		<set-isl-state satid="33" value="DISABLED" />
+		<set-isl-state satid="35" value="DISABLED" />
+		<set-isl-state satid="51" value="DISABLED" />
+	</at>
+	<!-- LinkFailures: 9; NodeFailures: 3 -->
+	<at t="1140s">
+		<set-isl-state satid="46" dir="RIGHT" value="WORKING" />
+		<set-isl-state satid="63" dir="RIGHT" value="WORKING" />
+		<set-isl-state satid="19" dir="LEFT" value="DISABLED" />
+		<set-isl-state satid="25" dir="DOWN" value="DISABLED" />
+		<set-isl-state satid="36" dir="DOWN" value="DISABLED" />
+		<set-isl-state satid="61" dir="RIGHT" value="DISABLED" />
+		<set-isl-state satid="20" value="WORKING" />
+		<set-isl-state satid="33" value="WORKING" />
+		<set-isl-state satid="35" value="WORKING" />
+		<set-isl-state satid="23" value="DISABLED" />
+	</at>
+	<!-- LinkFailures: 5; NodeFailures: 1 -->
+	<at t="1220s">
+		<set-isl-state satid="13" dir="LEFT" value="WORKING" />
+		<set-isl-state satid="35" dir="RIGHT" value="WORKING" />
+		<set-isl-state satid="36" dir="DOWN" value="WORKING" />
+		<set-isl-state satid="39" dir="UP" value="WORKING" />
+		<set-isl-state satid="57" dir="LEFT" value="WORKING" />
+		<set-isl-state satid="61" dir="RIGHT" value="WORKING" />
+		<set-isl-state satid="20" dir="DOWN" value="DISABLED" />
+		<set-isl-state satid="64" dir="UP" value="DISABLED" />
+		<set-isl-state satid="8" value="WORKING" />
+		<set-isl-state satid="23" value="WORKING" />
+	</at>
+	<!-- LinkFailures: 5; NodeFailures: 3 -->
+	<at t="1300s">
+		<set-isl-state satid="19" dir="LEFT" value="WORKING" />
+		<set-isl-state satid="20" dir="DOWN" value="WORKING" />
+		<set-isl-state satid="25" dir="DOWN" value="WORKING" />
+		<set-isl-state satid="49" dir="RIGHT" value="WORKING" />
+		<set-isl-state satid="64" dir="UP" value="WORKING" />
+		<set-isl-state satid="3" dir="RIGHT" value="DISABLED" />
+		<set-isl-state satid="47" dir="LEFT" value="DISABLED" />
+		<set-isl-state satid="55" dir="DOWN" value="DISABLED" />
+		<set-isl-state satid="59" dir="UP" value="DISABLED" />
+		<set-isl-state satid="60" dir="UP" value="DISABLED" />
+		<set-isl-state satid="39" value="DISABLED" />
+		<set-isl-state satid="43" value="DISABLED" />
+	</at>
+	<!-- LinkFailures: 5; NodeFailures: 1 -->
+	<at t="1380s">
+		<set-isl-state satid="55" dir="DOWN" value="WORKING" />
+		<set-isl-state satid="59" dir="UP" value="WORKING" />
+		<set-isl-state satid="53" dir="DOWN" value="DISABLED" />
+		<set-isl-state satid="55" dir="LEFT" value="DISABLED" />
+		<set-isl-state satid="43" value="WORKING" />
+		<set-isl-state satid="51" value="WORKING" />
+	</at>
+	<!-- LinkFailures: 4; NodeFailures: 2 -->
+	<at t="1460s">
+		<set-isl-state satid="53" dir="DOWN" value="WORKING" />
+		<set-isl-state satid="60" dir="UP" value="WORKING" />
+		<set-isl-state satid="46" dir="RIGHT" value="DISABLED" />
+		<set-isl-state satid="39" value="WORKING" />
+		<set-isl-state satid="26" value="DISABLED" />
+		<set-isl-state satid="47" value="DISABLED" />
+	</at>
+	<!-- LinkFailures: 2; NodeFailures: 0 -->
+	<at t="1540s">
+		<set-isl-state satid="3" dir="RIGHT" value="WORKING" />
+		<set-isl-state satid="55" dir="LEFT" value="WORKING" />
+		<set-isl-state satid="26" value="WORKING" />
+		<set-isl-state satid="47" value="WORKING" />
+	</at>
+	<!-- LinkFailures: 3; NodeFailures: 1 -->
+	<at t="1620s">
+		<set-isl-state satid="43" dir="UP" value="DISABLED" />
+		<set-isl-state satid="5" value="DISABLED" />
+	</at>
+	<!-- LinkFailures: 5; NodeFailures: 2 -->
+	<at t="1700s">
+		<set-isl-state satid="46" dir="RIGHT" value="WORKING" />
+		<set-isl-state satid="47" dir="LEFT" value="WORKING" />
+		<set-isl-state satid="24" dir="LEFT" value="DISABLED" />
+		<set-isl-state satid="50" dir="LEFT" value="DISABLED" />
+		<set-isl-state satid="50" dir="RIGHT" value="DISABLED" />
+		<set-isl-state satid="57" dir="UP" value="DISABLED" />
+		<set-isl-state satid="22" value="DISABLED" />
+	</at>
+	<!-- LinkFailures: 3; NodeFailures: 0 -->
+	<at t="1780s">
+		<set-isl-state satid="24" dir="LEFT" value="WORKING" />
+		<set-isl-state satid="50" dir="RIGHT" value="WORKING" />
+		<set-isl-state satid="5" value="WORKING" />
+		<set-isl-state satid="22" value="WORKING" />
+	</at>
+	<!-- LinkFailures: 9; NodeFailures: 1 -->
+	<at t="1860s">
+		<set-isl-state satid="50" dir="LEFT" value="WORKING" />
+		<set-isl-state satid="57" dir="UP" value="WORKING" />
+		<set-isl-state satid="4" dir="UP" value="DISABLED" />
+		<set-isl-state satid="12" dir="RIGHT" value="DISABLED" />
+		<set-isl-state satid="13" dir="RIGHT" value="DISABLED" />
+		<set-isl-state satid="26" dir="UP" value="DISABLED" />
+		<set-isl-state satid="29" dir="DOWN" value="DISABLED" />
+		<set-isl-state satid="33" dir="UP" value="DISABLED" />
+		<set-isl-state satid="36" dir="LEFT" value="DISABLED" />
+		<set-isl-state satid="40" dir="RIGHT" value="DISABLED" />
+		<set-isl-state satid="1" value="DISABLED" />
+	</at>
+	<!-- LinkFailures: 8; NodeFailures: 3 -->
+	<at t="1940s">
+		<set-isl-state satid="4" dir="UP" value="WORKING" />
+		<set-isl-state satid="29" dir="DOWN" value="WORKING" />
+		<set-isl-state satid="36" dir="LEFT" value="WORKING" />
+		<set-isl-state satid="40" dir="RIGHT" value="WORKING" />
+		<set-isl-state satid="43" dir="UP" value="WORKING" />
+		<set-isl-state satid="11" dir="RIGHT" value="DISABLED" />
+		<set-isl-state satid="22" dir="DOWN" value="DISABLED" />
+		<set-isl-state satid="30" dir="DOWN" value="DISABLED" />
+		<set-isl-state satid="43" dir="DOWN" value="DISABLED" />
+		<set-isl-state satid="17" value="DISABLED" />
+		<set-isl-state satid="31" value="DISABLED" />
+	</at>
+	<!-- LinkFailures: 7; NodeFailures: 1 -->
+	<at t="2020s">
+		<set-isl-state satid="11" dir="RIGHT" value="WORKING" />
+		<set-isl-state satid="12" dir="RIGHT" value="WORKING" />
+		<set-isl-state satid="30" dir="DOWN" value="WORKING" />
+		<set-isl-state satid="43" dir="DOWN" value="WORKING" />
+		<set-isl-state satid="14" dir="UP" value="DISABLED" />
+		<set-isl-state satid="35" dir="LEFT" value="DISABLED" />
+		<set-isl-state satid="58" dir="DOWN" value="DISABLED" />
+		<set-isl-state satid="17" value="WORKING" />
+		<set-isl-state satid="31" value="WORKING" />
+	</at>
+	<!-- LinkFailures: 10; NodeFailures: 0 -->
+	<at t="2100s">
+		<set-isl-state satid="13" dir="RIGHT" value="WORKING" />
+		<set-isl-state satid="22" dir="DOWN" value="WORKING" />
+		<set-isl-state satid="12" dir="UP" value="DISABLED" />
+		<set-isl-state satid="29" dir="RIGHT" value="DISABLED" />
+		<set-isl-state satid="41" dir="DOWN" value="DISABLED" />
+		<set-isl-state satid="46" dir="UP" value="DISABLED" />
+		<set-isl-state satid="64" dir="DOWN" value="DISABLED" />
+		<set-isl-state satid="1" value="WORKING" />
+	</at>
+	<!-- LinkFailures: 5; NodeFailures: 0 -->
+	<at t="2180s">
+		<set-isl-state satid="12" dir="UP" value="WORKING" />
+		<set-isl-state satid="14" dir="UP" value="WORKING" />
+		<set-isl-state satid="26" dir="UP" value="WORKING" />
+		<set-isl-state satid="29" dir="RIGHT" value="WORKING" />
+		<set-isl-state satid="35" dir="LEFT" value="WORKING" />
+		<set-isl-state satid="46" dir="UP" value="WORKING" />
+		<set-isl-state satid="64" dir="DOWN" value="WORKING" />
+		<set-isl-state satid="10" dir="LEFT" value="DISABLED" />
+		<set-isl-state satid="16" dir="UP" value="DISABLED" />
+	</at>
+	<!-- LinkFailures: 4; NodeFailures: 0 -->
+	<at t="2260s">
+		<set-isl-state satid="33" dir="UP" value="WORKING" />
+		<set-isl-state satid="41" dir="DOWN" value="WORKING" />
+		<set-isl-state satid="58" dir="DOWN" value="WORKING" />
+		<set-isl-state satid="30" dir="UP" value="DISABLED" />
+		<set-isl-state satid="36" dir="RIGHT" value="DISABLED" />
+	</at>
+	<!-- LinkFailures: 4; NodeFailures: 0 -->
+	<at t="2340s">
+		<set-isl-state satid="16" dir="UP" value="WORKING" />
+		<set-isl-state satid="36" dir="RIGHT" value="WORKING" />
+		<set-isl-state satid="4" dir="UP" value="DISABLED" />
+		<set-isl-state satid="23" dir="DOWN" value="DISABLED" />
+	</at>
+	<!-- LinkFailures: 3; NodeFailures: 2 -->
+	<at t="2420s">
+		<set-isl-state satid="4" dir="UP" value="WORKING" />
+		<set-isl-state satid="10" dir="LEFT" value="WORKING" />
+		<set-isl-state satid="23" dir="DOWN" value="WORKING" />
+		<set-isl-state satid="12" dir="RIGHT" value="DISABLED" />
+		<set-isl-state satid="37" dir="LEFT" value="DISABLED" />
+		<set-isl-state satid="21" value="DISABLED" />
+		<set-isl-state satid="24" value="DISABLED" />
+	</at>
+	<!-- LinkFailures: 0; NodeFailures: 0 -->
+	<at t="2500s">
+		<set-isl-state satid="12" dir="RIGHT" value="WORKING" />
+		<set-isl-state satid="30" dir="UP" value="WORKING" />
+		<set-isl-state satid="37" dir="LEFT" value="WORKING" />
+		<set-isl-state satid="21" value="WORKING" />
+		<set-isl-state satid="24" value="WORKING" />
+	</at>
+</scenario>

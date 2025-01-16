@@ -1,3 +1,3 @@
-package florasat.simulations;
+package flora.simulations;
 
 @license(LGPL);

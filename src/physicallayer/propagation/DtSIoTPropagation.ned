@@ -13,7 +13,7 @@
 // along with this program.  If not, see http://www.gnu.org/licenses/.
 // 
 
-package florasat.physicallayer.propagation;
+package flora.physicallayer.propagation;
 
 import inet.physicallayer.wireless.common.base.packetlevel.PropagationBase;
 

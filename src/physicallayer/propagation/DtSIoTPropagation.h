@@ -10,20 +10,19 @@
 
 #include <math.h>
 
+#include "../unitdisk/SatelliteUnitDiskTransmission.h"
+#include "LoRa/LoRaRadio.h"
+#include "LoRaPhy/LoRaTransmission.h"
 #include "inet/physicallayer/wireless/common/base/packetlevel/PropagationBase.h"
 #include "inet/physicallayer/wireless/common/signal/Arrival.h"
+#include "libnorad/cEcef.h"
+#include "libnorad/cEci.h"
+#include "libnorad/ccoord.h"
+#include "mobility/GroundStationMobility.h"
+#include "mobility/SatelliteMobility.h"
+#include "mobility/UniformGroundMobility.h"
 
-#include "../unitdisk/SatelliteUnitDiskTransmission.h"
-#include "LoRa/base/radio/LoRaRadio.h"
-#include "LoRa/LoRaPhy/LoRaTransmission.h"
-#include "core/mobility/ground/GroundStationMobility.h"
-#include "core/mobility/libnorad/cEcef.h"
-#include "core/mobility/libnorad/cEci.h"
-#include "core/mobility/libnorad/ccoord.h"
-#include "core/mobility/ground/UniformGroundMobility.h"
-#include "core/mobility/satellite/SatelliteMobility.h"
-
-namespace florasat {
+namespace flora {
 
 using namespace physicallayer;
 
@@ -50,6 +49,6 @@ class DtSIoTPropagation : public PropagationBase {
     virtual const IArrival *computeArrival(const ITransmission *transmission, IMobility *mobility) const override;
 };
 
-}  // namespace florasat
+}  // namespace flora
 
 #endif /* LORAPHY_PROPAGATION_DTSIOTPROPAGATION_H_ */

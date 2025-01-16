@@ -14,17 +14,17 @@
 #include <sstream>
 
 #include "core/Constants.h"
-#include "core/interfaces/IPositionAware.h"
+#include "core/PositionAwareBase.h"
 #include "core/utils/SetUtils.h"
-#include "core/mobility/ground/GroundStationMobility.h"
+#include "mobility/GroundStationMobility.h"
 
 using namespace omnetpp;
-using namespace florasat::core;
+using namespace flora::core;
 
-namespace florasat {
+namespace flora {
 namespace ground {
 
-class GroundStationRoutingBase : public cSimpleModule, public IPositionAware {
+class GroundStationRoutingBase : public cSimpleModule, public PositionAwareBase {
    public:
     int getGroundStationId() const { return groundStationId; }
     cGate *getInputGate(int index);
@@ -36,29 +36,9 @@ class GroundStationRoutingBase : public cSimpleModule, public IPositionAware {
     bool isConnectedTo(int satId);
     bool isConnectedToAnySat();
 
-    /** Returns the latitude of this entity in radians. */
-    double getLatitude() const override {
-        ASSERT(groundstation_mobility != nullptr);
-        return groundstation_mobility->getLatitude();
-    }
-
-    /** Returns the latitude of this entity in radians. */
-    double getLongitude() const override {
-        ASSERT(groundstation_mobility != nullptr);
-        return groundstation_mobility->getLongitude();
-    }
-
-    /** Returns the altitude of this entity in meters. */
-    double getAltitude() const override {
-        ASSERT(groundstation_mobility != nullptr);
-        return groundstation_mobility->getAltitude();
-    }
-
-    /** Returns the ECEF position of this entity. */
-    const cEcef *getPosition() const override {
-        ASSERT(groundstation_mobility != nullptr);
-        return groundstation_mobility->getPosition();
-    }
+    double getLatitude() const override;
+    double getLongitude() const override;
+    double getAltitude() const override;
 
     friend std::ostream &operator<<(std::ostream &ss, const GroundStationRoutingBase &gs) {
         ss << "{";
@@ -80,10 +60,10 @@ class GroundStationRoutingBase : public cSimpleModule, public IPositionAware {
    private:
     int groundStationId;
     std::set<int> satellites;
-    GroundStationMobility *groundstation_mobility;
+    GroundStationMobility *mobility;
 };
 
 }  // namespace ground
-}  // namespace florasat
+}  // namespace flora
 
 #endif  // __FLORA_GROUND_GROUNDSTATIONROUTINGBASE_H_
