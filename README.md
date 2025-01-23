@@ -127,16 +127,12 @@ Currently, we support a single sample scenario comprising 16 satellites in a gri
 
   
 
-## Execution
+## Execution of experiments in FLoRaSat
 
-  
+  They ini files are saved are saved in: '/simulations/routing'
 
-Two scenarios are under development:
+  The Ini files used in the article are: 
+  - Regular-Iridium.ini
+  - Failure-StarLink.ini
 
-  
 
-- In `/simulations/satelliteradio` the satellites/gateways use radio modules for inter satellite communication. This functionality does not work yet but it is open for development
-
-  
-
-- In `/simulations/satellitewired` the satellites/gateways use direct links for inter satellite communication
