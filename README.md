@@ -138,9 +138,24 @@ Currently, we support a single sample scenario comprising 16 satellites in a gri
 ## Execution FLoRaSat-CLI
    Use the help command to view a description of the necessary parameters for each command.
 
-  - Use the .csv files generated from the simulations, typically stored in florasat/simulations/routing/results/....
-  - Configure the florasat-cli settings using the config command.
-  - Preprocess routes and satellites using the --preprocess-routes and --preprocess-satellites commands.
-  - Run the statistics command in florasat-cli, ensuring the appropriate parameters are set to generate statistics.
+  - Install florasatcli from Source. Ensure that florasatcli is installed from the source code before proceeding.
+  - Set Up the Configuration File: Initialize the configuration file using the following command:
+	
+	* 'florasat config init'
+
+	This will generate a .toml file specifying the path where florasat simulation results will be stored and the number of simulation runs.
+
+  - Preprocess Routes and Satellites: Before generating statistics, preprocess the satellites and routes data using the 
+    following commands:
+
+	* florasat statistics --cstl Iridium --name Regular --algs DDRA Directed --run 1 --preprocess-satellites  
+	* florasat statistics --cstl Iridium --name Regular --algs DDRA Directed --run 1 --preprocess-routes  
+
+	Each parameter can be explored using the -h (help) option.
+
+ - Generate Statistics: Run the following command to execute the simulation and generate statistics:	
+	* florasat statistics --cstl Iridium --name Regular --algs DDRA Directed --run 1 --all  
+
+
 
 
