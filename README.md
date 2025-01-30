@@ -135,4 +135,12 @@ Currently, we support a single sample scenario comprising 16 satellites in a gri
   - Regular-Iridium.ini
   - Failure-StarLink.ini
 
+## Execution FLoRaSat-CLI
+   Use the help command to view a description of the necessary parameters for each command.
+
+  - Use the .csv files generated from the simulations, typically stored in florasat/simulations/routing/results/....
+  - Configure the florasat-cli settings using the config command.
+  - Preprocess routes and satellites using the --preprocess-routes and --preprocess-satellites commands.
+  - Run the statistics command in florasat-cli, ensuring the appropriate parameters are set to generate statistics.
+
 
