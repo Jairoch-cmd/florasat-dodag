@@ -44,7 +44,7 @@
 #include "inet/networklayer/ipv4/Ipv4Header_m.h"
 
 #include "LoRaMac.h"
-#include "LoRaTagInfo_m.h"
+#include "LoRa/LoRaTagInfo_m.h"
 
 using namespace std;
 

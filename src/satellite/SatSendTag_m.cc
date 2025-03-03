@@ -301,7 +301,7 @@ unsigned int SatSendTagDescriptor::getFieldTypeFlags(int field) const
         field -= base->getFieldCount();
     }
     static unsigned int fieldTypeFlags[] = {
-        FD_ISEDITABLE,    // FIELD_dir
+        0,    // FIELD_dir
         FD_ISEDITABLE,    // FIELD_gsId
     };
     return (field >= 0 && field < 2) ? fieldTypeFlags[field] : 0;
@@ -451,7 +451,6 @@ void SatSendTagDescriptor::setFieldValueAsString(omnetpp::any_ptr object, int fi
     }
     SatSendTag *pp = omnetpp::fromAnyPtr<SatSendTag>(object); (void)pp;
     switch (field) {
-        case FIELD_dir: pp->setDir((flora::core::isldirection::ISLDirection)string2enum(value, "flora::core::isldirection::ISLDirection")); break;
         case FIELD_gsId: pp->setGsId(string2long(value)); break;
         default: throw omnetpp::cRuntimeError("Cannot set field %d of class 'SatSendTag'", field);
     }
@@ -485,7 +484,6 @@ void SatSendTagDescriptor::setFieldValue(omnetpp::any_ptr object, int field, int
     }
     SatSendTag *pp = omnetpp::fromAnyPtr<SatSendTag>(object); (void)pp;
     switch (field) {
-        case FIELD_dir: pp->setDir(static_cast<flora::core::isldirection::ISLDirection>(value.intValue())); break;
         case FIELD_gsId: pp->setGsId(omnetpp::checked_int_cast<int>(value.intValue())); break;
         default: throw omnetpp::cRuntimeError("Cannot set field %d of class 'SatSendTag'", field);
     }

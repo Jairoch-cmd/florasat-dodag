@@ -32,6 +32,7 @@ void LoRaGWRadio::initialize(int stage)
         setRadioMode(RADIO_MODE_TRANSCEIVER);
         LoRaGWRadioReceptionStarted = registerSignal("LoRaGWRadioReceptionStarted");
         LoRaGWRadioReceptionFinishedCorrect = registerSignal("LoRaGWRadioReceptionFinishedCorrect");
+        LoRaGWRadioReceptionFinishedIgnoring = registerSignal("LoRaGWRadioReceptionFinishedIgnoring");
         LoRaGWRadioReceptionStarted_counter = 0;
         LoRaGWRadioReceptionFinishedCorrect_counter = 0;
         iAmTransmiting = false;
@@ -78,7 +79,7 @@ void LoRaGWRadio::handleTransmissionTimer(cMessage *message)
 
 void LoRaGWRadio::handleUpperPacket(Packet *packet)
 {
-    const auto &frame = packet->peekAtFront<LoRaMacFrame>();
+    const auto &frame = packet->peekAtFront<MacFrameBase>();
     //if(frame->getPktType()==ACK){
     emit(packetReceivedFromUpperSignal, packet);
 
@@ -271,9 +272,10 @@ void LoRaGWRadio::endReception(cMessage *timer)
         }
         receptionTimer = nullptr;
         if(iAmGateway) concurrentReceptions.remove(timer);
-    }
-    else
+    } else {
+        emit(LoRaGWRadioReceptionFinishedIgnoring, satIndex);
         EV_INFO << "LoRaGWRadio Reception ended: ignoring " << (IWirelessSignal *)radioFrame << " " << IRadioSignal::getSignalPartName(part) << " as " << reception << endl;
+    }
     //updateTransceiverState();
     //updateTransceiverPart();
     radioMode = RADIO_MODE_TRANSCEIVER;

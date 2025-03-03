@@ -16,7 +16,7 @@
 #include "inet/common/INETDefs.h"
 
 #include "LoRa/LoRaMacControlInfo_m.h"
-#include "LoRa/LoRaMacFrame_m.h"
+#include "LoRa/LoRaMac/LoRaMacFrame_m.h"
 #include "inet/applications/base/ApplicationBase.h"
 #include "inet/transportlayer/contract/udp/UdpSocket.h"
 #include "../LoRaApp/LoRaAppPacket_m.h"

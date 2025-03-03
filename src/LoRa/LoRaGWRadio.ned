@@ -29,6 +29,8 @@ module LoRaGWRadio extends FlatRadioBase
         @statistic[LoRaGWRadioReceptionStarted](source=LoRaGWRadioReceptionStarted; record=count,vector);
         @signal[LoRaGWRadioReceptionFinishedCorrect](type=long); // optional
         @statistic[LoRaGWRadioReceptionFinishedCorrect](source=LoRaGWRadioReceptionFinishedCorrect; record=count,vector);
+        
+        @signal[LoRaGWRadioReceptionFinishedIgnoring](type=long);
 
         @signal[packetSentToUpper](type=cPacket);
         @signal[packetReceivedFromUpper](type=cPacket);

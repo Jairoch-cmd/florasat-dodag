@@ -411,8 +411,8 @@ unsigned int RoutingHeaderDescriptor::getFieldTypeFlags(int field) const
         field -= base->getFieldCount();
     }
     static unsigned int fieldTypeFlags[] = {
-        0,    // FIELD_tos
-        0,    // FIELD_type
+        FD_ISEDITABLE,    // FIELD_tos
+        FD_ISEDITABLE,    // FIELD_type
         FD_ISEDITABLE,    // FIELD_totalLength
         FD_ISEDITABLE,    // FIELD_ident
         FD_ISEDITABLE,    // FIELD_TTL
@@ -603,6 +603,8 @@ void RoutingHeaderDescriptor::setFieldValueAsString(omnetpp::any_ptr object, int
     }
     RoutingHeader *pp = omnetpp::fromAnyPtr<RoutingHeader>(object); (void)pp;
     switch (field) {
+        case FIELD_tos: pp->setTos((flora::ToS)string2enum(value, "flora::ToS")); break;
+        case FIELD_type: pp->setType((flora::Type)string2enum(value, "flora::Type")); break;
         case FIELD_totalLength: pp->setTotalLength(B(string2long(value))); break;
         case FIELD_ident: pp->setIdent(string2long(value)); break;
         case FIELD_TTL: pp->setTTL(string2long(value)); break;
@@ -649,6 +651,8 @@ void RoutingHeaderDescriptor::setFieldValue(omnetpp::any_ptr object, int field, 
     }
     RoutingHeader *pp = omnetpp::fromAnyPtr<RoutingHeader>(object); (void)pp;
     switch (field) {
+        case FIELD_tos: pp->setTos(static_cast<flora::ToS>(value.intValue())); break;
+        case FIELD_type: pp->setType(static_cast<flora::Type>(value.intValue())); break;
         case FIELD_totalLength: pp->setTotalLength(B(value.intValueInUnit("B"))); break;
         case FIELD_ident: pp->setIdent(omnetpp::checked_int_cast<int>(value.intValue())); break;
         case FIELD_TTL: pp->setTTL(omnetpp::checked_int_cast<int>(value.intValue())); break;

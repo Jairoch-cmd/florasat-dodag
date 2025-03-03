@@ -302,7 +302,7 @@ unsigned int DropPacketTagDescriptor::getFieldTypeFlags(int field) const
     }
     static unsigned int fieldTypeFlags[] = {
         FD_ISEDITABLE,    // FIELD_silent
-        FD_ISEDITABLE,    // FIELD_reason
+        0,    // FIELD_reason
     };
     return (field >= 0 && field < 2) ? fieldTypeFlags[field] : 0;
 }
@@ -452,7 +452,6 @@ void DropPacketTagDescriptor::setFieldValueAsString(omnetpp::any_ptr object, int
     DropPacketTag *pp = omnetpp::fromAnyPtr<DropPacketTag>(object); (void)pp;
     switch (field) {
         case FIELD_silent: pp->setSilent(string2bool(value)); break;
-        case FIELD_reason: pp->setReason((inet::PacketDropReason)string2enum(value, "inet::PacketDropReason")); break;
         default: throw omnetpp::cRuntimeError("Cannot set field %d of class 'DropPacketTag'", field);
     }
 }
@@ -486,7 +485,6 @@ void DropPacketTagDescriptor::setFieldValue(omnetpp::any_ptr object, int field, 
     DropPacketTag *pp = omnetpp::fromAnyPtr<DropPacketTag>(object); (void)pp;
     switch (field) {
         case FIELD_silent: pp->setSilent(value.boolValue()); break;
-        case FIELD_reason: pp->setReason(static_cast<inet::PacketDropReason>(value.intValue())); break;
         default: throw omnetpp::cRuntimeError("Cannot set field %d of class 'DropPacketTag'", field);
     }
 }

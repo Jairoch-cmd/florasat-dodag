@@ -103,7 +103,7 @@ bool LoRaReceiver::computeIsReceptionAttempted(const IListening *listening, cons
     {
         auto packet = reception->getTransmission()->getPacket();
         const auto &chunk = packet->peekAtFront<FieldsChunk>();
-        auto loraMac = dynamicPtrCast<const LoRaMacFrame>(chunk);
+        auto loraMac = dynamicPtrCast<const MacFrameBase>(chunk);
         auto loraPreamble = dynamicPtrCast<const LoRaPhyPreamble>(chunk);
         MacAddress rec;
         if (loraPreamble)
@@ -113,14 +113,14 @@ bool LoRaReceiver::computeIsReceptionAttempted(const IListening *listening, cons
 
         if (iAmGateway == false)
         {
-            auto *macLayer = check_and_cast<LoRaMac *>(getParentModule()->getParentModule()->getSubmodule("mac"));
+            auto *macLayer = check_and_cast<MacBase *>(getParentModule()->getParentModule()->getSubmodule("mac"));
             if (rec == macLayer->getAddress()) {
                 const_cast<LoRaReceiver* >(this)->numCollisions++;
             }
         }
         else
         {
-            auto *gwMacLayer = check_and_cast<LoRaGWMac *>(getParentModule()->getParentModule()->getSubmodule("mac"));
+            auto *gwMacLayer = check_and_cast<MacBase *>(getParentModule()->getParentModule()->getSubmodule("mac"));
             EV << "GW: Extracted macFrame = " << rec << ", node address = " << gwMacLayer->getAddress() << std::endl;
             if (rec == MacAddress::BROADCAST_ADDRESS) {
                 const_cast<LoRaReceiver* >(this)->numCollisions++;

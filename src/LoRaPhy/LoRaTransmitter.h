@@ -20,7 +20,6 @@
 #include "LoRaModulation.h"
 #include "LoRaTransmission.h"
 #include "LoRa/LoRaRadio.h"
-#include "LoRa/LoRaMacFrame_m.h"
 #include "libnorad/ccoord.h"
 
 namespace flora {
