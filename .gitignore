@@ -30,9 +30,11 @@ src/Makefile
 
 .settings/*
 simulations/**/results
+simulations/**/*.anf
 simulations/**/.tkenvrc
 simulations/**/.qtenvrc
 simulations/**/.cmdenv-log
 simulations/**/valgrind.out
 simulations/**/log.txt
 /.pydevproject
+.vscode/
