@@ -287,7 +287,7 @@ unsigned int ReceivedOnTagDescriptor::getFieldTypeFlags(int field) const
         field -= base->getFieldCount();
     }
     static unsigned int fieldTypeFlags[] = {
-        FD_ISEDITABLE,    // FIELD_dir
+        0,    // FIELD_dir
     };
     return (field >= 0 && field < 1) ? fieldTypeFlags[field] : 0;
 }
@@ -432,7 +432,6 @@ void ReceivedOnTagDescriptor::setFieldValueAsString(omnetpp::any_ptr object, int
     }
     ReceivedOnTag *pp = omnetpp::fromAnyPtr<ReceivedOnTag>(object); (void)pp;
     switch (field) {
-        case FIELD_dir: pp->setDir((flora::core::isldirection::ISLDirection)string2enum(value, "flora::core::isldirection::ISLDirection")); break;
         default: throw omnetpp::cRuntimeError("Cannot set field %d of class 'ReceivedOnTag'", field);
     }
 }
@@ -464,7 +463,6 @@ void ReceivedOnTagDescriptor::setFieldValue(omnetpp::any_ptr object, int field, 
     }
     ReceivedOnTag *pp = omnetpp::fromAnyPtr<ReceivedOnTag>(object); (void)pp;
     switch (field) {
-        case FIELD_dir: pp->setDir(static_cast<flora::core::isldirection::ISLDirection>(value.intValue())); break;
         default: throw omnetpp::cRuntimeError("Cannot set field %d of class 'ReceivedOnTag'", field);
     }
 }

@@ -16,7 +16,6 @@
 #define LORAPHY_LORAMEDIUM_H_
 #include "inet/physicallayer/wireless/common/medium/RadioMedium.h"
 #include "LoRa/LoRaRadio.h"
-#include "../LoRa/LoRaMacFrame_m.h"
 
 #include "inet/common/IntervalTree.h"
 #include "inet/environment/contract/IMaterialRegistry.h"

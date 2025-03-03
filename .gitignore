@@ -33,6 +33,7 @@ simulations/**/results
 !simulations/routing/results/
 simulations/**/results/*
 !simulations/routing/results/README.md
+simulations/**/*.anf
 simulations/**/.tkenvrc
 simulations/**/.qtenvrc
 simulations/**/.cmdenv-log
@@ -51,3 +52,4 @@ src/run_flora
 florasatcli/venv
 florasatcli/florasat_cli/src/florasat/**/__pycache__
 florasatcli/florasat_cli/src/florasat/utils/__pycache__
+.vscode/

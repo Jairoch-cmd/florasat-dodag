@@ -29,10 +29,17 @@ O = $(PROJECT_OUTPUT_DIR)/$(CONFIGNAME)/$(PROJECTRELATIVE_PATH)
 
 # Object files for local .cc, .msg and .sm files
 OBJS = \
-    $O/LoRa/LoRaGWMac.o \
     $O/LoRa/LoRaGWRadio.o \
-    $O/LoRa/LoRaMac.o \
     $O/LoRa/LoRaRadio.o \
+    $O/LoRa/MacBase.o \
+    $O/LoRa/DQ/DQNodeMac.o \
+    $O/LoRa/DQ/DQSatelliteMac.o \
+    $O/LoRa/KiWanMac/KiWanNodeMac.o \
+    $O/LoRa/KiWanMac/KiWanSatelliteMac.o \
+    $O/LoRa/LoRaMac/LoRaGWMac.o \
+    $O/LoRa/LoRaMac/LoRaMac.o \
+    $O/LoRa/RESSIoT/RESSIoTNodeMac.o \
+    $O/LoRa/RESSIoT/RESSIoTSatelliteMac.o \
     $O/LoRaApp/SimpleLoRaApp.o \
     $O/LoRaEnergyModules/LoRaEnergyConsumer.o \
     $O/LoRaPhy/LoRaAnalogModel.o \
@@ -129,8 +136,12 @@ OBJS = \
     $O/traffic/DtnTrafficGenerator.o \
     $O/traffic/UdpTrafficGenerator.o \
     $O/LoRa/LoRaMacControlInfo_m.o \
-    $O/LoRa/LoRaMacFrame_m.o \
     $O/LoRa/LoRaTagInfo_m.o \
+    $O/LoRa/MacFrameBase_m.o \
+    $O/LoRa/DQ/DQFrame_m.o \
+    $O/LoRa/KiWanMac/KiWanFrame_m.o \
+    $O/LoRa/LoRaMac/LoRaMacFrame_m.o \
+    $O/LoRa/RESSIoT/RESSIoTFrame_m.o \
     $O/LoRaApp/LoRaAppPacket_m.o \
     $O/LoRaPhy/LoRaPhyPreamble_m.o \
     $O/LoRaPhy/LoRaRadioControlInfo_m.o \
@@ -156,8 +167,12 @@ OBJS = \
 # Message files
 MSGFILES = \
     LoRa/LoRaMacControlInfo.msg \
-    LoRa/LoRaMacFrame.msg \
     LoRa/LoRaTagInfo.msg \
+    LoRa/MacFrameBase.msg \
+    LoRa/DQ/DQFrame.msg \
+    LoRa/KiWanMac/KiWanFrame.msg \
+    LoRa/LoRaMac/LoRaMacFrame.msg \
+    LoRa/RESSIoT/RESSIoTFrame.msg \
     LoRaApp/LoRaAppPacket.msg \
     LoRaPhy/LoRaPhyPreamble.msg \
     LoRaPhy/LoRaRadioControlInfo.msg \

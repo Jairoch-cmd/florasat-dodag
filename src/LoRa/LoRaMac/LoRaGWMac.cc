@@ -25,7 +25,7 @@
 #include <stdint.h>
 #include <inttypes.h>
 
-#include "LoRaGWRadio.h"
+#include "LoRa/LoRaGWRadio.h"
 #include "LoRaPhy/LoRaPhyPreamble_m.h"
 #include "LoRaApp/SimpleLoRaApp.h"
 

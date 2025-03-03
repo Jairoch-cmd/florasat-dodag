@@ -23,7 +23,7 @@
 
 #include "inet/linklayer/acking/AckingMac.h"
 #include "LoRaPhy/LoRaPhyPreamble_m.h"
-#include "LoRa/LoRaMacFrame_m.h"
+#include "LoRa/LoRaMac/LoRaMacFrame_m.h"
 
 
 namespace flora {

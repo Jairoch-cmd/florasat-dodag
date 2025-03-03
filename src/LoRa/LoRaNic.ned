@@ -26,5 +26,5 @@ module LoRaNic extends WirelessInterface
     radio.transmitter.typename = "LoRaTransmitter";
     radio.transmitter.headerLength = 0B;
     radio.receiver.typename = "LoRaReceiver";
-    mac.typename = "LoRaMac";
+    mac.typename = default("LoRaMac");
 }
