@@ -1,0 +1,1 @@
+The result folder is necessary for the data collection to run well. Please do not remove.

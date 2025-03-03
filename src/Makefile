@@ -1,13 +1,13 @@
 #
-# OMNeT++/OMNEST Makefile for $(LIB_PREFIX)flora
+# OMNeT++/OMNEST Makefile for $(LIB_PREFIX)florasat
 #
 # This file was generated with the command:
-#  opp_makemake --make-so -f --deep -o flora -O out -KINET4_3_PROJ=/home/achoquen/Omnet/omnetpp-6.0.3/samples2/inet4.3 -DINET_IMPORT -I/usr/include/x86_64-linux-gnu/curl -I. -I$$\(INET4_3_PROJ\)/src -L/usr/local/opt/openssl/lib -L/home/juanfraire/git/leosatellites -L$$\(INET4_3_PROJ\)/src -lcrypto -lINET$$\(D\)
+#  opp_makemake --make-so -f --deep -o florasat -O out -KINET4_3_PROJ=../../inet4.3 -DINET_IMPORT -I/usr/include/x86_64-linux-gnu/curl -I. -I$$\(INET4_3_PROJ\)/src -L/usr/local/opt/openssl/lib -L/home/juanfraire/git/leosatellites -L$$\(INET4_3_PROJ\)/src -lcrypto -lINET$$\(D\)
 #
 
 # Name of target to be created (-o option)
 TARGET_DIR = .
-TARGET_NAME = $(LIB_PREFIX)flora$(D)
+TARGET_NAME = $(LIB_PREFIX)florasat$(D)
 TARGET = $(TARGET_NAME)$(SHARED_LIB_SUFFIX)
 TARGET_IMPLIB = $(TARGET_NAME)$(IMPLIB_SUFFIX)
 TARGET_IMPDEF = $(TARGET_NAME)$(IMPDEF_SUFFIX)
@@ -184,7 +184,7 @@ MSGFILES = \
 SMFILES =
 
 # Other makefile variables (-K)
-INET4_3_PROJ=/home/achoquen/Omnet/omnetpp-6.0.3/samples2/inet4.3
+INET4_3_PROJ=../../inet4.3
 
 #------------------------------------------------------------------------------
 

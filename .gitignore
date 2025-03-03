@@ -30,6 +30,9 @@ src/Makefile
 
 .settings/*
 simulations/**/results
+!simulations/routing/results/
+simulations/**/results/*
+!simulations/routing/results/README.md
 simulations/**/.tkenvrc
 simulations/**/.qtenvrc
 simulations/**/.cmdenv-log
@@ -37,6 +40,14 @@ simulations/**/valgrind.out
 simulations/**/log.txt
 simulations/**/*.csv
 /.pydevproject
+simulations/run
+simulations/run_example_networks.sh
+src/run_flora
 
 # Vscode
 .vscode/
+
+# Python
+florasatcli/venv
+florasatcli/florasat_cli/src/florasat/**/__pycache__
+florasatcli/florasat_cli/src/florasat/utils/__pycache__

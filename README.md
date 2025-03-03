@@ -115,17 +115,17 @@ Currently, we support a single sample scenario comprising 16 satellites in a gri
 
 4. Go to **Help >> Install Simulation Models...** menu and install **INETv4.3.x** in the workspace
 
-5. Clone `https://gitlab.inria.fr/jfraire/florasat.git` in the workspace
+5. Execute `git clone -b FLoRaSat_v2 https://gitlab.inria.fr/jfraire/florasat.git` in the workspace
 
 6. Add INETv4.3 to the environment by executing florasat/setinet.sh passing the absolute path to the INET root directory, eg. `sh setinet.sh $HOME/omnetpp-6.0.1/samples/inet4.3`
 
-7. In omnetpp go to **File >> Open Projects from File System** and add florasat project to the workspace
+7. In omnetpp go to **File >> Open Projects from File System** and add florasat project to the workspace. If this is not working, you can do **File >> Import... >> General >> Projects from Folder or Archive**
 
 8. Right-click florasat project and go to *Properties*, under *Project References* select inet4.3 (only)
 
 9. Finally, right-click florasat and Build Project
 
-  
+10. If you have files that are considered by Git as modified when they are not, execute `git config core.filemode false` in the local repository.
 
 ## Execution of experiments in FLoRaSat
 
