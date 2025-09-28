@@ -8,7 +8,7 @@ A general introduction to the topic is provided in [1]. A description of the ear
 
 - [2] Fraire, Juan A., et al. "[Simulating LoRa-Based Direct-to-Satellite IoT Networks with FLoRaSat](https://ieeexplore.ieee.org/abstract/document/9842830)." 2022 IEEE 23rd International Symposium on a World of Wireless, Mobile and Multimedia Networks (WoWMoM). IEEE, 2022.
 
-- [3] AY Choquenaira-Florez, et al. "[FLoRaSat 2: Simulating Cross-Linked Direct-to-Satellite IoT LEO Constellations](https://ieeexplore.ieee.org/abstract/document/10946025)." 2025 12th Advanced Satellite Multimedia Systems Conference and the 18th Signal Processing for Space Communications Workshop (ASMS/SPSC).
+- [3] Choquenaira-Florez, Alexander Y. et al. "[FLoRaSat 2: Simulating Cross-Linked Direct-to-Satellite IoT LEO Constellations](https://ieeexplore.ieee.org/abstract/document/10946025)." 2025 12th Advanced Satellite Multimedia Systems Conference and the 18th Signal Processing for Space Communications Workshop (ASMS/SPSC).
 
 
 The FLoRaSat simulator is based on an extended version of [FLoRa](https://flora.aalto.fi/), [leosatellites](https://github.com/Avian688/leosatellites), [OS3](https://github.com/inet-framework/os3), and [INET](https://inet.omnetpp.org/) integrated in a single [Omnet++](https://omnetpp.org/) framework to provide an accurate simulation model for space-terrestrial integrated IoT.
