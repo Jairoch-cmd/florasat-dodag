@@ -1,4 +1,4 @@
-namespace flora::core::isldirection;
+namespace core::isldirection;
 
 enum ISLDirection {
     LEFT = 0;

@@ -5,14 +5,21 @@ import Global.Utilities.LayerForwarder;
 import Nodes._10_Terminal._10_Physical.TerminalPhysicalLayer;
 import Nodes._10_Terminal._20_Data_Link.TerminalDataLinkLayer;
 import Nodes._10_Terminal._30_Network.TerminalNetworkLayer;
-import Nodes._10_Terminal._40_Application.TerminalApplicationLayer;
+import Nodes._10_Terminal._40_Application.Ter_App;
 import Nodes._10_Terminal._50_Energy.TerminalEnergy;
-import Nodes._10_Terminal._60_Mobility.TerminalMobility;
+import Nodes._10_Terminal._60_Mobility.Ter_Mob_UniformGroundMobility;
 
 module Terminal extends LayerForwarder
 {
     parameters:
-        @display("i=device/accesspoint");
+        @networkNode();
+		*.interfaceTableModule = default(absPath(".interfaceTable"));
+        @display("bgb=270,203;i=device/accesspoint,gold,90;is=s");
+        //@display("i=device/accesspoint");
+        layerName = default("Terminal");
+		bool sendData @mutable = default(true);
+        int dstGsOrDev = default(0);
+        
     gates:
         input radioIn;
         output radioOut;
@@ -26,16 +33,16 @@ module Terminal extends LayerForwarder
         net: TerminalNetworkLayer {
             @display("p=100,110");
         }
-        app: TerminalApplicationLayer {
+        app: Ter_App {
             @display("p=100,40");
         }
         eng: TerminalEnergy {
             @display("p=240,160");
         }
-        mob: TerminalMobility {
+        mob: Ter_Mob_UniformGroundMobility {
             @display("p=240,220");
         }
-    connections:
+    connections allowunconnected:
         dlk.lowerOut --> phy.upperIn;
         phy.upperOut --> dlk.lowerIn;
 

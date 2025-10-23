@@ -4,7 +4,7 @@
 #include <cctype>
 #include <sstream>
 
-namespace flora {
+//namespace flora {
 namespace core {
 namespace walkertype {
 
@@ -51,4 +51,4 @@ std::string to_string(WalkerType type) {
 
 }  // namespace walkertype
 }  // namespace core
-}  // namespace flora
+//}  // namespace flora

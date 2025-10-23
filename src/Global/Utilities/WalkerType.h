@@ -7,7 +7,7 @@
 
 #include "Constants.h"
 
-namespace flora {
+//namespace flora {
 namespace core {
 namespace walkertype {
 
@@ -25,4 +25,4 @@ std::ostream &operator<<(std::ostream &stream, WalkerType type);
 
 }  // namespace walkertype
 }  // namespace core
-}  // namespace flora
+//}  // namespace flora

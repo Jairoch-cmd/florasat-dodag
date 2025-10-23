@@ -1,0 +1,333 @@
+<!doctype html>
+<html>
+<head>
+<meta http-equiv="Content-Type" content="text/xhtml;charset=UTF-8"/>
+<meta http-equiv="X-UA-Compatible" content="IE=9"/>
+<meta name="generator" content="OMNeT++ NED doc generator"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:regular,bold,italic,thin,light,bolditalic,black,medium&amp;lang=en">
+<link rel="stylesheet" href="material-icons.css">
+<link rel="stylesheet" href="material.blue-light_blue.min.css">
+<link rel="stylesheet" href="style.css" type="text/css" />
+
+<script type="text/javascript" src="jquery.js"></script>
+<script type="text/javascript" src="navtreedata.js"></script>
+<script type="text/javascript" src="navtree.js"></script>
+<title>Florasat</title>
+</head>
+<body>
+
+<div class="mdl-layout mdl-js-layout mdl-layout--fixed-drawer mdl-layout--fixed-header">
+  <header class="mdl-layout__header">
+    <div id="top" class="mdl-layout__header-row">
+      <span class="mdl-layout-title">Florasat</span>
+      <div class="mdl-layout-spacer"></div>
+<!--
+      <div class="mdl-textfield mdl-js-textfield mdl-textfield--expandable">
+        <label class="mdl-button mdl-js-button mdl-button--icon" for="search">
+          <i class="material-icons">search</i>
+        </label>
+        <div class="mdl-textfield__expandable-holder">
+          <input class="mdl-textfield__input" type="text" id="search" />
+          <label class="mdl-textfield__label" for="search">Enter your query...</label>
+        </div>
+      </div>
+      <button class="mdl-button mdl-js-button mdl-js-ripple-effect mdl-button--icon">
+        <i class="material-icons">code</i>
+      </button>
+      <button class="mdl-button mdl-js-button mdl-js-ripple-effect mdl-button--icon" id="hdrbtn">
+        <i class="material-icons">more_vert</i>
+      </button>
+      <ul class="mdl-menu mdl-js-menu mdl-js-ripple-effect mdl-menu--bottom-right" for="hdrbtn">
+        <li class="mdl-menu__item">OMNeT++ Website</li>
+      </ul>
+-->
+    </div>
+  </header>
+
+  <div class="drawer mdl-layout__drawer">
+    <nav id="side-nav" class="mdl-navigation">
+      <div id="nav-tree">
+        <div id="nav-tree-contents">
+          <div id="nav-sync" class="sync"></div>
+        </div>
+      </div>
+    </nav>
+  </div>
+  <script type="text/javascript">
+  $(document).ready(function(){initNavTree(location.pathname.split("/").slice(-1).toString(),'');});
+  </script>
+
+  <main class="mdl-layout__content">
+    <div id="doc-content">
+
+    <p>Package: <a class="reference-ned" href="packages.html#Florasat">Florasat</a></p>
+<h2 class="comptitle" style="float: left;">Florasat</h2>
+<span class="mdl-chip" style="float: right; margin-top: 6pt; background-color: #2196f340;">
+    <span class="mdl-chip__text">network</span>
+</span><div style="clear: both;"/>
+<p>(no description)</p>
+<img src="Florasat.Florasat-type.svg" ismap="yes" usemap="#type-diagram"/><map name="type-diagram">
+<area shape="rect" href="Nodes._10_Terminal.Terminal.html" title="terminal[numTerminals] : Terminal
+
+Source:
+terminal[numTerminals]: Terminal {
+    @display(&quot;p=120,400,row,120&quot;);
+}" alt="terminal[numTerminals] : Terminal
+
+Source:
+terminal[numTerminals]: Terminal {
+    @display(&quot;p=120,400,row,120&quot;);
+}" coords="14,356,188,409">
+<area shape="rect" href="Nodes._20_Satellite.Satellite.html" title="satellite[numSatellites] : Satellite
+
+Source:
+satellite[numSatellites]: Satellite {
+    @display(&quot;p=400,100,row,180&quot;);
+}" alt="satellite[numSatellites] : Satellite
+
+Source:
+satellite[numSatellites]: Satellite {
+    @display(&quot;p=400,100,row,180&quot;);
+}" coords="248,113,419,153">
+<area shape="rect" href="Nodes._30_Station.Station.html" title="station[numStations] : Station
+
+Source:
+station[numStations]: Station {
+    @display(&quot;p=600,400,row,200&quot;);
+}" alt="station[numStations] : Station
+
+Source:
+station[numStations]: Station {
+    @display(&quot;p=600,400,row,200&quot;);
+}" coords="421,355,576,410">
+<area shape="rect" href="Nodes._40_Server.Server.html" title="server : Server
+
+Source:
+server: Server {
+    @display(&quot;p=800,400&quot;);
+}" alt="server : Server
+
+Source:
+server: Server {
+    @display(&quot;p=800,400&quot;);
+}" coords="641,352,688,412">
+</map>
+<h3 class="subtitle">Usage diagram</h3>
+<p>The following diagram shows usage relationships between types.
+Unresolved types are missing from the diagram.</p>
+<object type="image/svg+xml" data="Florasat.Florasat-usage.svg"></object>
+<h3 class="subtitle">Parameters</h3>
+<table class="paramstable">
+   <tr>
+      <th class="name">Name</th>
+      <th class="type">Type</th>
+      <th class="defaultvalue">Default value</th>
+      <th class="description">Description</th>
+   </tr>
+   <tr class="local">
+      <td>numTerminals</td>
+      <td>int</td>
+      <td>4</td>
+      <td></td>
+   </tr>
+   <tr class="local">
+      <td>numSatellites</td>
+      <td>int</td>
+      <td>1</td>
+      <td></td>
+   </tr>
+   <tr class="local">
+      <td>numStations</td>
+      <td>int</td>
+      <td>1</td>
+      <td></td>
+   </tr>
+</table>
+<h3 class="subtitle">Properties</h3>
+<table class="propertiestable">
+   <tr>
+      <th class="name">Name</th>
+      <th class="value">Value</th>
+      <th class="description">Description</th>
+   </tr>
+   <tr>
+      <td>isNetwork</td>
+      <td></td>
+      <td></td>
+   </tr>
+   <tr>
+      <td>display</td>
+      <td>bgb=900,600</td>
+      <td></td>
+   </tr>
+</table>
+<h3 class="subtitle">Unassigned submodule parameters</h3>
+<table class="deepparamstable">
+   <tr>
+      <th class="name">Name</th>
+      <th class="type">Type</th>
+      <th class="defaultvalue">Default value</th>
+      <th class="description">Description</th>
+   </tr>
+   <tr>
+      <td><a title="Nodes._10_Terminal.Terminal" href="Nodes._10_Terminal.Terminal.html">terminal</a>.<a title="Nodes._10_Terminal._10_Physical.TerminalPhysicalLayer" href="Nodes._10_Terminal._10_Physical.TerminalPhysicalLayer.html">phy</a>.layerName</td>
+      <td>string</td>
+      <td>"TerminalPhysicalLayer"</td>
+      <td></td>
+   </tr>
+   <tr>
+      <td><a title="Nodes._10_Terminal.Terminal" href="Nodes._10_Terminal.Terminal.html">terminal</a>.<a title="Nodes._10_Terminal._20_Data_Link.TerminalDataLinkLayer" href="Nodes._10_Terminal._20_Data_Link.TerminalDataLinkLayer.html">dlk</a>.layerName</td>
+      <td>string</td>
+      <td>"TerminalDataLinkLayer"</td>
+      <td></td>
+   </tr>
+   <tr>
+      <td><a title="Nodes._10_Terminal.Terminal" href="Nodes._10_Terminal.Terminal.html">terminal</a>.<a title="Nodes._10_Terminal._30_Network.TerminalNetworkLayer" href="Nodes._10_Terminal._30_Network.TerminalNetworkLayer.html">net</a>.layerName</td>
+      <td>string</td>
+      <td>"TerminalNetworkLayer"</td>
+      <td></td>
+   </tr>
+   <tr>
+      <td><a title="Nodes._10_Terminal.Terminal" href="Nodes._10_Terminal.Terminal.html">terminal</a>.<a title="Nodes._10_Terminal._40_Application.TerminalApplicationLayer" href="Nodes._10_Terminal._40_Application.TerminalApplicationLayer.html">app</a>.layerName</td>
+      <td>string</td>
+      <td>"TerminalApplicationLayer"</td>
+      <td></td>
+   </tr>
+   <tr>
+      <td><a title="Nodes._20_Satellite.Satellite" href="Nodes._20_Satellite.Satellite.html">satellite</a>.<a title="Nodes._20_Satellite.DSL._10_Physical.SatellitePhysicalLayer_DSL" href="Nodes._20_Satellite.DSL._10_Physical.SatellitePhysicalLayer_DSL.html">phyDSL</a>.layerName</td>
+      <td>string</td>
+      <td>"SatellitePhysicalLayerDSL"</td>
+      <td></td>
+   </tr>
+   <tr>
+      <td><a title="Nodes._20_Satellite.Satellite" href="Nodes._20_Satellite.Satellite.html">satellite</a>.<a title="Nodes._20_Satellite.DSL._20_Data_Link.SatelliteDataLinkLayer_DSL" href="Nodes._20_Satellite.DSL._20_Data_Link.SatelliteDataLinkLayer_DSL.html">dlkDSL</a>.layerName</td>
+      <td>string</td>
+      <td>"SatelliteDataLinkLayerDSL"</td>
+      <td></td>
+   </tr>
+   <tr>
+      <td><a title="Nodes._20_Satellite.Satellite" href="Nodes._20_Satellite.Satellite.html">satellite</a>.<a title="Nodes._20_Satellite.ISL._10_Physical.SatellitePhysicalLayer_ISL" href="Nodes._20_Satellite.ISL._10_Physical.SatellitePhysicalLayer_ISL.html">phyISL</a>.layerName</td>
+      <td>string</td>
+      <td>"SatellitePhysicalLayerISL"</td>
+      <td></td>
+   </tr>
+   <tr>
+      <td><a title="Nodes._20_Satellite.Satellite" href="Nodes._20_Satellite.Satellite.html">satellite</a>.<a title="Nodes._20_Satellite.ISL._20_Data_Link.SatelliteDataLinkLayer_ISL" href="Nodes._20_Satellite.ISL._20_Data_Link.SatelliteDataLinkLayer_ISL.html">dlkISL</a>.layerName</td>
+      <td>string</td>
+      <td>"SatelliteDataLinkLayerISL"</td>
+      <td></td>
+   </tr>
+   <tr>
+      <td><a title="Nodes._20_Satellite.Satellite" href="Nodes._20_Satellite.Satellite.html">satellite</a>.<a title="Nodes._20_Satellite.GSL._10_Physical.SatellitePhysicalLayer_GSL" href="Nodes._20_Satellite.GSL._10_Physical.SatellitePhysicalLayer_GSL.html">phyGSL</a>.layerName</td>
+      <td>string</td>
+      <td>"SatellitePhysicalLayerGSL"</td>
+      <td></td>
+   </tr>
+   <tr>
+      <td><a title="Nodes._20_Satellite.Satellite" href="Nodes._20_Satellite.Satellite.html">satellite</a>.<a title="Nodes._20_Satellite.GSL._20_Data_Link.SatelliteDataLinkLayer_GSL" href="Nodes._20_Satellite.GSL._20_Data_Link.SatelliteDataLinkLayer_GSL.html">dlkGSL</a>.layerName</td>
+      <td>string</td>
+      <td>"SatelliteDataLinkLayerGSL"</td>
+      <td></td>
+   </tr>
+   <tr>
+      <td><a title="Nodes._20_Satellite.Satellite" href="Nodes._20_Satellite.Satellite.html">satellite</a>.<a title="Nodes._20_Satellite._30_Network.SatelliteNetworkLayer" href="Nodes._20_Satellite._30_Network.SatelliteNetworkLayer.html">net</a>.layerName</td>
+      <td>string</td>
+      <td>"SatelliteNetwork"</td>
+      <td></td>
+   </tr>
+   <tr>
+      <td><a title="Nodes._20_Satellite.Satellite" href="Nodes._20_Satellite.Satellite.html">satellite</a>.<a title="Nodes._20_Satellite._40_Application.SatelliteApplicationLayer" href="Nodes._20_Satellite._40_Application.SatelliteApplicationLayer.html">app</a>.layerName</td>
+      <td>string</td>
+      <td>"SatelliteApplication"</td>
+      <td></td>
+   </tr>
+   <tr>
+      <td><a title="Nodes._30_Station.Station" href="Nodes._30_Station.Station.html">station</a>.<a title="Nodes._30_Station._10_Physical.StationPhysicalLayer" href="Nodes._30_Station._10_Physical.StationPhysicalLayer.html">phy</a>.layerName</td>
+      <td>string</td>
+      <td>"StationPhysicalLayer"</td>
+      <td></td>
+   </tr>
+   <tr>
+      <td><a title="Nodes._30_Station.Station" href="Nodes._30_Station.Station.html">station</a>.<a title="Nodes._30_Station._20_Data_Link.StationDataLinkLayer" href="Nodes._30_Station._20_Data_Link.StationDataLinkLayer.html">dlk</a>.layerName</td>
+      <td>string</td>
+      <td>"StationDataLinkLayer"</td>
+      <td></td>
+   </tr>
+   <tr>
+      <td><a title="Nodes._30_Station.Station" href="Nodes._30_Station.Station.html">station</a>.<a title="Nodes._30_Station._30_Network.StationNetworkLayer" href="Nodes._30_Station._30_Network.StationNetworkLayer.html">net</a>.layerName</td>
+      <td>string</td>
+      <td>"StationNetworkLayer"</td>
+      <td></td>
+   </tr>
+   <tr>
+      <td><a title="Nodes._30_Station.Station" href="Nodes._30_Station.Station.html">station</a>.<a title="Nodes._30_Station._40_Application.StationApplicationLayer" href="Nodes._30_Station._40_Application.StationApplicationLayer.html">app</a>.layerName</td>
+      <td>string</td>
+      <td>"StationApplicationLayer"</td>
+      <td></td>
+   </tr>
+   <tr>
+      <td><a title="Nodes._40_Server.Server" href="Nodes._40_Server.Server.html">server</a>.<a title="Nodes._40_Server._10_Physical.ServerPhysicalLayer" href="Nodes._40_Server._10_Physical.ServerPhysicalLayer.html">phy</a>.layerName</td>
+      <td>string</td>
+      <td>"ServerPhysicalLayer"</td>
+      <td></td>
+   </tr>
+   <tr>
+      <td><a title="Nodes._40_Server.Server" href="Nodes._40_Server.Server.html">server</a>.<a title="Nodes._40_Server._20_Data_Link.ServerDataLinkLayer" href="Nodes._40_Server._20_Data_Link.ServerDataLinkLayer.html">dlk</a>.layerName</td>
+      <td>string</td>
+      <td>"ServerDataLinkLayer"</td>
+      <td></td>
+   </tr>
+   <tr>
+      <td><a title="Nodes._40_Server.Server" href="Nodes._40_Server.Server.html">server</a>.<a title="Nodes._40_Server._30_Network.ServerNetworkLayer" href="Nodes._40_Server._30_Network.ServerNetworkLayer.html">net</a>.layerName</td>
+      <td>string</td>
+      <td>"ServerNetworkLayer"</td>
+      <td></td>
+   </tr>
+   <tr>
+      <td><a title="Nodes._40_Server.Server" href="Nodes._40_Server.Server.html">server</a>.<a title="Nodes._40_Server._40_Application.ServerApplicationLayer" href="Nodes._40_Server._40_Application.ServerApplicationLayer.html">app</a>.layerName</td>
+      <td>string</td>
+      <td>"ServerApplicationLayer"</td>
+      <td></td>
+   </tr>
+</table>
+<h3 class="subtitle">Source code</h3>
+<pre class="src">
+<span style="color: #800000; font-weight: bold; ">network</span><span style="color: #2e3436; "> </span><span style="color: #2e3436; ">Florasat</span><span style="color: #2e3436; ">
+{
+    </span><span style="color: #800000; font-weight: bold; ">parameters</span><span style="color: #2e3436; ">:
+        </span><span style="color: #000080; font-weight: bold; ">int</span><span style="color: #2e3436; "> </span><span style="color: #2e3436; ">numTerminals</span><span style="color: #2e3436; "> = </span><span style="color: #800000; font-weight: bold; ">default</span><span style="color: #2e3436; ">(</span><span style="color: #008000; ">4</span><span style="color: #2e3436; ">);
+        </span><span style="color: #000080; font-weight: bold; ">int</span><span style="color: #2e3436; "> </span><span style="color: #2e3436; ">numSatellites</span><span style="color: #2e3436; "> = </span><span style="color: #800000; font-weight: bold; ">default</span><span style="color: #2e3436; ">(</span><span style="color: #008000; ">1</span><span style="color: #2e3436; ">);
+        </span><span style="color: #000080; font-weight: bold; ">int</span><span style="color: #2e3436; "> </span><span style="color: #2e3436; ">numStations</span><span style="color: #2e3436; "> = </span><span style="color: #800000; font-weight: bold; ">default</span><span style="color: #2e3436; ">(</span><span style="color: #008000; ">1</span><span style="color: #2e3436; ">);
+        </span><span style="color: #2e3436; font-weight: bold; ">@display</span><span style="color: #2e3436; ">(</span><span style="color: #008000; ">&quot;bgb=900,600&quot;</span><span style="color: #2e3436; ">);
+    </span><span style="color: #800000; font-weight: bold; ">submodules</span><span style="color: #2e3436; ">:
+        </span><span style="color: #2e3436; ">terminal</span><span style="color: #2e3436; ">[</span><span style="color: #2e3436; ">numTerminals</span><span style="color: #2e3436; ">]: </span><span style="color: #2e3436; ">Terminal</span><span style="color: #2e3436; "> {
+            </span><span style="color: #2e3436; font-weight: bold; ">@display</span><span style="color: #2e3436; ">(</span><span style="color: #008000; ">&quot;p=120,400,row,120&quot;</span><span style="color: #2e3436; ">);
+        }
+        </span><span style="color: #2e3436; ">satellite</span><span style="color: #2e3436; ">[</span><span style="color: #2e3436; ">numSatellites</span><span style="color: #2e3436; ">]: </span><span style="color: #2e3436; ">Satellite</span><span style="color: #2e3436; "> {
+            </span><span style="color: #2e3436; font-weight: bold; ">@display</span><span style="color: #2e3436; ">(</span><span style="color: #008000; ">&quot;p=400,100,row,180&quot;</span><span style="color: #2e3436; ">);
+        }
+        </span><span style="color: #2e3436; ">station</span><span style="color: #2e3436; ">[</span><span style="color: #2e3436; ">numStations</span><span style="color: #2e3436; ">]: </span><span style="color: #2e3436; ">Station</span><span style="color: #2e3436; "> {
+            </span><span style="color: #2e3436; font-weight: bold; ">@display</span><span style="color: #2e3436; ">(</span><span style="color: #008000; ">&quot;p=600,400,row,200&quot;</span><span style="color: #2e3436; ">);
+        }
+        </span><span style="color: #2e3436; ">server</span><span style="color: #2e3436; ">: </span><span style="color: #2e3436; ">Server</span><span style="color: #2e3436; "> {
+            </span><span style="color: #2e3436; font-weight: bold; ">@display</span><span style="color: #2e3436; ">(</span><span style="color: #008000; ">&quot;p=800,400&quot;</span><span style="color: #2e3436; ">);
+        }
+    </span><span style="color: #800000; font-weight: bold; ">connections</span><span style="color: #2e3436; "> </span><span style="color: #800000; font-weight: bold; ">allowunconnected</span><span style="color: #2e3436; ">:
+        </span><span style="color: #800000; font-weight: bold; ">for</span><span style="color: #2e3436; "> </span><span style="color: #2e3436; ">i</span><span style="color: #2e3436; ">=</span><span style="color: #008000; ">0</span><span style="color: #2e3436; ">..</span><span style="color: #2e3436; ">numStations</span><span style="color: #2e3436; ">-</span><span style="color: #008000; ">1</span><span style="color: #2e3436; "> {
+            </span><span style="color: #2e3436; ">station</span><span style="color: #2e3436; ">[</span><span style="color: #2e3436; ">i</span><span style="color: #2e3436; ">].</span><span style="color: #2e3436; ">backhaulOut</span><span style="color: #2e3436; "> </span><span style="color: #800000; font-weight: bold; ">--&gt;</span><span style="color: #2e3436; "> </span><span style="color: #2e3436; ">BKH</span><span style="color: #2e3436; "> </span><span style="color: #800000; font-weight: bold; ">--&gt;</span><span style="color: #2e3436; "> </span><span style="color: #2e3436; ">server</span><span style="color: #2e3436; ">.</span><span style="color: #2e3436; ">accessIn</span><span style="color: #2e3436; ">;
+            </span><span style="color: #2e3436; ">server</span><span style="color: #2e3436; ">.</span><span style="color: #2e3436; ">accessOut</span><span style="color: #2e3436; "> </span><span style="color: #800000; font-weight: bold; ">--&gt;</span><span style="color: #2e3436; "> </span><span style="color: #2e3436; ">BKH</span><span style="color: #2e3436; "> </span><span style="color: #800000; font-weight: bold; ">--&gt;</span><span style="color: #2e3436; "> </span><span style="color: #2e3436; ">station</span><span style="color: #2e3436; ">[</span><span style="color: #2e3436; ">i</span><span style="color: #2e3436; ">].</span><span style="color: #2e3436; ">backhaulIn</span><span style="color: #2e3436; ">;
+        }
+}
+</span></pre>
+File: <a href="simulations-package.ned.html">simulations/package.ned</a>
+<hr><p class="footer"><a href="http://creativecommons.org/licenses/by-sa/3.0" target="_top"><img src="by-sa.svg"></a> This documentation is released under the <a href="http://creativecommons.org/licenses/by-sa/3.0" target="_top">Creative Commons license</a></p>
+
+
+    </div><!-- doc-content -->
+  </main>
+</div>
+
+<script type="text/javascript" src="material.min.js"></script>
+</body>
+</html>

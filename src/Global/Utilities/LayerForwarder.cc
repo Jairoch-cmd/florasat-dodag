@@ -5,6 +5,7 @@
 using namespace omnetpp;
 
 namespace florasat {
+Define_Module(LayerForwarder);
 
 void LayerForwarder::initialize() {
     if (hasGate("upperOut") && !hasGate("upperIn")) {

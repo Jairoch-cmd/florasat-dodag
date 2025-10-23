@@ -2,7 +2,7 @@ package Nodes._20_Satellite._30_Network;
 
 import Global.Utilities.LayerForwarder;
 
-simple SatelliteNetworkLayer extends LayerForwarder
+module SatelliteNetworkLayer extends LayerForwarder
 {
     parameters:
         layerName = default("SatelliteNetwork");
@@ -14,4 +14,7 @@ simple SatelliteNetworkLayer extends LayerForwarder
         output lowerOutISL;
         input lowerInGSL;
         output lowerOutGSL;
+
+	submodules:	    
+
 }

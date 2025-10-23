@@ -1,18 +1,20 @@
 #pragma once
 
-namespace flora {
+#include "Global/Utilities/libnorad/cEcef.h"
+#include "Global/Utilities/libnorad/cSite.h"
+//#include "mobility/UniformGroundMobility.h"
+
+//namespace flora {
 namespace core {
 
 class PositionAwareBase {
   public:
     virtual ~PositionAwareBase() = default;
-
-    [[nodiscard]] virtual double getLatitude() const = 0;
-    [[nodiscard]] virtual double getLongitude() const = 0;
-    [[nodiscard]] virtual double getAltitude() const = 0;  // Expected in kilometers.
-
-    [[nodiscard]] double getDistance(const PositionAwareBase &other) const;
+    virtual double getLatitude() const = 0;
+    virtual double getLongitude() const = 0;
+    virtual double getAltitude() const = 0;  // Expected in kilometers.
+    double getDistance(const PositionAwareBase &other);
 };
 
 }  // namespace core
-}  // namespace flora
+//}  // namespace flora

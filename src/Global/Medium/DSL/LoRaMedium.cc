@@ -1,0 +1,317 @@
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU Lesser General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+// 
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU Lesser General Public License for more details.
+// 
+// You should have received a copy of the GNU Lesser General Public License
+// along with this program.  If not, see http://www.gnu.org/licenses/.
+// 
+#include "LoRaMedium.h"
+#include "inet/common/INETUtils.h"
+#include "inet/common/ModuleAccess.h"
+#include "inet/common/Simsignals.h"
+#include "inet/common/ProtocolTag_m.h"
+//#include "inet/linklayer/contract/IMACFrame.h"
+#include "inet/linklayer/common/MacAddressTag_m.h"
+#include "inet/networklayer/common/NetworkInterface.h"
+#include "inet/networklayer/contract/IInterfaceTable.h"
+#include "inet/physicallayer/wireless/common/contract/packetlevel/IInterference.h"
+#include "inet/physicallayer/wireless/common/radio/packetlevel/Radio.h"
+#include "inet/physicallayer/wireless/common/medium/RadioMedium.h"
+#include "inet/physicallayer/wireless/common/contract/packetlevel/SignalTag_m.h"
+#include "inet/physicallayer/wireless/common/contract/packetlevel/IErrorModel.h"
+
+#include "libnorad/cEcef.h"
+#include "Nodes/_10_Terminal/_20_Data_Link/LoRa/MacFrameBase_m.h"
+#include "LoRa/transceiver/LoRaTransmission.h"
+// ACHF
+#include "mobility/GroundStationMobility.h"
+#include "mobility/SatMobility.h"
+#include "mobility/UniformGroundMobility.h"
+#include "satellite/SendAtTag_m.h"
+
+namespace flora {
+
+using namespace physicallayer;
+using namespace flora::mobility;
+
+Define_Module(LoRaMedium);
+
+LoRaMedium::LoRaMedium() : RadioMedium()
+{
+}
+
+LoRaMedium::~LoRaMedium()
+{
+}
+
+void LoRaMedium::initialize(int stage)
+{
+    RadioMedium::initialize(stage);
+    mapX = std::atoi(getParentModule()->getDisplayString().getTagArg("bgb", 0));
+    mapY = std::atoi(getParentModule()->getDisplayString().getTagArg("bgb", 1));
+}
+
+bool LoRaMedium::matchesMacAddressFilter(const IRadio *radio, const Packet *packet) const
+{
+    const auto &chunk = packet->peekAtFront<Chunk>();
+    const auto & loraHeader = dynamicPtrCast<const MacFrameBase>(chunk);
+    if (loraHeader == nullptr)
+        return false;
+    MacAddress address = MacAddress(loraHeader->getReceiverAddress().getInt());
+    if (address.isBroadcast() || address.isMulticast())
+        return true;
+
+    cModule *host = getContainingNode(check_and_cast<const cModule *>(radio));
+    IInterfaceTable *interfaceTable = check_and_cast<IInterfaceTable *>(host->getSubmodule("interfaceTable"));
+    for (int i = 0; i < interfaceTable->getNumInterfaces(); i++) {
+        auto interface = interfaceTable->getInterface(i);
+        if (interface && interface->getMacAddress() == address)
+            return true;
+    }
+    return false;
+}
+
+bool LoRaMedium::isPotentialReceiver(const IRadio *radio, const ITransmission *transmission) const
+{
+    EV << "LoRaMedium::isPotentialReceiver" <<endl;
+    const Radio *receiverRadio = dynamic_cast<const Radio *>(radio);
+    if (radioModeFilter && receiverRadio != nullptr && receiverRadio->getRadioMode() != IRadio::RADIO_MODE_RECEIVER && receiverRadio->getRadioMode() != IRadio::RADIO_MODE_TRANSCEIVER)
+        return false;
+    else if (listeningFilter && radio->getReceiver() != nullptr && !radio->getReceiver()->computeIsReceptionPossible(getListening(radio, transmission), transmission))
+        return false;
+    // TODO where is the tag?
+    else if (macAddressFilter && !matchesMacAddressFilter(radio, transmission->getPacket()))
+        return false;
+    else if (rangeFilter == RANGE_FILTER_INTERFERENCE_RANGE) {
+        const IArrival *arrival = getArrival(radio, transmission);
+        return isInInterferenceRange(transmission, arrival->getStartPosition(), arrival->getEndPosition());
+    }
+    else if (rangeFilter == RANGE_FILTER_COMMUNICATION_RANGE) {
+        const IArrival *arrival = getArrival(radio, transmission);
+        globalPotentialReceiver = radio;
+        EV << "Previous isInCommunicationRange" <<endl;
+        return isInCommunicationRange(transmission, arrival->getStartPosition(), arrival->getEndPosition());
+    }
+    else
+        return true;
+}
+
+bool LoRaMedium::isInCommunicationRange(const ITransmission *transmission, const Coord& startPosition, const Coord& endPosition) const
+{
+    EV << "LoRaMedium::isInCommunicationRange" <<endl;
+    m maxCommunicationRange = mediumLimitCache->getMaxCommunicationRange();
+
+    const LoRaTransmission *loRaTransmission = check_and_cast<const LoRaTransmission *>(transmission);
+    if( (globalPotentialReceiver != nullptr) && (dynamic_cast<const SatMobility *>(globalPotentialReceiver->getAntenna()->getMobility())) &&
+            (dynamic_cast<const SatMobility *>(loRaTransmission->getTransmitter()->getAntenna()->getMobility()))){
+        EV << "Potential receiver is SatMobility" <<endl;
+        globalPotentialReceiver = nullptr;
+        return false;
+    }
+
+    if( (globalPotentialReceiver != nullptr) && (dynamic_cast<const UniformGroundMobility *>(globalPotentialReceiver->getAntenna()->getMobility())) &&
+            (dynamic_cast<const UniformGroundMobility *>(loRaTransmission->getTransmitter()->getAntenna()->getMobility()))){
+        EV << "Transmissions between end devices" <<endl;
+        globalPotentialReceiver = nullptr;
+        return false;
+    }
+
+    if( (globalPotentialReceiver != nullptr) && (dynamic_cast<const SatMobility *>(loRaTransmission->getTransmitter()->getAntenna()->getMobility()))
+            && (dynamic_cast<const GroundStationMobility *>(globalPotentialReceiver->getAntenna()->getMobility())) ){
+        EV << "Sender is SatMobility and potential receiver is GS" <<endl;
+        globalPotentialReceiver = nullptr;
+        return false;
+    }
+
+
+    // If sender is GS then return false except when potential receiver is GS, if that's the case check if it is the same GS
+    if( (globalPotentialReceiver != nullptr) && (dynamic_cast<const GroundStationMobility *>(loRaTransmission->getTransmitter()->getAntenna()->getMobility()))){
+        EV << "Transmissions source is Gs" <<endl;
+
+        // If potential receiver is GS, check if they are the same
+        if(dynamic_cast<const GroundStationMobility *>(globalPotentialReceiver->getAntenna()->getMobility())){
+            double lat_1 = core::utils::roundTo((dynamic_cast<const GroundStationMobility *>(globalPotentialReceiver->getAntenna()->getMobility()))->getLatitude(), 2);
+            double log_1 = core::utils::roundTo((dynamic_cast<const GroundStationMobility *>(globalPotentialReceiver->getAntenna()->getMobility()))->getLongitude(), 2);
+
+            double lat_2 = core::utils::roundTo((dynamic_cast<const GroundStationMobility *>(loRaTransmission->getTransmitter()->getAntenna()->getMobility()))->getLatitude(), 2);
+            double log_2 = core::utils::roundTo((dynamic_cast<const GroundStationMobility *>(loRaTransmission->getTransmitter()->getAntenna()->getMobility()))->getLongitude(), 2);
+
+            globalPotentialReceiver = nullptr;
+
+            if ((lat_1 != lat_2) || (log_1 != log_2)){
+                return false;
+            }else{
+                EV << "Same groundstations"<<endl;
+                EV << "lat_1: " << lat_1 <<endl;
+                EV << "log_1: " << log_1 <<endl;
+                EV << "lat_2: " << lat_2 <<endl;
+                EV << "log_2: " << log_2 <<endl;
+            }
+
+        }else{
+            globalPotentialReceiver = nullptr;
+            return false;
+        }
+    }
+
+    double transmitterLat = loRaTransmission->getStartLongLatPosition().m_Lat;
+    double transmitterLon = loRaTransmission->getStartLongLatPosition().m_Lon;
+    double transmitterAlt = loRaTransmission->getStartLongLatPosition().m_Alt;
+
+    double receiverX = startPosition.getX();
+    double receiverY = startPosition.getY();
+    double receiverZ = startPosition.getZ();
+
+    double receiverLon = (360 * receiverX / mapX) - 180;
+    double receiverLat = 90 - (180 * receiverY / mapY);
+    double receiverAlt = receiverZ;
+
+    double range = 2830000; // 2830km for 600km altitude
+
+    cEcef *transmitterEcef = new cEcef(transmitterLat, transmitterLon, transmitterAlt);
+    cEcef *receiverEcef = new cEcef(receiverLat, receiverLon, receiverAlt);
+    double distance = transmitterEcef->getDistance(*receiverEcef);
+
+    delete transmitterEcef;
+    delete receiverEcef;
+
+    // ideally check also end position, but florasat does not support movement during
+    // transmission, propagation and/or reception
+    return distance < range;
+    /////return false;
+    //return std::isnan(maxCommunicationRange.get()) || (distance < range);
+}
+
+void LoRaMedium::addTransmission(const IRadio *transmitterRadio, const ITransmission *transmission){
+    Enter_Method("addTransmission");
+    EV << "LoRaMedium::addTransmission"<<endl;
+    EV << "transmitterRadio: "<< transmitterRadio<<endl;
+    transmissionCount++;
+    communicationCache->addTransmission(transmission);
+    simtime_t maxArrivalEndTime = transmission->getEndTime();
+    communicationCache->mapRadios([&] (const IRadio *receiverRadio) {
+        if (receiverRadio != nullptr && receiverRadio != transmitterRadio && receiverRadio->getReceiver() != nullptr) {
+            const IArrival *arrival = propagation->computeArrival(transmission, receiverRadio->getAntenna()->getMobility());
+            const IntervalTree::Interval *interval = new IntervalTree::Interval(arrival->getStartTime(), arrival->getEndTime(), (void *)transmission);
+            const IListening *listening = receiverRadio->getReceiver()->createListening(receiverRadio, arrival->getStartTime(), arrival->getEndTime(), arrival->getStartPosition(), arrival->getEndPosition());
+            const simtime_t arrivalEndTime = arrival->getEndTime();
+
+            if (arrivalEndTime > maxArrivalEndTime)
+                maxArrivalEndTime = arrivalEndTime;
+            communicationCache->setCachedArrival(receiverRadio, transmission, arrival);
+            communicationCache->setCachedInterval(receiverRadio, transmission, interval);
+            communicationCache->setCachedListening(receiverRadio, transmission, listening);
+
+        }
+    });
+    communicationCache->setCachedInterferenceEndTime(transmission, maxArrivalEndTime + mediumLimitCache->getMaxTransmissionDuration());
+    if (!removeNonInterferingTransmissionsTimer->isScheduled())
+        scheduleAt(communicationCache->getCachedInterferenceEndTime(transmission), removeNonInterferingTransmissionsTimer);
+    emit(signalAddedSignal, check_and_cast<const cObject *>(transmission));
+
+}
+
+IWirelessSignal *LoRaMedium::createTransmitterSignal(const IRadio *radio, Packet *packet)
+{
+    EV << "LoraMedium::createTransmitterSignal" <<endl;
+    if (packet != nullptr)
+        take(packet);
+    auto transmission = radio->getTransmitter()->createTransmission(radio, packet, simTime());
+    auto signal = new WirelessSignal(transmission);
+    auto duration = transmission->getDuration();
+
+    // transmission delay
+    //simtime_t transmissionFinishTime = channel->getTransmissionFinishTime();
+    //simtime_t transmissionTime = transmissionFinishTime - simTime();
+    //ASSERT(transmissionTime > 0);
+    packet->getTagForUpdate<inet::TransmissionTimeTag>()->appendTotalTimes(duration);
+    // init for propagation delay
+    packet->addTagIfAbsent<flora::satellite::SendAtTag>()->setSendAt(simTime() + duration);
+
+    if (duration > mediumLimitCache->getMaxTransmissionDuration())
+        throw cRuntimeError("Maximum transmission duration is exceeded");
+    signal->setDuration(duration);
+    if (packet != nullptr) {
+        signal->setName(packet->getName());
+        signal->encapsulate(packet);
+    }
+    return signal;
+}
+/*
+void LoRaMedium::addRadio(const IRadio *radio)
+{
+    Enter_Method("addRadio");
+    communicationCache->addRadio(radio);
+    if (neighborCache)
+        neighborCache->addRadio(radio);
+    mediumLimitCache->addRadio(radio);
+    communicationCache->mapTransmissions([&] (const ITransmission *transmission) {
+        // Transmiter is satmobility
+        if (const SatMobility *senderSatMobility = dynamic_cast<const SatMobility *>(transmission->getTransmitter()->getAntenna()->getMobility())){
+            EV << "Transmiter is satmobility" <<endl;
+            // Potential receiver is satmobility
+            if(const SatMobility *senderOtherSatMobility = dynamic_cast<const SatMobility *>(radio->getAntenna()->getMobility())){
+                EV << "Potential receiver is satmobility" <<endl;
+            }else{
+                const IArrival *arrival = propagation->computeArrival(transmission, radio->getAntenna()->getMobility());
+                const IListening *listening = radio->getReceiver()->createListening(radio, arrival->getStartTime(), arrival->getEndTime(), arrival->getStartPosition(), arrival->getEndPosition());
+                communicationCache->setCachedArrival(radio, transmission, arrival);
+                communicationCache->setCachedListening(radio, transmission, listening);
+            }
+        }else{
+            const IArrival *arrival = propagation->computeArrival(transmission, radio->getAntenna()->getMobility());
+            const IListening *listening = radio->getReceiver()->createListening(radio, arrival->getStartTime(), arrival->getEndTime(), arrival->getStartPosition(), arrival->getEndPosition());
+            communicationCache->setCachedArrival(radio, transmission, arrival);
+            communicationCache->setCachedListening(radio, transmission, listening);
+        }
+    });
+    cModule *radioModule = const_cast<cModule *>(check_and_cast<const cModule *>(radio));
+    if (radioModeFilter)
+        radioModule->subscribe(IRadio::radioModeChangedSignal, this);
+    if (listeningFilter)
+        radioModule->subscribe(IRadio::listeningChangedSignal, this);
+    if (macAddressFilter)
+        getContainingNode(radioModule)->subscribe(interfaceConfigChangedSignal, this);
+    emit(radioAddedSignal, radioModule);
+}
+*/
+const IReceptionResult *LoRaMedium::getReceptionResult(const IRadio *radio, const IListening *listening, const ITransmission *transmission) const
+{
+    cacheResultGetCount++;
+    const IReceptionResult *result = communicationCache->getCachedReceptionResult(radio, transmission);
+    if (result)
+        cacheResultHitCount++;
+    else {
+
+        result   = computeReceptionResult(radio, listening, transmission);
+        auto pkt = const_cast<Packet *>(result->getPacket());
+
+        if (!pkt->findTag<SnirInd>()) {
+            const ISnir *snir = getSNIR(radio, transmission);
+            auto snirInd = pkt->addTagIfAbsent<SnirInd>();
+            snirInd->setMinimumSnir(snir->getMin());
+            snirInd->setMaximumSnir(snir->getMax());
+        }
+        if (!pkt->findTag<ErrorRateInd>()) {
+            auto errorModel = dynamic_cast<IErrorModel *>(getSubmodule("errorModel"));
+            const ISnir *snir = getSNIR(radio, transmission);
+            auto errorRateInd = pkt->addTagIfAbsent<ErrorRateInd>(); // TODO: should be done  setPacketErrorRate(packetModel->getPER());
+            errorRateInd->setPacketErrorRate(errorModel ? errorModel->computePacketErrorRate(snir, IRadioSignal::SIGNAL_PART_WHOLE) : 0.0);
+            errorRateInd->setBitErrorRate(errorModel ? errorModel->computeBitErrorRate(snir, IRadioSignal::SIGNAL_PART_WHOLE) : 0.0);
+            errorRateInd->setSymbolErrorRate(errorModel ? errorModel->computeSymbolErrorRate(snir, IRadioSignal::SIGNAL_PART_WHOLE) : 0.0);
+        }
+
+        communicationCache->setCachedReceptionResult(radio, transmission, result);
+        EV_DEBUG << "Receiving " << transmission << " from medium by " << radio << " arrives as " << result->getReception() << " and results in " << result << endl;
+    }
+    return result;
+}
+
+}

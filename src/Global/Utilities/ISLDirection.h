@@ -5,21 +5,21 @@
 
 #include <omnetpp.h>
 
-#include "Constants.h"
+#include "Global/Utilities/Constants.h"
 #include "ISLDirection_m.h"
+using namespace omnetpp;
 
-namespace flora {
+//namespace flora {
 namespace core {
 namespace isldirection {
+ISLDirection getCounterDirection(ISLDirection direction);
 
-[[nodiscard]] ISLDirection getCounterDirection(ISLDirection direction);
-
-[[nodiscard]] ISLDirection fromString(const std::string &value);
+ISLDirection fromString(const std::string &value);
 
 std::ostream &operator<<(std::ostream &stream, ISLDirection direction);
 
-[[nodiscard]] std::string to_string(ISLDirection direction);
+std::string to_string(ISLDirection direction);
 
 }  // namespace isldirection
 }  // namespace core
-}  // namespace flora
+//}  // namespace flora

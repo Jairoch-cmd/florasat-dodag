@@ -1,6 +1,6 @@
 #pragma once
 
-namespace flora {
+//namespace flora {
 namespace core {
 
 struct Constants final {
@@ -36,4 +36,4 @@ struct Constants final {
 };
 
 }  // namespace core
-}  // namespace flora
+//}  // namespace flora
