@@ -14,7 +14,7 @@
 #include "inet/common/ModuleAccess.h"
 #include "inet/common/lifecycle/LifecycleOperation.h"
 
-//#include "LoRaAppPacket_m.h"
+#include "LoRaAppPacket_m.h"
 //#include "LoRa/LoRaMacControlInfo_m.h"
 //#include "topologycontrol/TopologyControlBase.h"
 
@@ -58,17 +58,13 @@ class Ter_App : public cSimpleModule, public ILifecycle {
         void handleMessage(cMessage *msg) override;
         virtual bool handleOperationStage(LifecycleOperation *operation, IDoneCallback *doneCallback) override;
 
-        void handleMessageFromLowerLayer(cMessage *msg);
+        //void handleMessageFromLowerLayer(cMessage *msg);
         void sendUplinkPacket();
-        void sendResponsePacket();
-        void sendDownMgmtPacket();
 
-        void encapsulate(Packet *packet, int dstId, bool isReplyAnswer = false);
+
+        void encapsulate(Packet *packet);
         void decapsulate(Packet *packet);
-        void handleTransportInPacket(inet::Packet *pkt);
-
-        void processPacketFromGS(Packet *pkt);
-        void processPacketFromRouting(Packet *pkt);
+        //void handleTransportInPacket(inet::Packet *pkt);
 
         bool receivedAck = true;
 
@@ -113,8 +109,19 @@ class Ter_App : public cSimpleModule, public ILifecycle {
 
 
     public:
-          Ter_App() {}
-          virtual ~Ter_App();
+        Ter_App() {}
+        virtual ~Ter_App();
+        simsignal_t LoRa_AppPacketSent;
+
+        //LoRa physical layer parameters
+        double loRaTP;
+        units::values::Hz loRaCF;
+        int loRaSF;
+        units::values::Hz loRaBW;
+        int loRaCR;
+        bool loRaUseHeader;
+        int pingSlot;
+        bool usingAck;
 
 };
 

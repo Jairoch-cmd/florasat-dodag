@@ -56,6 +56,7 @@ OBJS = \
     $O/Global/Utilities/libnorad/cVector.o \
     $O/Global/Utilities/libnorad/globals.o \
     $O/Nodes/_10_Terminal/_20_Data_Link/Mac/ter-dlk-mac-kmac.o \
+    $O/Nodes/_10_Terminal/_40_Application/Ter_App.o \
     $O/Nodes/_10_Terminal/_60_Mobility/Ter_Mob_UniformGroundMobility.o \
     $O/Nodes/_20_Satellite/Sat.o \
     $O/Nodes/_20_Satellite/DSL/_20_Data_Link/Mac/sat-dsl-link-mac-kmac.o \
@@ -66,6 +67,7 @@ OBJS = \
     $O/Nodes/_20_Satellite/_60_Mobility/Sat_Mob_NoradA.o \
     $O/Nodes/_20_Satellite/_60_Mobility/Sat_Mob_SatelliteMobility.o \
     $O/Global/Utilities/ISLDirection_m.o \
+    $O/Nodes/_10_Terminal/_40_Application/LoRaAppPacket_m.o \
     $O/Nodes/_20_Satellite/_30_Network/Sat_Net_DropPacketTag_m.o \
     $O/Nodes/_20_Satellite/_30_Network/Sat_Net_ProcessPacketTag_m.o \
     $O/Nodes/_20_Satellite/_30_Network/Sat_Net_QueueInsertionTimeTag_m.o \
@@ -74,6 +76,7 @@ OBJS = \
 # Message files
 MSGFILES = \
     Global/Utilities/ISLDirection.msg \
+    Nodes/_10_Terminal/_40_Application/LoRaAppPacket.msg \
     Nodes/_20_Satellite/_30_Network/Sat_Net_DropPacketTag.msg \
     Nodes/_20_Satellite/_30_Network/Sat_Net_ProcessPacketTag.msg \
     Nodes/_20_Satellite/_30_Network/Sat_Net_QueueInsertionTimeTag.msg \
