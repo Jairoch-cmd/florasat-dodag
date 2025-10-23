@@ -1,0 +1,122 @@
+/*
+ * Ter_App.h
+ *
+ *  Created on: Oct 22, 2025
+ *      Author: root
+ */
+
+#ifndef NODES__10_TERMINAL__40_APPLICATION_TER_APP_H_
+#define NODES__10_TERMINAL__40_APPLICATION_TER_APP_H_
+
+#include <omnetpp.h>
+#include "inet/common/lifecycle/ILifecycle.h"
+#include "inet/common/lifecycle/NodeStatus.h"
+#include "inet/common/ModuleAccess.h"
+#include "inet/common/lifecycle/LifecycleOperation.h"
+
+//#include "LoRaAppPacket_m.h"
+//#include "LoRa/LoRaMacControlInfo_m.h"
+//#include "topologycontrol/TopologyControlBase.h"
+
+#include "inet/common/INETDefs.h"
+#include "inet/common/ModuleAccess.h"
+#include "inet/common/Simsignals.h"
+#include "inet/common/TimeTag.h"
+#include "inet/common/packet/Message.h"
+#include "inet/common/packet/Packet.h"
+#include "inet/linklayer/common/InterfaceTag_m.h"
+#include "inet/networklayer/contract/INetfilter.h"
+#include "inet/networklayer/ipv4/Ipv4Header_m.h"
+#include "inet/queueing/base/ActivePacketSinkBase.h"
+//#include "networklayer/ConstellationRoutingTable.h"
+//#include "statistics/PacketRecorder.h"
+//#include "routing/CstRoutingTag_m.h"
+//#include "routing/ReceivedOnTag_m.h"
+//#include "routing/RoutingBaseGs.h"
+//#include "routing/SendOnTag_m.h"
+//#include "routing/core/DijkstraShortestPath.h"
+//#include "routing/core/NoSuchRouteException.h"
+//#include "core/Timer.h"
+//#include "satellite/DropPacketTag_m.h"
+//#include "satellite/SendAtTag_m.h"
+//#include "satellite/QueueInsertionTimeTag_m.h"
+//#include "LoRa/MacProtocolType.h"
+
+using namespace omnetpp;
+using namespace inet;
+
+
+class Ter_App : public cSimpleModule, public ILifecycle {
+    private:
+        std::set<int> satellites;
+        //int attempts;
+
+    protected:
+        void initialize(int stage) override;
+        void finish() override;
+        int numInitStages() const override { return NUM_INIT_STAGES; }
+        void handleMessage(cMessage *msg) override;
+        virtual bool handleOperationStage(LifecycleOperation *operation, IDoneCallback *doneCallback) override;
+
+        void handleMessageFromLowerLayer(cMessage *msg);
+        void sendUplinkPacket();
+        void sendResponsePacket();
+        void sendDownMgmtPacket();
+
+        void encapsulate(Packet *packet, int dstId, bool isReplyAnswer = false);
+        void decapsulate(Packet *packet);
+        void handleTransportInPacket(inet::Packet *pkt);
+
+        void processPacketFromGS(Packet *pkt);
+        void processPacketFromRouting(Packet *pkt);
+
+        bool receivedAck = true;
+
+        int numberOfPacketsToSend;
+        int sentPackets;
+        int receivedAckPackets;
+        int receivedADRCommands;
+        int lastSentMeasurement;
+        simtime_t timeToFirstPacket;
+        simtime_t timeToNextPacket;
+        simtime_t timeToResponse;
+        simtime_t timeToRetry;
+
+        simtime_t ackTimeout;
+        simtime_t timer;
+
+        cMessage *configureLoRaParameters;
+        cMessage *sendUplink;
+        cMessage *sendResponse;
+        cMessage *sendRetry;
+
+        cMessage *endAckTime;
+        cMessage *synchronizer;
+        cMessage *joining;
+        cMessage *joiningAns;
+
+        //history of sent packets;
+        cOutVector sfVector;
+        cOutVector tpVector;
+
+
+        //variables to control ADR
+        bool evaluateADRinNode;
+        int ADR_ACK_CNT                  = 0;
+        int ADR_ACK_LIMIT                = 2; //64;
+        int ADR_ACK_DELAY                = 1; //32;
+        bool sendNextPacketWithADRACKReq = false;
+        void increaseSFIfPossible();
+
+
+        int receivedPackets;
+
+
+    public:
+          Ter_App() {}
+          virtual ~Ter_App();
+
+};
+
+
+#endif /* NODES__10_TERMINAL__40_APPLICATION_TER_APP_H_ */

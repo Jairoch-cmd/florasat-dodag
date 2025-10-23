@@ -2,7 +2,7 @@
 # OMNeT++/OMNEST Makefile for $(LIB_PREFIX)florasat
 #
 # This file was generated with the command:
-#  opp_makemake --make-so -f --deep -o florasat -O out -KINET4_3_PROJ=../../inet4.3 -DINET_IMPORT -I/usr/include/x86_64-linux-gnu/curl -I. -I$$\(INET4_3_PROJ\)/src -L/usr/local/opt/openssl/lib -L/home/juanfraire/git/leosatellites -L$$\(INET4_3_PROJ\)/src -lcrypto -lINET$$\(D\)
+#  opp_makemake --make-so -f --deep -o florasat -O out -KINET4_3_2_PROJ=/omnetpp-6.0.3/samples/inet4.3_2 -DINET_IMPORT -I. -I$$\(INET4_3_2_PROJ\)/src -L/usr/local/opt/openssl/lib -L/home/juanfraire/git/leosatellites -L$$\(INET4_3_2_PROJ\)/src -lINET$$\(D\)
 #
 
 # Name of target to be created (-o option)
@@ -14,13 +14,13 @@ TARGET_IMPDEF = $(TARGET_NAME)$(IMPDEF_SUFFIX)
 TARGET_FILES = $(TARGET_DIR)/$(TARGET)
 
 # C++ include paths (with -I)
-INCLUDE_PATH = -I/usr/include/x86_64-linux-gnu/curl -I. -I$(INET4_3_PROJ)/src
+INCLUDE_PATH = -I. -I$(INET4_3_2_PROJ)/src
 
 # Additional object and library files to link with
 EXTRA_OBJS =
 
 # Additional libraries (-L, -l options)
-LIBS = $(LDFLAG_LIBPATH)/usr/local/opt/openssl/lib $(LDFLAG_LIBPATH)/home/juanfraire/git/leosatellites $(LDFLAG_LIBPATH)$(INET4_3_PROJ)/src  -lcrypto -lINET$(D)
+LIBS = $(LDFLAG_LIBPATH)/usr/local/opt/openssl/lib $(LDFLAG_LIBPATH)/home/juanfraire/git/leosatellites $(LDFLAG_LIBPATH)$(INET4_3_2_PROJ)/src  -lINET$(D)
 
 # Output directory
 PROJECT_OUTPUT_DIR = ../out
@@ -29,177 +29,61 @@ O = $(PROJECT_OUTPUT_DIR)/$(CONFIGNAME)/$(PROJECTRELATIVE_PATH)
 
 # Object files for local .cc, .msg and .sm files
 OBJS = \
-    $O/LoRa/LoRaGWRadio.o \
-    $O/LoRa/LoRaRadio.o \
-    $O/LoRa/MacBase.o \
-    $O/LoRa/DQ/DQNodeMac.o \
-    $O/LoRa/DQ/DQSatelliteMac.o \
-    $O/LoRa/KiWanMac/KiWanNodeMac.o \
-    $O/LoRa/KiWanMac/KiWanSatelliteMac.o \
-    $O/LoRa/LoRaMac/LoRaGWMac.o \
-    $O/LoRa/LoRaMac/LoRaMac.o \
-    $O/LoRa/RESSIoT/RESSIoTNodeMac.o \
-    $O/LoRa/RESSIoT/RESSIoTSatelliteMac.o \
-    $O/LoRaApp/SimpleLoRaApp.o \
-    $O/LoRaEnergyModules/LoRaEnergyConsumer.o \
-    $O/LoRaPhy/LoRaAnalogModel.o \
-    $O/LoRaPhy/LoRaBandListening.o \
-    $O/LoRaPhy/LoRaHataOkumura.o \
-    $O/LoRaPhy/LoRaLogNormalShadowing.o \
-    $O/LoRaPhy/LoRaMedium.o \
-    $O/LoRaPhy/LoRaMediumCache.o \
-    $O/LoRaPhy/LoRaModulation.o \
-    $O/LoRaPhy/LoRaNeighborCache.o \
-    $O/LoRaPhy/LoRaPathLossOulu.o \
-    $O/LoRaPhy/LoRaReceiver.o \
-    $O/LoRaPhy/LoRaReception.o \
-    $O/LoRaPhy/LoRaTransmission.o \
-    $O/LoRaPhy/LoRaTransmitter.o \
-    $O/constellation/ConstellationCreator.o \
-    $O/core/FloraSignals.o \
-    $O/core/ISLDirection.o \
-    $O/core/ISLState.o \
-    $O/core/PositionAwareBase.o \
-    $O/core/Utils.o \
-    $O/core/WalkerType.o \
-    $O/events/EventManager.o \
-    $O/ground/DtnGroundStationRouting.o \
-    $O/ground/DtnPacketGenerator.o \
-    $O/ground/GroundForwarder.o \
-    $O/ground/GroundStationRoutingBase.o \
-    $O/ground/LoRaNetworkServerApp.o \
-    $O/ground/PacketGenerator.o \
-    $O/ground/PacketGeneratorBase.o \
-    $O/libnorad/ccoord.o \
-    $O/libnorad/cEcef.o \
-    $O/libnorad/cEci.o \
-    $O/libnorad/cJulian.o \
-    $O/libnorad/cNoradBase.o \
-    $O/libnorad/cNoradBaseA.o \
-    $O/libnorad/cNoradSDP4.o \
-    $O/libnorad/cNoradSGP4.o \
-    $O/libnorad/cNoradSGP4A.o \
-    $O/libnorad/cOrbit.o \
-    $O/libnorad/cOrbitA.o \
-    $O/libnorad/cSite.o \
-    $O/libnorad/cTLE.o \
-    $O/libnorad/cVector.o \
-    $O/libnorad/globals.o \
-    $O/mobility/GroundStationMobility.o \
-    $O/mobility/INorad.o \
-    $O/mobility/NoradA.o \
-    $O/mobility/NoradTLE.o \
-    $O/mobility/SatelliteMobility.o \
-    $O/mobility/SatMobility.o \
-    $O/mobility/SatMobilityOrchestrator.o \
-    $O/mobility/UniformGroundMobility.o \
-    $O/networklayer/ConstellationRoutingTable.o \
-    $O/networklayer/Ipv4Interceptor.o \
-    $O/physicallayer/propagation/DtSIoTPropagation.o \
-    $O/physicallayer/unitdisk/SatelliteUnitDiskTransmission.o \
-    $O/physicallayer/unitdisk/SatelliteUnitDiskTransmitter.o \
-    $O/routing/ForwardingTable.o \
-    $O/routing/GroundForwardingTable.o \
-    $O/routing/RoutingBase.o \
-    $O/routing/RoutingBaseGs.o \
-    $O/routing/core/DijkstraShortestPath.o \
-    $O/routing/core/MinHopCount.o \
-    $O/routing/ddra/DDRARouting.o \
-    $O/routing/ddra/DDRARoutingGs.o \
-    $O/routing/ddra/FailedLink.o \
-    $O/routing/directed/DirectedRouting.o \
-    $O/routing/disco/DiscoRouting.o \
-    $O/routing/disco/DiscoRoutingGs.o \
-    $O/routing/dspr/DSPRRouting.o \
-    $O/routing/dtn/RoutingCgrModelRev17.o \
-    $O/routing/dtn/RoutingDeterministic.o \
-    $O/routing/dtn/SdrModel.o \
-    $O/routing/dtn/SdrStatus.o \
-    $O/routing/dtn/contactplan/Contact.o \
-    $O/routing/dtn/contactplan/ContactPlan.o \
-    $O/routing/dtn/utils/Subject.o \
-    $O/routing/random/RandomRouting.o \
-    $O/routing/random/RandomRoutingGs.o \
-    $O/satellite/ISLAckingMac.o \
-    $O/satellite/ISLInterface.o \
-    $O/satellite/PacketHandler.o \
-    $O/satellite/PacketHandlerRouting.o \
-    $O/satellite/PacketHandlerWired.o \
-    $O/satellite/SatelliteRouting.o \
-    $O/satellite/SatelliteRoutingBase.o \
-    $O/satellite/packetprocessing/TagBasedPacketDelayer.o \
-    $O/statistics/PacketRecorder.o \
-    $O/topologycontrol/ConstellationTopologyControl.o \
-    $O/topologycontrol/ContactPlanTopologyControl.o \
-    $O/topologycontrol/DtnTopologyControl.o \
-    $O/topologycontrol/TopologyControlBase.o \
-    $O/traffic/DtnTrafficGenerator.o \
-    $O/traffic/UdpTrafficGenerator.o \
-    $O/LoRa/LoRaMacControlInfo_m.o \
-    $O/LoRa/LoRaTagInfo_m.o \
-    $O/LoRa/MacFrameBase_m.o \
-    $O/LoRa/DQ/DQFrame_m.o \
-    $O/LoRa/KiWanMac/KiWanFrame_m.o \
-    $O/LoRa/LoRaMac/LoRaMacFrame_m.o \
-    $O/LoRa/RESSIoT/RESSIoTFrame_m.o \
-    $O/LoRaApp/LoRaAppPacket_m.o \
-    $O/LoRaPhy/LoRaPhyPreamble_m.o \
-    $O/LoRaPhy/LoRaRadioControlInfo_m.o \
-    $O/core/ISLDirection_m.o \
-    $O/ground/DtnTransportHeader_m.o \
-    $O/ground/TransportHeader_m.o \
-    $O/routing/CstRoutingTag_m.o \
-    $O/routing/DtnRoutingHeader_m.o \
-    $O/routing/ReceivedOnTag_m.o \
-    $O/routing/RoutingHeader_m.o \
-    $O/routing/SendOnTag_m.o \
-    $O/routing/ddra/DDRARoutingHeader_m.o \
-    $O/routing/directed/DirectedRoutingHeader_m.o \
-    $O/routing/disco/DiscoHeader_m.o \
-    $O/routing/dspr/DSPRRoutingHeader_m.o \
-    $O/satellite/DropPacketTag_m.o \
-    $O/satellite/ProcessPacketTag_m.o \
-    $O/satellite/QueueInsertionTimeTag_m.o \
-    $O/satellite/SatSendTag_m.o \
-    $O/satellite/SendAtTag_m.o \
-    $O/satellite/packetprocessing/DelayPacketTag_m.o
+    $O/Global/Constellation_Creator/ConstellationCreator.o \
+    $O/Global/Mobility/INorad.o \
+    $O/Global/Topology_Control/ConstellationTopologyControl.o \
+    $O/Global/Topology_Control/TopologyControlBase.o \
+    $O/Global/Utilities/FloraSignals.o \
+    $O/Global/Utilities/ISLDirection.o \
+    $O/Global/Utilities/ISLState.o \
+    $O/Global/Utilities/LayerForwarder.o \
+    $O/Global/Utilities/PositionAwareBase.o \
+    $O/Global/Utilities/Utils.o \
+    $O/Global/Utilities/WalkerType.o \
+    $O/Global/Utilities/libnorad/ccoord.o \
+    $O/Global/Utilities/libnorad/cEcef.o \
+    $O/Global/Utilities/libnorad/cEci.o \
+    $O/Global/Utilities/libnorad/cJulian.o \
+    $O/Global/Utilities/libnorad/cNoradBase.o \
+    $O/Global/Utilities/libnorad/cNoradBaseA.o \
+    $O/Global/Utilities/libnorad/cNoradSDP4.o \
+    $O/Global/Utilities/libnorad/cNoradSGP4.o \
+    $O/Global/Utilities/libnorad/cNoradSGP4A.o \
+    $O/Global/Utilities/libnorad/cOrbit.o \
+    $O/Global/Utilities/libnorad/cOrbitA.o \
+    $O/Global/Utilities/libnorad/cSite.o \
+    $O/Global/Utilities/libnorad/cTLE.o \
+    $O/Global/Utilities/libnorad/cVector.o \
+    $O/Global/Utilities/libnorad/globals.o \
+    $O/Nodes/_10_Terminal/_20_Data_Link/Mac/ter-dlk-mac-kmac.o \
+    $O/Nodes/_10_Terminal/_60_Mobility/Ter_Mob_UniformGroundMobility.o \
+    $O/Nodes/_20_Satellite/Sat.o \
+    $O/Nodes/_20_Satellite/DSL/_20_Data_Link/Mac/sat-dsl-link-mac-kmac.o \
+    $O/Nodes/_20_Satellite/GSL/_20_Data_Link/Mac/sat-gsl-link-mac-kmac.o \
+    $O/Nodes/_20_Satellite/ISL/_10_Physical/ISLInterface.o \
+    $O/Nodes/_20_Satellite/ISL/_20_Data_Link/Mac/sat-isl-ink-mac-kmac.o \
+    $O/Nodes/_20_Satellite/ISL/_30_Network/SatelliteNetworkLayer_ISL.o \
+    $O/Nodes/_20_Satellite/_60_Mobility/Sat_Mob_NoradA.o \
+    $O/Nodes/_20_Satellite/_60_Mobility/Sat_Mob_SatelliteMobility.o \
+    $O/Global/Utilities/ISLDirection_m.o \
+    $O/Nodes/_20_Satellite/_30_Network/Sat_Net_DropPacketTag_m.o \
+    $O/Nodes/_20_Satellite/_30_Network/Sat_Net_ProcessPacketTag_m.o \
+    $O/Nodes/_20_Satellite/_30_Network/Sat_Net_QueueInsertionTimeTag_m.o \
+    $O/Nodes/_20_Satellite/_30_Network/Sat_Net_SendAtTag_m.o
 
 # Message files
 MSGFILES = \
-    LoRa/LoRaMacControlInfo.msg \
-    LoRa/LoRaTagInfo.msg \
-    LoRa/MacFrameBase.msg \
-    LoRa/DQ/DQFrame.msg \
-    LoRa/KiWanMac/KiWanFrame.msg \
-    LoRa/LoRaMac/LoRaMacFrame.msg \
-    LoRa/RESSIoT/RESSIoTFrame.msg \
-    LoRaApp/LoRaAppPacket.msg \
-    LoRaPhy/LoRaPhyPreamble.msg \
-    LoRaPhy/LoRaRadioControlInfo.msg \
-    core/ISLDirection.msg \
-    ground/DtnTransportHeader.msg \
-    ground/TransportHeader.msg \
-    routing/CstRoutingTag.msg \
-    routing/DtnRoutingHeader.msg \
-    routing/ReceivedOnTag.msg \
-    routing/RoutingHeader.msg \
-    routing/SendOnTag.msg \
-    routing/ddra/DDRARoutingHeader.msg \
-    routing/directed/DirectedRoutingHeader.msg \
-    routing/disco/DiscoHeader.msg \
-    routing/dspr/DSPRRoutingHeader.msg \
-    satellite/DropPacketTag.msg \
-    satellite/ProcessPacketTag.msg \
-    satellite/QueueInsertionTimeTag.msg \
-    satellite/SatSendTag.msg \
-    satellite/SendAtTag.msg \
-    satellite/packetprocessing/DelayPacketTag.msg
+    Global/Utilities/ISLDirection.msg \
+    Nodes/_20_Satellite/_30_Network/Sat_Net_DropPacketTag.msg \
+    Nodes/_20_Satellite/_30_Network/Sat_Net_ProcessPacketTag.msg \
+    Nodes/_20_Satellite/_30_Network/Sat_Net_QueueInsertionTimeTag.msg \
+    Nodes/_20_Satellite/_30_Network/Sat_Net_SendAtTag.msg
 
 # SM files
 SMFILES =
 
 # Other makefile variables (-K)
-INET4_3_PROJ=../../inet4.3
+INET4_3_2_PROJ=/omnetpp-6.0.3/samples/inet4.3_2
 
 #------------------------------------------------------------------------------
 
@@ -220,7 +104,7 @@ include $(CONFIGFILE)
 # Simulation kernel and user interface libraries
 OMNETPP_LIBS = -loppenvir$D $(KERNEL_LIBS) $(SYS_LIBS)
 ifneq ($(PLATFORM),win32)
-LIBS += -Wl,-rpath,$(abspath /usr/local/opt/openssl/lib) -Wl,-rpath,$(abspath /home/juanfraire/git/leosatellites) -Wl,-rpath,$(abspath $(INET4_3_PROJ)/src)
+LIBS += -Wl,-rpath,$(abspath /usr/local/opt/openssl/lib) -Wl,-rpath,$(abspath /home/juanfraire/git/leosatellites) -Wl,-rpath,$(abspath $(INET4_3_2_PROJ)/src)
 endif
 
 COPTS = $(CFLAGS) $(IMPORT_DEFINES) -DINET_IMPORT $(INCLUDE_PATH) -I$(OMNETPP_INCL_DIR)
