@@ -81,8 +81,11 @@ OBJS = \
     $O/Nodes/_20_Satellite/GSL/_20_Data_Link/Mac/sat-gsl-link-mac-kmac.o \
     $O/Nodes/_20_Satellite/ISL/_10_Physical/ISLInterface.o \
     $O/Nodes/_20_Satellite/ISL/_20_Data_Link/Mac/sat-isl-ink-mac-kmac.o \
-    $O/Nodes/_20_Satellite/ISL/_30_Network/SatelliteNetworkLayer_ISL.o \
+    $O/Nodes/_20_Satellite/_30_Network/Sat_Net.o \
+    $O/Nodes/_20_Satellite/_30_Network/core/DijkstraShortestPath.o \
+    $O/Nodes/_20_Satellite/_30_Network/core/MinHopCount.o \
     $O/Nodes/_20_Satellite/_60_Mobility/Sat_Mob_NoradA.o \
+    $O/Nodes/_20_Satellite/_60_Mobility/Sat_Mob_Orchestrator.o \
     $O/Nodes/_20_Satellite/_60_Mobility/Sat_Mob_SatelliteMobility.o \
     $O/Global/Messages/_10_Physical/LoRa/LoRaPhyPreamble_m.o \
     $O/Global/Messages/_10_Physical/LoRa/LoRaRadioControlInfo_m.o \

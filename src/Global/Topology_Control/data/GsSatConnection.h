@@ -14,7 +14,6 @@
 
 using namespace omnetpp;
 
-namespace flora {
 namespace topologycontrol {
 
 struct GsSatConnection {
@@ -41,6 +40,5 @@ struct GsSatConnection {
 };
 
 }  // namespace topologycontrol
-}  // namespace flora
 
 #endif  // __FLORA_TOPOLOGYCONTROL_GSSATCONNECTIONINFO_H_

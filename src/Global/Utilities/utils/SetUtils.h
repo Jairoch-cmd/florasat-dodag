@@ -6,7 +6,7 @@
 #include <string>
 #include <unordered_set>
 
-namespace flora {
+//namespace flora {
 namespace core {
 namespace utils {
 namespace set {
@@ -40,4 +40,4 @@ template <typename Iterator>
 }  // namespace set
 }  // namespace utils
 }  // namespace core
-}  // namespace flora
+//}  // namespace flora

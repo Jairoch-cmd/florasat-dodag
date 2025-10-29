@@ -10,7 +10,7 @@ import inet.mobility.static.StationaryMobility;
 simple Ter_Mob_UniformGroundMobility extends StationaryMobility
 {
     parameters:
-        @class(Ter_Mob_UniformGroundMobility);
+        @class(mobility::Ter_Mob_UniformGroundMobility);
         double centerLatitude = default(-15.0);
         double centerLongitude = default(-56.0);
         double deploymentRadius = default(200.0);

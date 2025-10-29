@@ -19,6 +19,7 @@ using namespace inet;
 //
 // Positions a LoRa node on ground at a specific lat/long
 //-----------------------------------------------------
+namespace mobility {
 class Ter_Mob_UniformGroundMobility : public StationaryMobility {
    public:
     Ter_Mob_UniformGroundMobility();
@@ -39,7 +40,7 @@ class Ter_Mob_UniformGroundMobility : public StationaryMobility {
     double deploymentRadius;                 // Radius in degrees
     double mapx, mapy;                       // size of canvas map
 };
-
+}
 
 
 #endif /* NODES__10_TERMINAL__60_MOBILITY_TER_MOB_UNIFORMGROUNDMOBILITY_H_ */

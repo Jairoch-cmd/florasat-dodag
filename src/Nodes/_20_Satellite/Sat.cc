@@ -75,6 +75,8 @@ std::pair<cGate*, ISLState> Sat::getOutputGate(isldirection::ISLDirection direct
 }
 
 std::pair<cGate*, ISLState> Sat::getGate(isldirection::ISLDirection direction, cGate::Type type, int index) {
+
+    //cModule *netModule = getSubmodule("net");
     cGate* gatePtr;
     ISLState state;
     switch (direction) {
