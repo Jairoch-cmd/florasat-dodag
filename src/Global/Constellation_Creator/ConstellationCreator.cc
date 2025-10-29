@@ -7,10 +7,11 @@
 
 
 #include "ConstellationCreator.h"
+//using namespace Global;
 
-using namespace constellation;
-
+namespace Global {
 namespace constellation{
+
 Define_Module(ConstellationCreator);
 
 ConstellationCreator::ConstellationCreator() : planeCount(0),
@@ -28,16 +29,16 @@ ConstellationCreator::ConstellationCreator() : planeCount(0),
 }
 
 void ConstellationCreator::initialize() {
-    planeCount = par("planeCount");
-    inclination = par("inclination");
-    altitude = par("altitude");
-    interPlaneSpacing = par("interPlaneSpacing");
-    baseYear = par("baseYear");
-    baseDay = par("baseDay");
-    epochYear = par("epochYear");
-    epochDay = par("epochDay");
-    eccentricity = par("eccentricity");
-    raanSpread = par("raanSpread");
+    planeCount          = par("planeCount");
+    inclination         = par("inclination");
+    altitude            = par("altitude");
+    interPlaneSpacing   = par("interPlaneSpacing");
+    baseYear            = par("baseYear");
+    baseDay             = par("baseDay");
+    epochYear           = par("epochYear");
+    epochDay            = par("epochDay");
+    eccentricity        = par("eccentricity");
+    raanSpread          = par("raanSpread");
 
     // get satellite number and compute sats_per_plane
     satCount = getParentModule()->getSubmoduleVectorSize("satellite");
@@ -81,7 +82,8 @@ void ConstellationCreator::createSatellite(int index, double raan, double meanAn
     if (parent == nullptr) {
         error("Error in ConstellationCreator::CreateSatellite(): parent is nullptr");
     }
-    cModule *sat = parent->getSubmodule("loRaGW", index);
+    //cModule *sat = parent->getSubmodule("loRaGW", index);
+    cModule *sat = parent->getSubmodule("satellite", index);
     if (sat == nullptr) {
         error("Error in ConstellationCreator::CreateSatellite(): sat(%d) is nullptr", index);
     }
@@ -94,7 +96,9 @@ void ConstellationCreator::createSatellite(int index, double raan, double meanAn
 
     oldNoradModule->deleteModule();
 
-    cModule *noradModule = cModuleType::get("flora.mobility.NoradA")->create("NoradModule", sat);
+    //cModule *noradModule = cModuleType::get("flora.mobility.NoradA")->create("NoradModule", sat);
+    cModule *noradModule = cModuleType::get("Nodes._20_Satellite._60_Mobility.Sat_Mob_NoradA")->create("NoradModule", sat);
+
     if (noradModule == nullptr) {
         error("Error in ConstellationCreator::CreateSatellite(): Cannot create \"flora.mobility.NoradA\".");
     }
@@ -121,4 +125,5 @@ void ConstellationCreator::createSatellite(int index, double raan, double meanAn
     norad->initializeMobility(simTime());
 }
 
-}
+} // Constellation
+} // Global

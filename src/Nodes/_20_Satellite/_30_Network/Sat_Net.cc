@@ -1,17 +1,18 @@
 /*
- * SatelliteNetworkLayer_ISL.cc
+ * Sat_Net.cc
  *
- *  Created on: Oct 20, 2025
+ *  Created on: Oct 27, 2025
  *      Author: root
  */
 
-#include "SatelliteNetworkLayer_ISL.h"
+
+#include "Sat_Net.h"
 
 namespace satellite {
 
-Define_Module(SatelliteNetworkLayer_ISL);
+Define_Module(Sat_Net);
 
-void SatelliteNetworkLayer_ISL::initialize(int stage){
+void Sat_Net::initialize(int stage){
     ClockUserModuleMixin::initialize(stage);
     /*
     if (stage == inet::INITSTAGE_LOCAL) {
@@ -49,38 +50,38 @@ void SatelliteNetworkLayer_ISL::initialize(int stage){
     */
 }
 
-SatelliteNetworkLayer_ISL::~SatelliteNetworkLayer_ISL() {
+Sat_Net::~Sat_Net() {
     cancelAndDelete(procFinishedMsg);
 }
 
-void SatelliteNetworkLayer_ISL::finish(){
+void Sat_Net::finish(){
 
 }
 
-void SatelliteNetworkLayer_ISL::handleMessage(cMessage *msg){
+void Sat_Net::handleMessage(cMessage *msg){
 
 }
 
-void SatelliteNetworkLayer_ISL::sendMessage(Packet *pkt, isldirection::ISLDirection dir, bool silent, int dstGs) {
+void Sat_Net::sendMessage(Packet *pkt, isldirection::ISLDirection dir, bool silent, int dstGs) {
 
 }
 
-void SatelliteNetworkLayer_ISL::dropPacket(Packet *dropPkt, PacketDropReason reason, bool silent) {
+void Sat_Net::dropPacket(Packet *dropPkt, PacketDropReason reason, bool silent) {
 
 }
 
-void SatelliteNetworkLayer_ISL::handleCanPullPacketChanged(cGate *gate) {
+void Sat_Net::handleCanPullPacketChanged(cGate *gate) {
 
 }
 
-void SatelliteNetworkLayer_ISL::handlePullPacketProcessed(Packet *packet, cGate *gate, bool successful) {
+void Sat_Net::handlePullPacketProcessed(Packet *packet, cGate *gate, bool successful) {
 
 }
 
-const char *SatelliteNetworkLayer_ISL::resolveDirective(char directive) const {
+const char *Sat_Net::resolveDirective(char directive) const {
 
 }
-void SatelliteNetworkLayer_ISL::collectPacket() {
+void Sat_Net::collectPacket() {
 
 }
 }

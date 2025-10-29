@@ -16,6 +16,7 @@ module Terminal extends LayerForwarder
 		*.interfaceTableModule = default(absPath(".interfaceTable"));
         @display("bgb=270,203;i=device/accesspoint,gold,90;is=s");
         //@display("i=device/accesspoint");
+        @class(terminal::Ter);
         layerName = default("Terminal");
 		bool sendData @mutable = default(true);
         int dstGsOrDev = default(0);

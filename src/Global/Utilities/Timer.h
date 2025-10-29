@@ -5,7 +5,6 @@
 
 #include <omnetpp.h>
 
-namespace flora {
 namespace core {
 
 class Timer {
@@ -34,4 +33,3 @@ class Timer {
 };
 
 }  // namespace core
-}  // namespace flora

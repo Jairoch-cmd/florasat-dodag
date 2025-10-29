@@ -1,12 +1,12 @@
 /*
- * SatelliteNetworkLayer_ISL.h
+ * Sat_Net.h
  *
- *  Created on: Oct 20, 2025
+ *  Created on: Oct 27, 2025
  *      Author: root
  */
 
-#ifndef NODES__20_SATELLITE_ISL__30_NETWORK_SATELLITENETWORKLAYER_ISL_H_
-#define NODES__20_SATELLITE_ISL__30_NETWORK_SATELLITENETWORKLAYER_ISL_H_
+#ifndef NODES__20_SATELLITE__30_NETWORK_SAT_NET_H_
+#define NODES__20_SATELLITE__30_NETWORK_SAT_NET_H_
 
 #include <omnetpp.h>
 #include <chrono>
@@ -23,7 +23,7 @@
 
 //#include "satellite/DropPacketTag_m.h"
 #include "Nodes/_20_Satellite/_30_Network/Sat_Net_DropPacketTag_m.h"
-
+#include "Nodes/_20_Satellite/Sat.h"
 //#include "satellite/PacketSender.h"
 #include "Nodes/_20_Satellite/_30_Network/Sat_Net_ProcessPacketTag_m.h"
 //#include "satellite/ProcessPacketTag_m.h"
@@ -42,9 +42,9 @@ using namespace core;
 
 namespace satellite{
 
-class SatelliteNetworkLayer_ISL : public ClockUserModuleMixin<ActivePacketSinkBase>, public Sat_Net_PacketSender {
+class Sat_Net : public ClockUserModuleMixin<ActivePacketSinkBase>, public Sat_Net_PacketSender {
     protected:
-     SatelliteNetworkLayer_ISL *parentModule             = nullptr;  // cached pointer
+     Sat *parentModule             = nullptr;  // cached pointer
      inet::queueing::PacketQueue *queue         = nullptr;  // cached pointer
      ////////flora::routing::RoutingBase *routing       = nullptr;  // cached pointer
      ////////TopologyControlBase *tc                    = nullptr;  // cached pointer
@@ -91,7 +91,7 @@ class SatelliteNetworkLayer_ISL : public ClockUserModuleMixin<ActivePacketSinkBa
      void processLoraMACPacket(Packet *pk);
 
     public:
-     ~SatelliteNetworkLayer_ISL();
+     ~Sat_Net();
      virtual void finish() override;
 
      void sendMessage(Packet *pkt, isldirection::ISLDirection dir, bool silent, int gsId = -1) override;
@@ -109,4 +109,5 @@ class SatelliteNetworkLayer_ISL : public ClockUserModuleMixin<ActivePacketSinkBa
 }
 
 
-#endif /* NODES__20_SATELLITE_ISL__30_NETWORK_SATELLITENETWORKLAYER_ISL_H_ */
+
+#endif /* NODES__20_SATELLITE__30_NETWORK_SAT_NET_H_ */

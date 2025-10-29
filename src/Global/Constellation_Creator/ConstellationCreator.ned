@@ -2,7 +2,7 @@ package Global.Constellation_Creator;
 
 simple ConstellationCreator{
     parameters:
-        @class(ConstellationCreator);
+        @class(Global::constellation::ConstellationCreator);
         int planeCount;
         int interPlaneSpacing; // aswell required for TopologyControl
         int raanSpread; // 180 for Star, 360 for Delta

@@ -14,7 +14,7 @@
 #ifndef NODES__20_SATELLITE__60_MOBILITY_SAT_MOB_SATELLITEMOBILITY_H_
 #define NODES__20_SATELLITE__60_MOBILITY_SAT_MOB_SATELLITEMOBILITY_H_
 
-/*
+
 
 #include "inet/common/INETDefs.h"
 #include "inet/common/INETMath.h"
@@ -81,8 +81,10 @@ class Sat_Mob_SatelliteMobility : public inet::MobilityBase {
 };
 
 }
-*/
 
+
+
+/*
 
 #include <inet/mobility/base/LineSegmentsMobilityBase.h>
 
@@ -189,5 +191,7 @@ class Sat_Mob_SatelliteMobility : public LineSegmentsMobilityBase{
 };
 
 } // namespace mobility
+
+*/
 
 #endif /* NODES__20_SATELLITE__60_MOBILITY_SAT_MOB_SATELLITEMOBILITY_H_ */

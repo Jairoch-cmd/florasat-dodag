@@ -12,7 +12,7 @@
 #include "Global/Utilities/libnorad/cEcef.h"
 #include "Global/Utilities/libnorad/globals.h"
 
-
+namespace mobility{
 Define_Module(Ter_Mob_UniformGroundMobility);
 
 Ter_Mob_UniformGroundMobility::Ter_Mob_UniformGroundMobility() {
@@ -101,4 +101,5 @@ void Ter_Mob_UniformGroundMobility::setInitialPosition() {
     lastPosition.x = static_cast<int>(lastPosition.x) % static_cast<int>(mapx);
     lastPosition.y = ((-mapy * latitude) / 180) + (mapy / 2);
     lastPosition = Coord(lastPosition.x, lastPosition.y, 0);
+}
 }

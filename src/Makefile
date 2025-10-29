@@ -55,6 +55,7 @@ OBJS = \
     $O/Global/Utilities/libnorad/cTLE.o \
     $O/Global/Utilities/libnorad/cVector.o \
     $O/Global/Utilities/libnorad/globals.o \
+    $O/Nodes/_10_Terminal/Ter.o \
     $O/Nodes/_10_Terminal/_20_Data_Link/Mac/ter-dlk-mac-kmac.o \
     $O/Nodes/_10_Terminal/_40_Application/Ter_App.o \
     $O/Nodes/_10_Terminal/_60_Mobility/Ter_Mob_UniformGroundMobility.o \
@@ -63,9 +64,15 @@ OBJS = \
     $O/Nodes/_20_Satellite/GSL/_20_Data_Link/Mac/sat-gsl-link-mac-kmac.o \
     $O/Nodes/_20_Satellite/ISL/_10_Physical/ISLInterface.o \
     $O/Nodes/_20_Satellite/ISL/_20_Data_Link/Mac/sat-isl-ink-mac-kmac.o \
-    $O/Nodes/_20_Satellite/ISL/_30_Network/SatelliteNetworkLayer_ISL.o \
+    $O/Nodes/_20_Satellite/_30_Network/Sat_Net.o \
+    $O/Nodes/_20_Satellite/_30_Network/core/DijkstraShortestPath.o \
+    $O/Nodes/_20_Satellite/_30_Network/core/MinHopCount.o \
     $O/Nodes/_20_Satellite/_60_Mobility/Sat_Mob_NoradA.o \
+    $O/Nodes/_20_Satellite/_60_Mobility/Sat_Mob_Orchestrator.o \
     $O/Nodes/_20_Satellite/_60_Mobility/Sat_Mob_SatelliteMobility.o \
+    $O/Nodes/_30_Station/Sta.o \
+    $O/Nodes/_30_Station/_30_Network/Sta_Net.o \
+    $O/Nodes/_30_Station/_60_Mobility/Sta_Mob_StationMobility.o \
     $O/Global/Utilities/ISLDirection_m.o \
     $O/Nodes/_10_Terminal/_40_Application/LoRaAppPacket_m.o \
     $O/Nodes/_20_Satellite/_30_Network/Sat_Net_DropPacketTag_m.o \

@@ -17,6 +17,6 @@ package Global.Topology_Control;
 
 simple ConstellationTopologyControl extends TopologyControlBase{
 	parameters:
-	    @class(ConstellationTopologyControl);
+	    @class(topologycontrol::ConstellationTopologyControl);
 	    double timeSliceLength @unit(s) = default(0s);
 }

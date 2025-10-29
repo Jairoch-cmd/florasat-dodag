@@ -16,6 +16,7 @@
 
 using namespace omnetpp;
 
+namespace Global{
 namespace constellation{
 
 class ConstellationCreator : public cSimpleModule{
@@ -60,10 +61,6 @@ class ConstellationCreator : public cSimpleModule{
          double epochDay;
 };
 
-}
-
-
-
-
-
+}//Constellation
+}//Global
 #endif /* GLOBAL_CONSTELLATION_CREATOR_CONSTELLATIONCREATOR_H_ */

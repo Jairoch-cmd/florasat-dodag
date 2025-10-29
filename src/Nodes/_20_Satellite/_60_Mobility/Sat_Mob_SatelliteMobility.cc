@@ -1,6 +1,6 @@
 #include "Sat_Mob_SatelliteMobility.h"
 
-/*
+
 namespace mobility {
 
 Define_Module(Sat_Mob_SatelliteMobility);
@@ -105,8 +105,10 @@ const inet::Quaternion& Sat_Mob_SatelliteMobility::getCurrentAngularVelocity() {
     return angularVelocity;
 }
 }  // namespace mobility
-*/
 
+
+
+/*
 
 namespace mobility{
 Define_Module(Sat_Mob_SatelliteMobility);
@@ -316,4 +318,4 @@ void Sat_Mob_SatelliteMobility::fixIfHostGetsOutside() {
 }
 }  // namespace mobility
 
-
+*/

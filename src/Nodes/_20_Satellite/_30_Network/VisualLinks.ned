@@ -13,22 +13,14 @@
 // along with this program.  If not, see http://www.gnu.org/licenses/.
 // 
 
-package Nodes._20_Satellite.DSL._30_Network;
+package Nodes._20_Satellite._30_Network;
 
-import Global.Utilities.LayerForwarder;
 
-module SatelliteNetworkLayer_DSL extends LayerForwarder
+
+channel VisualLinks extends ned.DatarateChannel
 {
     parameters:
-        layerName = default("SatelliteNetworkLayerDSL");
-        @display("i=block/tunnel");
-	gates:
-        // LoRa gates
-        input lowerLayerLoRaIn @labels(LoRaGate/up);
-        output lowerLayerLoRaOut @labels(LoRaGate/down);
-                
-        input lowerLayerGWLoRaIn @labels(LoRaGate/up);
-        output lowerLayerGWLoRaOut @labels(LoRaGate/down);
-        
-            
+        @display("ls=green,3,arrow=both"); // Línea verde, grosor 3, flechas en ambos extremos
+        //double delay @unit(s) = default(0s);
+        //double datarate @unit(bps) = default(1Gbps);
 }
