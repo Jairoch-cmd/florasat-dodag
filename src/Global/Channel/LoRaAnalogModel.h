@@ -21,10 +21,10 @@
 #include "inet/physicallayer/wireless/common/analogmodel/packetlevel/ScalarNoise.h"
 
 #include "LoRaBandListening.h"
-#include "mobility/GroundStationMobility.h"
-#include "mobility/SatelliteMobility.h"
-#include "mobility/SatMobility.h"
-#include "mobility/UniformGroundMobility.h"
+#include "Nodes/_30_Station/_60_Mobility/GroundStationMobility.h"
+#include "Nodes/_20_Station/_60_Mobility/SatelliteMobility.h"
+#include "Nodes/_20_Station/_60_Mobility/SatMobility.h"
+#include "Nodes/_10_Terminal/_60_Mobility/Ter_Mob_UniformGroundMobility.h"
 
 namespace flora {
 

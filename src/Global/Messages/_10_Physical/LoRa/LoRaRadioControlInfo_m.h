@@ -1,5 +1,5 @@
 //
-// Generated file, do not edit! Created by opp_msgtool 6.0 from src/Global/Messages/_10_Physical/LoRa/LoRaRadioControlInfo.msg.
+// Generated file, do not edit! Created by opp_msgtool 6.0 from Global/Messages/_10_Physical/LoRa/LoRaRadioControlInfo.msg.
 //
 
 #ifndef __FLORA_LORARADIOCONTROLINFO_M_H
@@ -39,7 +39,7 @@ using namespace inet;
 namespace flora {
 
 /**
- * Enum generated from <tt>src/Global/Messages/_10_Physical/LoRa/LoRaRadioControlInfo.msg:35</tt> by opp_msgtool.
+ * Enum generated from <tt>Global/Messages/_10_Physical/LoRa/LoRaRadioControlInfo.msg:35</tt> by opp_msgtool.
  * <pre>
  * //
  * // Message kinds for sending commands to the radio.
@@ -58,7 +58,7 @@ inline void doParsimPacking(omnetpp::cCommBuffer *b, const LoRaRadioCommandCode&
 inline void doParsimUnpacking(omnetpp::cCommBuffer *b, LoRaRadioCommandCode& e) { int n; b->unpack(n); e = static_cast<LoRaRadioCommandCode>(n); }
 
 /**
- * Class generated from <tt>src/Global/Messages/_10_Physical/LoRa/LoRaRadioControlInfo.msg:43</tt> by opp_msgtool.
+ * Class generated from <tt>Global/Messages/_10_Physical/LoRa/LoRaRadioControlInfo.msg:43</tt> by opp_msgtool.
  * <pre>
  * //
  * // Control info attached to a configure command that is sent to the ~Radio.
@@ -114,7 +114,7 @@ class LoRaConfigureRadioCommand
 };
 
 /**
- * Class generated from <tt>src/Global/Messages/_10_Physical/LoRa/LoRaRadioControlInfo.msg:56</tt> by opp_msgtool.
+ * Class generated from <tt>Global/Messages/_10_Physical/LoRa/LoRaRadioControlInfo.msg:56</tt> by opp_msgtool.
  * <pre>
  * //
  * // Control info attached to a mac frame that is sent down to the ~Radio.
@@ -164,7 +164,7 @@ class LoRaTransmissionRequest
 };
 
 /**
- * Class generated from <tt>src/Global/Messages/_10_Physical/LoRa/LoRaRadioControlInfo.msg:67</tt> by opp_msgtool.
+ * Class generated from <tt>Global/Messages/_10_Physical/LoRa/LoRaRadioControlInfo.msg:67</tt> by opp_msgtool.
  * <pre>
  * //
  * // Control info attached to a mac frame that is sent up from the ~Radio.

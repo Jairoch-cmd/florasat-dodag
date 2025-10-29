@@ -1,5 +1,5 @@
 //
-// Generated file, do not edit! Created by opp_msgtool 6.0 from core/ISLDirection.msg.
+// Generated file, do not edit! Created by opp_msgtool 6.0 from Global/Utilities/ISLDirection.msg.
 //
 
 // Disable warnings about unused variables, empty switch stmts, etc:
@@ -150,15 +150,13 @@ void doParsimUnpacking(omnetpp::cCommBuffer *, T& t)
 
 }  // namespace omnetpp
 
-namespace flora {
 namespace core {
 namespace isldirection {
 
-Register_Enum(flora::core::isldirection::ISLDirection, (flora::core::isldirection::ISLDirection::LEFT, flora::core::isldirection::ISLDirection::UP, flora::core::isldirection::ISLDirection::RIGHT, flora::core::isldirection::ISLDirection::DOWN, flora::core::isldirection::ISLDirection::GROUNDLINK));
+Register_Enum(core::isldirection::ISLDirection, (core::isldirection::ISLDirection::LEFT, core::isldirection::ISLDirection::UP, core::isldirection::ISLDirection::RIGHT, core::isldirection::ISLDirection::DOWN, core::isldirection::ISLDirection::GROUNDLINK));
 
 }  // namespace isldirection
 }  // namespace core
-}  // namespace flora
 
 namespace omnetpp {
 

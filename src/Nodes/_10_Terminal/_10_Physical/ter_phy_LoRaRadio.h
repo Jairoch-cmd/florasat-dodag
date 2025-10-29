@@ -13,8 +13,8 @@
 // along with this program.  If not, see http://www.gnu.org/licenses/.
 // 
 
-#ifndef LORA_LORARADIO_H_
-#define LORA_LORARADIO_H_
+#ifndef LORA_TER_PHY_LORARADIO_H_
+#define LORA_TER_PHY_LORARADIO_H_
 
 #include "inet/common/packet/Packet.h"
 #include "inet/physicallayer/wireless/common/base/packetlevel/FlatRadioBase.h"
@@ -37,7 +37,7 @@ using inet::physicallayer::IRadioMedium;
 using inet::physicallayer::IRadioSignal;
 using inet::physicallayer::WirelessSignal;
 
-class LoRaRadio : public inet::physicallayer::FlatRadioBase
+class ter_phy_LoRaRadio : public inet::physicallayer::FlatRadioBase
 {
 public:
   static simsignal_t minSNIRSignal;
@@ -84,8 +84,8 @@ protected:
   virtual void sendUp(Packet *macFrame) override;
 
 public:
-  LoRaRadio() = default;
-  virtual ~LoRaRadio() = default;
+  ter_phy_LoRaRadio() = default;
+  virtual ~ter_phy_LoRaRadio() = default;
 
   bool iAmGateway = false;
   double getCurrentTxPower() const;
@@ -118,4 +118,4 @@ public:
 
 } // namespace flora
 
-#endif /* LORA_LORARADIO_H_ */
+#endif /* LORA_ter_phy_LoRaRadio_H_ */

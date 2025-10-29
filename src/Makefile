@@ -2,7 +2,7 @@
 # OMNeT++/OMNEST Makefile for $(LIB_PREFIX)florasat
 #
 # This file was generated with the command:
-#  opp_makemake --make-so -f --deep -o florasat -O out -KINET4_3_2_PROJ=/omnetpp-6.0.3/samples/inet4.3_2 -DINET_IMPORT -I. -I$$\(INET4_3_2_PROJ\)/src -L/usr/local/opt/openssl/lib -L/home/juanfraire/git/leosatellites -L$$\(INET4_3_2_PROJ\)/src -lINET$$\(D\)
+#  opp_makemake --make-so -f --deep -o florasat -O out -KINET4_3_PROJ=../../inet4.3 -DINET_IMPORT -I. -I$$\(INET4_3_PROJ\)/src -L$$\(INET4_3_PROJ\)/src -lINET$$\(D\)
 #
 
 # Name of target to be created (-o option)
@@ -14,13 +14,13 @@ TARGET_IMPDEF = $(TARGET_NAME)$(IMPDEF_SUFFIX)
 TARGET_FILES = $(TARGET_DIR)/$(TARGET)
 
 # C++ include paths (with -I)
-INCLUDE_PATH = -I. -I$(INET4_3_2_PROJ)/src
+INCLUDE_PATH = -I. -I$(INET4_3_PROJ)/src
 
 # Additional object and library files to link with
 EXTRA_OBJS =
 
 # Additional libraries (-L, -l options)
-LIBS = $(LDFLAG_LIBPATH)/usr/local/opt/openssl/lib $(LDFLAG_LIBPATH)/home/juanfraire/git/leosatellites $(LDFLAG_LIBPATH)$(INET4_3_2_PROJ)/src  -lINET$(D)
+LIBS = $(LDFLAG_LIBPATH)$(INET4_3_PROJ)/src  -lINET$(D)
 
 # Output directory
 PROJECT_OUTPUT_DIR = ../out
@@ -29,10 +29,23 @@ O = $(PROJECT_OUTPUT_DIR)/$(CONFIGNAME)/$(PROJECTRELATIVE_PATH)
 
 # Object files for local .cc, .msg and .sm files
 OBJS = \
+    $O/Global/Channel/LoRaAnalogModel.o \
+    $O/Global/Channel/LoRaBandListening.o \
+    $O/Global/Channel/LoRaHataOkumura.o \
+    $O/Global/Channel/LoRaLogNormalShadowing.o \
+    $O/Global/Channel/LoRaModulation.o \
+    $O/Global/Channel/LoRaPathLossOulu.o \
     $O/Global/Constellation_Creator/ConstellationCreator.o \
+    $O/Global/Medium/DSL/LoRaMedium.o \
+    $O/Global/Medium/DSL/LoRaMediumCache.o \
+    $O/Global/Medium/DSL/LoRaNeighborCache.o \
     $O/Global/Mobility/INorad.o \
     $O/Global/Topology_Control/ConstellationTopologyControl.o \
     $O/Global/Topology_Control/TopologyControlBase.o \
+    $O/Global/Transceiver/LoRaReceiver.o \
+    $O/Global/Transceiver/LoRaReception.o \
+    $O/Global/Transceiver/LoRaTransmission.o \
+    $O/Global/Transceiver/LoRaTransmitter.o \
     $O/Global/Utilities/FloraSignals.o \
     $O/Global/Utilities/ISLDirection.o \
     $O/Global/Utilities/ISLState.o \
@@ -55,17 +68,24 @@ OBJS = \
     $O/Global/Utilities/libnorad/cTLE.o \
     $O/Global/Utilities/libnorad/cVector.o \
     $O/Global/Utilities/libnorad/globals.o \
-    $O/Nodes/_10_Terminal/_20_Data_Link/Mac/ter-dlk-mac-kmac.o \
+    $O/Nodes/_10_Terminal/_10_Physical/LoRa/LoRaRadio.o \
     $O/Nodes/_10_Terminal/_40_Application/Ter_App.o \
     $O/Nodes/_10_Terminal/_60_Mobility/Ter_Mob_UniformGroundMobility.o \
+  $O/Nodes/_30_Station/_60_Mobility/GroundStationMobility.o \
     $O/Nodes/_20_Satellite/Sat.o \
+    $O/Nodes/_20_Satellite/DSL/_10_Physical/LoRa/LoRaGWRadio.o \
     $O/Nodes/_20_Satellite/DSL/_20_Data_Link/Mac/sat-dsl-link-mac-kmac.o \
+    $O/Nodes/_20_Satellite/GSL/_20_Data_Link/LoRa/DQ/DQSatelliteMac.o \
+    $O/Nodes/_20_Satellite/GSL/_20_Data_Link/LoRa/Mac/LoRaGWMac.o \
+    $O/Nodes/_20_Satellite/GSL/_20_Data_Link/LoRa/RESSIoT/RESSIoTSatelliteMac.o \
     $O/Nodes/_20_Satellite/GSL/_20_Data_Link/Mac/sat-gsl-link-mac-kmac.o \
     $O/Nodes/_20_Satellite/ISL/_10_Physical/ISLInterface.o \
     $O/Nodes/_20_Satellite/ISL/_20_Data_Link/Mac/sat-isl-ink-mac-kmac.o \
     $O/Nodes/_20_Satellite/ISL/_30_Network/SatelliteNetworkLayer_ISL.o \
     $O/Nodes/_20_Satellite/_60_Mobility/Sat_Mob_NoradA.o \
     $O/Nodes/_20_Satellite/_60_Mobility/Sat_Mob_SatelliteMobility.o \
+    $O/Global/Messages/_10_Physical/LoRa/LoRaPhyPreamble_m.o \
+    $O/Global/Messages/_10_Physical/LoRa/LoRaRadioControlInfo_m.o \
     $O/Global/Utilities/ISLDirection_m.o \
     $O/Nodes/_10_Terminal/_40_Application/LoRaAppPacket_m.o \
     $O/Nodes/_20_Satellite/_30_Network/Sat_Net_DropPacketTag_m.o \
@@ -75,6 +95,8 @@ OBJS = \
 
 # Message files
 MSGFILES = \
+    Global/Messages/_10_Physical/LoRa/LoRaPhyPreamble.msg \
+    Global/Messages/_10_Physical/LoRa/LoRaRadioControlInfo.msg \
     Global/Utilities/ISLDirection.msg \
     Nodes/_10_Terminal/_40_Application/LoRaAppPacket.msg \
     Nodes/_20_Satellite/_30_Network/Sat_Net_DropPacketTag.msg \
@@ -86,7 +108,7 @@ MSGFILES = \
 SMFILES =
 
 # Other makefile variables (-K)
-INET4_3_2_PROJ=/omnetpp-6.0.3/samples/inet4.3_2
+INET4_3_PROJ=../../inet4.3
 
 #------------------------------------------------------------------------------
 
@@ -107,7 +129,7 @@ include $(CONFIGFILE)
 # Simulation kernel and user interface libraries
 OMNETPP_LIBS = -loppenvir$D $(KERNEL_LIBS) $(SYS_LIBS)
 ifneq ($(PLATFORM),win32)
-LIBS += -Wl,-rpath,$(abspath /usr/local/opt/openssl/lib) -Wl,-rpath,$(abspath /home/juanfraire/git/leosatellites) -Wl,-rpath,$(abspath $(INET4_3_2_PROJ)/src)
+LIBS += -Wl,-rpath,$(abspath $(INET4_3_PROJ)/src)
 endif
 
 COPTS = $(CFLAGS) $(IMPORT_DEFINES) -DINET_IMPORT $(INCLUDE_PATH) -I$(OMNETPP_INCL_DIR)

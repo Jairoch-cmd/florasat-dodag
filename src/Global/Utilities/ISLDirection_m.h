@@ -1,9 +1,9 @@
 //
-// Generated file, do not edit! Created by opp_msgtool 6.0 from core/ISLDirection.msg.
+// Generated file, do not edit! Created by opp_msgtool 6.0 from Global/Utilities/ISLDirection.msg.
 //
 
-#ifndef __FLORA__CORE__ISLDIRECTION_ISLDIRECTION_M_H
-#define __FLORA__CORE__ISLDIRECTION_ISLDIRECTION_M_H
+#ifndef __CORE__ISLDIRECTION_ISLDIRECTION_M_H
+#define __CORE__ISLDIRECTION_ISLDIRECTION_M_H
 
 #if defined(__clang__)
 #  pragma clang diagnostic ignored "-Wreserved-id-macro"
@@ -17,22 +17,19 @@
 #endif
 
 
-namespace flora {
 namespace core {
 namespace isldirection {
 
 
 }  // namespace isldirection
 }  // namespace core
-}  // namespace flora
 
 
-namespace flora {
 namespace core {
 namespace isldirection {
 
 /**
- * Enum generated from <tt>core/ISLDirection.msg:3</tt> by opp_msgtool.
+ * Enum generated from <tt>Global/Utilities/ISLDirection.msg:3</tt> by opp_msgtool.
  * <pre>
  * enum ISLDirection
  * {
@@ -58,7 +55,6 @@ inline void doParsimUnpacking(omnetpp::cCommBuffer *b, ISLDirection& e) { int n;
 
 }  // namespace isldirection
 }  // namespace core
-}  // namespace flora
 
 
 namespace omnetpp {
@@ -66,5 +62,5 @@ namespace omnetpp {
 
 }  // namespace omnetpp
 
-#endif // ifndef __FLORA__CORE__ISLDIRECTION_ISLDIRECTION_M_H
+#endif // ifndef __CORE__ISLDIRECTION_ISLDIRECTION_M_H
 

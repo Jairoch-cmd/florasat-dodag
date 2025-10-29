@@ -18,15 +18,10 @@
 #include "inet/physicallayer/wireless/common/contract/packetlevel/IRadioMedium.h"
 #include "inet/physicallayer/wireless/common/analogmodel/packetlevel/ScalarAnalogModel.h"
 #include "inet/physicallayer/wireless/common/analogmodel/packetlevel/ScalarReception.h"
-#include "LoRa/transceiver/LoRaReception.h"
-#include "LoRa/transceiver/LoRaTransmission.h"
-#include "LoRa/transceiver/LoRaReceiver.h"
-#include "LoRa/Terminal/LoRaRadio.h"
-
-#include "mobility/GroundStationMobility.h"
-#include "mobility/SatelliteMobility.h"
-#include "mobility/UniformGroundMobility.h"
-#include "mobility/SatMobility.h"
+#include "Global/Transceiver/LoRaReception.h"
+#include "Global/Transceiver/LoRaTransmission.h"
+#include "Global/Transceiver/LoRaReceiver.h"
+#include "Nodes/_10_Terminal/_10_Physical/LoRa/LoRaRadio.h"
 
 namespace flora {
 

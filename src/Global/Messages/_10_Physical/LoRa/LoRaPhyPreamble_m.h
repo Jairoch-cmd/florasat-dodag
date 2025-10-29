@@ -1,5 +1,5 @@
 //
-// Generated file, do not edit! Created by opp_msgtool 6.0 from src/Global/Messages/_10_Physical/LoRa/LoRaPhyPreamble.msg.
+// Generated file, do not edit! Created by opp_msgtool 6.0 from Global/Messages/_10_Physical/LoRa/LoRaPhyPreamble.msg.
 //
 
 #ifndef __FLORA_LORAPHYPREAMBLE_M_H
@@ -39,7 +39,7 @@ using namespace inet;
 namespace flora {
 
 /**
- * Class generated from <tt>src/Global/Messages/_10_Physical/LoRa/LoRaPhyPreamble.msg:27</tt> by opp_msgtool.
+ * Class generated from <tt>Global/Messages/_10_Physical/LoRa/LoRaPhyPreamble.msg:27</tt> by opp_msgtool.
  * <pre>
  * class LoRaPhyPreamble extends inet::FieldsChunk
  * {

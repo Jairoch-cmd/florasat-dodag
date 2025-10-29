@@ -13,7 +13,7 @@
 // along with this program.  If not, see http://www.gnu.org/licenses/.
 // 
 
-#include "LoRaRadio.h"
+#include "ter_phy_LoRaRadio.h"
 
 #include <cmath>
 #include <cstring>
@@ -32,16 +32,16 @@
 
 namespace flora {
 
-Define_Module(LoRaRadio);
+Define_Module(ter_phy_LoRaRadio);
 
-simsignal_t LoRaRadio::minSNIRSignal = cComponent::registerSignal("minSNIR");
-simsignal_t LoRaRadio::packetErrorRateSignal = cComponent::registerSignal("packetErrorRate");
-simsignal_t LoRaRadio::bitErrorRateSignal = cComponent::registerSignal("bitErrorRate");
-simsignal_t LoRaRadio::symbolErrorRateSignal = cComponent::registerSignal("symbolErrorRate");
-simsignal_t LoRaRadio::droppedPacket = cComponent::registerSignal("droppedPacket");
+simsignal_t ter_phy_LoRaRadio::minSNIRSignal = cComponent::registerSignal("minSNIR");
+simsignal_t ter_phy_LoRaRadio::packetErrorRateSignal = cComponent::registerSignal("packetErrorRate");
+simsignal_t ter_phy_LoRaRadio::bitErrorRateSignal = cComponent::registerSignal("bitErrorRate");
+simsignal_t ter_phy_LoRaRadio::symbolErrorRateSignal = cComponent::registerSignal("symbolErrorRate");
+simsignal_t ter_phy_LoRaRadio::droppedPacket = cComponent::registerSignal("droppedPacket");
 
 
-void LoRaRadio::initialize(int stage)
+void ter_phy_LoRaRadio::initialize(int stage)
 {
     FlatRadioBase::initialize(stage);
     if (stage == INITSTAGE_LOCAL) {
@@ -50,7 +50,7 @@ void LoRaRadio::initialize(int stage)
     }
 }
 
-std::ostream& LoRaRadio::printToStream(std::ostream& stream, int level, int evFlags) const
+std::ostream& ter_phy_LoRaRadio::printToStream(std::ostream& stream, int level, int evFlags) const
 {
     stream << static_cast<const cSimpleModule *>(this);
     if (level <= PRINT_LEVEL_TRACE)
@@ -61,7 +61,7 @@ std::ostream& LoRaRadio::printToStream(std::ostream& stream, int level, int evFl
 }
 
 
-const ITransmission *LoRaRadio::getTransmissionInProgress() const
+const ITransmission *ter_phy_LoRaRadio::getTransmissionInProgress() const
 {
     if (!transmissionTimer->isScheduled())
         return nullptr;
@@ -69,7 +69,7 @@ const ITransmission *LoRaRadio::getTransmissionInProgress() const
         return static_cast<WirelessSignal *>(transmissionTimer->getContextPointer())->getTransmission();
 }
 
-const ITransmission *LoRaRadio::getReceptionInProgress() const
+const ITransmission *ter_phy_LoRaRadio::getReceptionInProgress() const
 {
     if (receptionTimer == nullptr)
         return nullptr;
@@ -77,17 +77,17 @@ const ITransmission *LoRaRadio::getReceptionInProgress() const
         return static_cast<WirelessSignal *>(receptionTimer->getControlInfo())->getTransmission();
 }
 
-IRadioSignal::SignalPart LoRaRadio::getTransmittedSignalPart() const
+IRadioSignal::SignalPart ter_phy_LoRaRadio::getTransmittedSignalPart() const
 {
     return transmittedSignalPart;
 }
 
-IRadioSignal::SignalPart LoRaRadio::getReceivedSignalPart() const
+IRadioSignal::SignalPart ter_phy_LoRaRadio::getReceivedSignalPart() const
 {
     return receivedSignalPart;
 }
 
-void LoRaRadio::handleMessageWhenDown(cMessage *message)
+void ter_phy_LoRaRadio::handleMessageWhenDown(cMessage *message)
 {
     if (message->getArrivalGate() == radioIn || isReceptionTimer(message))
         delete message;
@@ -95,7 +95,7 @@ void LoRaRadio::handleMessageWhenDown(cMessage *message)
         OperationalBase::handleMessageWhenDown(message);
 }
 
-void LoRaRadio::handleMessageWhenUp(cMessage *message)
+void ter_phy_LoRaRadio::handleMessageWhenUp(cMessage *message)
 {
     if (message->isSelfMessage()) {
         handleSelfMessage(message);
@@ -128,12 +128,12 @@ void LoRaRadio::handleMessageWhenUp(cMessage *message)
     throw cRuntimeError("Unknown arrival gate '%s'.", arrivalGate->getFullName());
 }
 
-void LoRaRadio::handleSelfMessage(cMessage *message)
+void ter_phy_LoRaRadio::handleSelfMessage(cMessage *message)
 {
     FlatRadioBase::handleSelfMessage(message);
 }
 
-void LoRaRadio::handleTransmissionTimer(cMessage *message)
+void ter_phy_LoRaRadio::handleTransmissionTimer(cMessage *message)
 {
     switch (static_cast<IRadioSignal::SignalPart>(message->getKind())) {
         case IRadioSignal::SIGNAL_PART_PREAMBLE:
@@ -149,7 +149,7 @@ void LoRaRadio::handleTransmissionTimer(cMessage *message)
     }
 }
 
-void LoRaRadio::handleReceptionTimer(cMessage *message)
+void ter_phy_LoRaRadio::handleReceptionTimer(cMessage *message)
 {
     switch (static_cast<IRadioSignal::SignalPart>(message->getKind())) {
         case IRadioSignal::SIGNAL_PART_PREAMBLE:
@@ -165,7 +165,7 @@ void LoRaRadio::handleReceptionTimer(cMessage *message)
     }
 }
 
-void LoRaRadio::handleUpperCommand(cMessage *message)
+void ter_phy_LoRaRadio::handleUpperCommand(cMessage *message)
 {
     if (message->getKind() == RADIO_C_CONFIGURE) {
         ConfigureRadioCommand *configureCommand = check_and_cast<ConfigureRadioCommand *>(message->getControlInfo());
@@ -176,12 +176,12 @@ void LoRaRadio::handleUpperCommand(cMessage *message)
         throw cRuntimeError("Unsupported command");
 }
 
-void LoRaRadio::handleLowerCommand(cMessage *message)
+void ter_phy_LoRaRadio::handleLowerCommand(cMessage *message)
 {
     throw cRuntimeError("Unsupported command");
 }
 
-void LoRaRadio::handleUpperPacket(Packet *packet)
+void ter_phy_LoRaRadio::handleUpperPacket(Packet *packet)
 {
     emit(packetReceivedFromUpperSignal, packet);
     if (!isTransmitterMode(radioMode)) {
@@ -218,7 +218,7 @@ void LoRaRadio::handleUpperPacket(Packet *packet)
     startTransmission(packet, part);
 }
 
-void LoRaRadio::handleSignal(WirelessSignal *radioFrame)
+void ter_phy_LoRaRadio::handleSignal(WirelessSignal *radioFrame)
 {
     auto receptionTimer = createReceptionTimer(radioFrame);
     if (separateReceptionParts)
@@ -227,7 +227,7 @@ void LoRaRadio::handleSignal(WirelessSignal *radioFrame)
         startReception(receptionTimer, IRadioSignal::SIGNAL_PART_WHOLE);
 }
 
-void LoRaRadio::startTransmission(Packet *macFrame, IRadioSignal::SignalPart part)
+void ter_phy_LoRaRadio::startTransmission(Packet *macFrame, IRadioSignal::SignalPart part)
 {
     auto signal = createSignal(macFrame);
     auto transmission = signal->getTransmission();
@@ -272,28 +272,28 @@ void LoRaRadio::startTransmission(Packet *macFrame, IRadioSignal::SignalPart par
     check_and_cast<RadioMedium *>(medium)->emit(IRadioMedium::signalDepartureStartedSignal, check_and_cast<const cObject *>(transmission));
 }
 
-void LoRaRadio::continueTransmission()
+void ter_phy_LoRaRadio::continueTransmission()
 {
     FlatRadioBase::continueTransmission();
 }
 
-void LoRaRadio::endTransmission()
+void ter_phy_LoRaRadio::endTransmission()
 {
     FlatRadioBase::endTransmission();
 
 }
 
-void LoRaRadio::abortTransmission()
+void ter_phy_LoRaRadio::abortTransmission()
 {
     FlatRadioBase::abortTransmission();
 }
 
-WirelessSignal *LoRaRadio::createSignal(Packet *packet) const
+WirelessSignal *ter_phy_LoRaRadio::createSignal(Packet *packet) const
 {
     return FlatRadioBase::createSignal(packet);
 }
 
-void LoRaRadio::startReception(cMessage *timer, IRadioSignal::SignalPart part)
+void ter_phy_LoRaRadio::startReception(cMessage *timer, IRadioSignal::SignalPart part)
 {
     auto signal = static_cast<WirelessSignal *>(timer->getControlInfo());
     auto arrival = signal->getArrival();
@@ -309,7 +309,7 @@ void LoRaRadio::startReception(cMessage *timer, IRadioSignal::SignalPart part)
             emit(receptionStartedSignal, check_and_cast<const cObject *>(reception));
         }
         else if (!hasActiveReception) {
-            emit(LoRaRadio::droppedPacket, 0);
+            emit(ter_phy_LoRaRadio::droppedPacket, 0);
         }
 
         EV_INFO << "Reception started: " << (success ? "successful" : "unsuccessful")
@@ -327,12 +327,12 @@ void LoRaRadio::startReception(cMessage *timer, IRadioSignal::SignalPart part)
 
 }
 
-void LoRaRadio::continueReception(cMessage *timer)
+void ter_phy_LoRaRadio::continueReception(cMessage *timer)
 {
     FlatRadioBase::continueReception(timer);
 }
 
-void LoRaRadio::decapsulate(Packet *packet) const
+void ter_phy_LoRaRadio::decapsulate(Packet *packet) const
 {
     auto tag = packet->addTag<LoRaTag>();
     auto preamble = packet->popAtFront<LoRaPhyPreamble>();
@@ -345,7 +345,7 @@ void LoRaRadio::decapsulate(Packet *packet) const
     tag->setUseHeader(preamble->getUseHeader());
 }
 
-void LoRaRadio::endReception(cMessage *timer)
+void ter_phy_LoRaRadio::endReception(cMessage *timer)
 {
     auto part = (IRadioSignal::SignalPart)timer->getKind();
     auto signal = static_cast<WirelessSignal *>(timer->getControlInfo());
@@ -368,7 +368,7 @@ void LoRaRadio::endReception(cMessage *timer)
             sendUp(macFrame);
 
         else {
-            emit(LoRaRadio::droppedPacket, 0);
+            emit(ter_phy_LoRaRadio::droppedPacket, 0);
             delete macFrame;
         }
         receptionTimer = nullptr;
@@ -384,20 +384,20 @@ void LoRaRadio::endReception(cMessage *timer)
     check_and_cast<RadioMedium *>(medium)->emit(IRadioMedium::signalArrivalEndedSignal, check_and_cast<const cObject *>(reception));
 }
 
-void LoRaRadio::abortReception(cMessage *timer)
+void ter_phy_LoRaRadio::abortReception(cMessage *timer)
 {
     if (timer == receptionTimer)
         hasActiveReception = false;
     FlatRadioBase::abortReception(timer);
 }
 
-void LoRaRadio::captureReception(cMessage *timer)
+void ter_phy_LoRaRadio::captureReception(cMessage *timer)
 {
     // TODO: this would be called when the receiver switches to a stronger signal while receiving a weaker one
     throw cRuntimeError("Not yet implemented");
 }
 
-void LoRaRadio::sendUp(Packet *macFrame)
+void ter_phy_LoRaRadio::sendUp(Packet *macFrame)
 {
     auto signalPowerInd = macFrame->findTag<SignalPowerInd>();
     if (signalPowerInd == nullptr)
@@ -421,12 +421,12 @@ void LoRaRadio::sendUp(Packet *macFrame)
 }
 
 
-double LoRaRadio::getCurrentTxPower() const
+double ter_phy_LoRaRadio::getCurrentTxPower() const
 {
     return currentTxPower;
 }
 
-void LoRaRadio::setCurrentTxPower(double txPower)
+void ter_phy_LoRaRadio::setCurrentTxPower(double txPower)
 {
     currentTxPower = txPower;
 }

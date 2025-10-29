@@ -1,5 +1,5 @@
 //
-// Generated file, do not edit! Created by opp_msgtool 6.0 from src/Global/Messages/_10_Physical/LoRa/LoRaRadioControlInfo.msg.
+// Generated file, do not edit! Created by opp_msgtool 6.0 from Global/Messages/_10_Physical/LoRa/LoRaRadioControlInfo.msg.
 //
 
 // Disable warnings about unused variables, empty switch stmts, etc:
