@@ -97,4 +97,4 @@ void INorad::setJulian(std::tm* currentTime) {
                             currentTime->tm_min, 0);
 }
 
-}  // namespace flora
+}  // namespace global

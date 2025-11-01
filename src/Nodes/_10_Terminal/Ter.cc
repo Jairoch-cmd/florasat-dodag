@@ -56,12 +56,12 @@ const std::set<int>& Ter::getSatellites() const {
 }
 
 void Ter::addSatellite(int satId) {
-    ASSERT(!core::utils::set::contains(satellites, satId));
+    ASSERT(!set::contains(satellites, satId));
     satellites.emplace(satId);
 }
 
 void Ter::removeSatellite(int satId) {
-    ASSERT(core::utils::set::contains(satellites, satId));
+    ASSERT(set::contains(satellites, satId));
     satellites.erase(satId);
 }
 
@@ -70,7 +70,7 @@ bool Ter::isConnectedToAnySat() {
 }
 
 bool Ter::isConnectedTo(int satId) {
-    return core::utils::set::contains(satellites, satId);
+    return set::contains(satellites, satId);
 }
 
 void Ter::handleMessage(cMessage *msg) {

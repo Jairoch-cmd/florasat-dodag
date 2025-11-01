@@ -28,7 +28,6 @@
 using namespace omnetpp;
 using namespace satellite;
 using namespace topologycontrol;
-//using namespace flora::ground;
 using namespace Global;
 using namespace core::walkertype;
 using namespace inet;//::physicallayer;

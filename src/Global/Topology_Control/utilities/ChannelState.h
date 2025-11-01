@@ -13,7 +13,6 @@
 
 using namespace omnetpp;
 
-//namespace flora {
 namespace topologycontrol {
 
 /** @brief Used to indicate if there was a state change to a channel. UPDATED is equal to UNCHANGED. */
@@ -25,6 +24,5 @@ enum ChannelState {
 };
 
 }  // namespace topologycontrol
-//}  // namespace flora
 
 #endif  // __FLORA_TOPOLOGYCONTROL_UTILITIES_CHANNELSTATE_H_

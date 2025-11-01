@@ -10,8 +10,6 @@
 
 #include <string>
 #include <map>
-
-namespace flora {
 namespace topologycontrol {
 
 /** @brief Prints a map where the second argument has a toString method. */
@@ -29,6 +27,5 @@ void PrintMap(std::map<Z, T> &map) {
 };
 
 }  // namespace topologycontrol
-}  // namespace flora
 
 #endif // __FLORA_TOPOLOGYCONTROL_UTILITIES_PRINT_MAP_H_

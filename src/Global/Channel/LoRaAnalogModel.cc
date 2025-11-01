@@ -21,9 +21,12 @@
 #include "Global/Transceiver/LoRaReception.h"
 #include "Global/Transceiver/LoRaTransmission.h"
 #include "Global/Transceiver/LoRaReceiver.h"
-#include "Nodes/_10_Terminal/_10_Physical/LoRa/LoRaRadio.h"
+#include "Nodes/_10_Terminal/_10_Physical/Ter_Phy_LoRaRadio.h"
 
-namespace flora {
+using namespace mobility;
+using namespace transceiver;
+
+namespace channel {
 
 Define_Module(LoRaAnalogModel);
 
@@ -97,22 +100,22 @@ W LoRaAnalogModel::computeReceptionPower(const IRadio *receiverRadio, const ITra
     double distance = 0; //m
 
     // if receiver is a node
-    if (const UniformGroundMobility *receiverGroundMobility = dynamic_cast<const UniformGroundMobility*>(receiverMobility))
+    if (const Ter_Mob_UniformGroundMobility *receiverGroundMobility = dynamic_cast<const Ter_Mob_UniformGroundMobility*>(receiverMobility))
     {
-        if (const SatelliteMobility *transmitterSatMobility = dynamic_cast<const SatelliteMobility*>(transmitterMobility))
+        if (const Sat_Mob_SatelliteMobility *transmitterSatMobility = dynamic_cast<const Sat_Mob_SatelliteMobility*>(transmitterMobility))
             distance = receiverGroundMobility->getDistance(transmitterSatMobility->getLatitude(), transmitterSatMobility->getLongitude(), transmitterSatMobility->getAltitude());
 
-        if (const UniformGroundMobility *transmitterGroundMobility = dynamic_cast<const UniformGroundMobility*>(transmitterMobility))
+        if (const Ter_Mob_UniformGroundMobility *transmitterGroundMobility = dynamic_cast<const Ter_Mob_UniformGroundMobility*>(transmitterMobility))
             distance = receiverGroundMobility->getDistance(transmitterGroundMobility->getLatitude(), transmitterGroundMobility->getLongitude(), 0);
     }
 
     // if receiver is a satellite
-    if (const SatelliteMobility *receiverSatMobility = dynamic_cast<const SatelliteMobility*>(receiverMobility))
+    if (const Sat_Mob_SatelliteMobility *receiverSatMobility = dynamic_cast<const Sat_Mob_SatelliteMobility*>(receiverMobility))
     {
-        if (const SatelliteMobility *transmitterSatMobility = dynamic_cast<const SatelliteMobility*>(transmitterMobility))
+        if (const Sat_Mob_SatelliteMobility *transmitterSatMobility = dynamic_cast<const Sat_Mob_SatelliteMobility*>(transmitterMobility))
             distance = receiverSatMobility->getDistance(transmitterSatMobility->getLatitude(), transmitterSatMobility->getLongitude(), transmitterSatMobility->getAltitude());
 
-        if (const UniformGroundMobility *transmitterGroundMobility = dynamic_cast<const UniformGroundMobility*>(transmitterMobility))
+        if (const Ter_Mob_UniformGroundMobility *transmitterGroundMobility = dynamic_cast<const Ter_Mob_UniformGroundMobility*>(transmitterMobility))
             distance = receiverSatMobility->getDistance(transmitterGroundMobility->getLatitude(), transmitterGroundMobility->getLongitude(), 0);
 
         distance = distance*1000; // SatelliteMobility->getDistance() method returns distance in km
@@ -120,16 +123,16 @@ W LoRaAnalogModel::computeReceptionPower(const IRadio *receiverRadio, const ITra
 
     //const SatMobility *receiverSatMobility = dynamic_cast<const SatMobility *>(mobility)
     // if receiver is a satellite
-    if (const SatMobility *receiverSatMobility = dynamic_cast<const SatMobility*>(receiverMobility))
-    {
-        if (const SatMobility *transmitterSatMobility = dynamic_cast<const SatMobility*>(transmitterMobility))
-            distance = receiverSatMobility->getDistance(transmitterSatMobility->getLatitude(), transmitterSatMobility->getLongitude(), transmitterSatMobility->getAltitude());
-
-        if (const UniformGroundMobility *transmitterGroundMobility = dynamic_cast<const UniformGroundMobility*>(transmitterMobility))
-            distance = receiverSatMobility->getDistance(transmitterGroundMobility->getLatitude(), transmitterGroundMobility->getLongitude(), 0);
-
-        distance = distance*1000; // SatelliteMobility->getDistance() method returns distance in km
-    }
+//    if (const SatMobility *receiverSatMobility = dynamic_cast<const SatMobility*>(receiverMobility))
+//    {
+//        if (const SatMobility *transmitterSatMobility = dynamic_cast<const SatMobility*>(transmitterMobility))
+//            distance = receiverSatMobility->getDistance(transmitterSatMobility->getLatitude(), transmitterSatMobility->getLongitude(), transmitterSatMobility->getAltitude());
+//
+//        if (const UniformGroundMobility *transmitterGroundMobility = dynamic_cast<const UniformGroundMobility*>(transmitterMobility))
+//            distance = receiverSatMobility->getDistance(transmitterGroundMobility->getLatitude(), transmitterGroundMobility->getLongitude(), 0);
+//
+//        distance = distance*1000; // SatelliteMobility->getDistance() method returns distance in km
+//    }
 
     const INarrowbandSignal *narrowbandSignalAnalogModel = check_and_cast<const INarrowbandSignal *>(transmission->getAnalogModel());
     const IScalarSignal *scalarSignalAnalogModel = check_and_cast<const IScalarSignal *>(transmission->getAnalogModel());

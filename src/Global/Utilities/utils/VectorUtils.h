@@ -3,10 +3,7 @@
 #include <sstream>
 #include <string>
 
-namespace flora {
 namespace core {
-namespace utils {
-namespace vector {
 
 template <typename Iterator>
 [[nodiscard]] std::string toString(Iterator begin, Iterator end) {
@@ -24,7 +21,4 @@ template <typename Iterator>
     return stream.str();
 }
 
-}  // namespace vector
-}  // namespace utils
 }  // namespace core
-}  // namespace flora

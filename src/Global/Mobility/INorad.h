@@ -67,6 +67,6 @@ class INorad : public cSimpleModule {
     cCoordGeo geoCoord;
 };
 
-}  // namespace flora
+}  // namespace global
 
 #endif /* GLOBAL_MOBILITY_INORAD_H_ */

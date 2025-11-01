@@ -6,7 +6,6 @@
 
 #include "Global/Utilities/Constants.h"
 
-//namespace flora {
 namespace core {
 
 enum class ISLState {
@@ -21,4 +20,3 @@ std::ostream &operator<<(std::ostream &stream, ISLState state);
 [[nodiscard]] ISLState fromString(const std::string &text);
 
 }  // namespace core
-//}  // namespace flora

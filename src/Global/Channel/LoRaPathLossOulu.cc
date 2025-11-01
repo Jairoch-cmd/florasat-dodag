@@ -15,7 +15,7 @@
 
 #include "LoRaPathLossOulu.h"
 
-namespace flora {
+namespace channel {
 
 Define_Module(LoRaPathLossOulu);
 

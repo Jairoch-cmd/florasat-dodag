@@ -25,15 +25,15 @@ module Satellite extends LayerForwarder
         @display("p=695.185,549.115;i=satellit_blue");
         @class(satellite::Sat);
         layerName = default("Satellite");
-        
+
         //*.interfaceTableModule = default(absPath(".interfaceTable"));
         //*.net.nic.interfaceTableModule = default(absPath("^.interfaceTable"));
-        *.routingTableModule = default(routingTableType != "" ? absPath(".routingTable") : "");
-        *.energySourceModule = default(exists(energyStorage) ? absPath(".energyStorage") : "");
-        
-		double upperLatitudeBound = default(70.0);
+        // *.routingTableModule = default(routingTableType != "" ? absPath(".routingTable") : "");
+        // *.energySourceModule = default(exists(energyStorage) ? absPath(".energyStorage") : "");
+
+        double upperLatitudeBound = default(70.0);
         double lowerLatitudeBound = default(-70.0);
-	gates:
+    gates:
         // ISL gates
         input leftIn;
         output leftOut;
@@ -46,8 +46,8 @@ module Satellite extends LayerForwarder
 
         input groundLinkIn[40];
         output groundLinkOut[40];
-        
-        
+
+
     submodules:
         phyDSL: SatellitePhysicalLayer_DSL {
             @display("p=100,260");
@@ -77,18 +77,18 @@ module Satellite extends LayerForwarder
             @display("p=170,50");
         }
         energy: SatelliteEnergy {
-            @display("p=273,108");
+            @display("p=355,167");
         }
         mobility: Sat_Mob_SatelliteMobility {
-            @display("p=306,41");
+            @display("p=355,89");
         }
         NoradModule: Sat_Mob_NoradA {
-            @display("p=311,190");
+            @display("p=354,241");
         }
-        
-	
-     	
-     	       
+
+
+
+
     connections allowunconnected:
         dlkDSL.lowerOut --> phyDSL.upperIn;
         phyDSL.upperOut --> dlkDSL.lowerIn;
@@ -107,8 +107,8 @@ module Satellite extends LayerForwarder
 
         net.lowerOutGSL --> dlkGSL.upperIn;
         dlkGSL.upperOut --> net.lowerInGSL;
-        
-        
+
+
         ///app.lowerOut --> net.upperIn;
         ///net.upperOut --> app.lowerIn;
 }

@@ -113,6 +113,8 @@ class Ter_App : public cSimpleModule, public ILifecycle {
         virtual ~Ter_App();
         simsignal_t LoRa_AppPacketSent;
 
+        std::pair<std::pair<int, int>, std::pair<int, int>> recalculateRoute();
+
         //LoRa physical layer parameters
         double loRaTP;
         units::values::Hz loRaCF;

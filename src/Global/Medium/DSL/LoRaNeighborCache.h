@@ -18,11 +18,11 @@
 #define LORAPHY_LORANEIGHBORCACHE_H_
 
 #include "inet/physicallayer/wireless/common/medium/RadioMedium.h"
-#include "LoRa/medium/LoRaMedium.h"
+#include "LoRaMedium.h"
 #include <set>
 #include <vector>
 
-namespace flora {
+namespace medium {
 
 class LoRaNeighborCache : public cSimpleModule, public INeighborCache
 {

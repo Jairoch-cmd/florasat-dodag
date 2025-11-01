@@ -23,5 +23,5 @@ module LoRaTransmitter extends NarrowbandTransmitterBase
         @signal[LoRaTransmissionCreated](type=bool); // optional
         @statistic[LoRaTransmissionCreated](source=LoRaTransmissionCreated; record=count);
         modulation = default("LoRaModulation");
-        @class(LoRaTransmitter);
+        @class(transceiver::LoRaTransmitter);
 }

@@ -13,23 +13,23 @@ module Terminal extends LayerForwarder
 {
     parameters:
         @networkNode();
-		*.interfaceTableModule = default(absPath(".interfaceTable"));
-        @display("bgb=270,203;i=device/accesspoint,gold,90;is=s");
-        //@display("i=device/accesspoint");
+        // *.interfaceTableModule = default(absPath(".interfaceTable"));
+        @display("bgb=269.43335,304.14;i=device/accesspoint,gold,90;is=s");
         @class(terminal::Ter);
         layerName = default("Terminal");
-		bool sendData @mutable = default(true);
+        bool sendData @mutable = default(true);
         int dstGsOrDev = default(0);
-        
+
     gates:
         input radioIn;
         output radioOut;
+        
     submodules:
         phy: TerminalPhysicalLayer {
             @display("p=100,250");
         }
         dlk: TerminalDataLinkLayer {
-            @display("p=100,180;i=block/layer");
+            @display("p=100,180");
         }
         net: TerminalNetworkLayer {
             @display("p=100,110");
@@ -43,6 +43,7 @@ module Terminal extends LayerForwarder
         mob: Ter_Mob_UniformGroundMobility {
             @display("p=240,220");
         }
+        
     connections allowunconnected:
         dlk.lowerOut --> phy.upperIn;
         phy.upperOut --> dlk.lowerIn;

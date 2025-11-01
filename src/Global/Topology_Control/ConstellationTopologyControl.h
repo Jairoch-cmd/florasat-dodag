@@ -15,7 +15,7 @@
 //#include "LoRaApp/SimpleLoRaApp.h"
 #include "Nodes/_10_Terminal/Ter.h"
 //#include "routing/core/DijkstraShortestPath.h"
-#include "Nodes/_20_Satellite/_30_Network/core/DijkstraShortestPath.h"
+#include "Global/Utilities/Routing_Core/DijkstraShortestPath.h"
 //#include "core/Timer.h"
 //#include "routing/RoutingBase.h"
 //#include "routing/RoutingBaseGs.h"

@@ -8,7 +8,8 @@
 #include "ISLInterface.h"
 
 #include "inet/common/packet/printer/PacketPrinter.h"
-#include "Nodes/_20_Satellite/_30_Network/Sat_Net_QueueInsertionTimeTag_m.h"
+#include "Global/Messages/_30_Network/Net_QueueInsertionTimeTag_m.h"
+#include "Global/Messages/_30_Network/SendAtTag_m.h"
 
 using namespace satellite;
 using namespace inet;
@@ -85,7 +86,7 @@ void ISLInterface::collectPacket() {
             ASSERT(transmissionTime > 0);
             pkt->getTagForUpdate<inet::TransmissionTimeTag>()->appendTotalTimes(transmissionTime);
             // init for propagation delay
-            pkt->addTagIfAbsent<Sat_Net_SendAtTag>()->setSendAt(transmissionFinishTime);
+            pkt->addTagIfAbsent<SendAtTag>()->setSendAt(transmissionFinishTime);
             collectPacket();
         }
     }

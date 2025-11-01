@@ -10,7 +10,6 @@
 
 using namespace inet;
 using namespace omnetpp;
-using namespace topologycontrol;
 using namespace routing;
 
 namespace topologycontrol {

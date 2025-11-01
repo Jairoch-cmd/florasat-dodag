@@ -2,9 +2,9 @@
 
 #include <omnetpp.h>
 
-namespace flora {
+namespace core {
 
 extern omnetpp::simsignal_t controlPacketSentSignal;
 extern omnetpp::simsignal_t controlPacketReceivedSignal;
 
-}  // namespace flora
+}  // namespace core

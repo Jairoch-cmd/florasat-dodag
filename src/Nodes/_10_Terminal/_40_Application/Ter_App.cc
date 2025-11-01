@@ -233,6 +233,9 @@ bool Ter_App::handleOperationStage(LifecycleOperation *operation, IDoneCallback 
     return true;
 }
 
+std::pair<std::pair<int, int>, std::pair<int, int>> Ter_App::recalculateRoute(){
+}
+
 void Ter_App::finish(){
 
 }

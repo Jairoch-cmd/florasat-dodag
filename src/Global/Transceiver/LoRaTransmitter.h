@@ -17,16 +17,15 @@
 #define LORAPHY_LORATRANSMITTER_H_
 
 #include "inet/physicallayer/wireless/common/base/packetlevel/FlatTransmitterBase.h"
-#include "LoRa/channel/LoRaModulation.h"
-#include "LoRa/transceiver/LoRaTransmission.h"
-#include "LoRa/Terminal/LoRaRadio.h"
-#include "libnorad/ccoord.h"
-#include "mobility/SatMobility.h"
+#include "Global/Channel/LoRaModulation.h"
+#include "LoRaTransmission.h"
+#include "Nodes/_10_Terminal/_10_Physical/Ter_Phy_LoRaRadio.h"
+#include "Global/Utilities/libnorad/ccoord.h"
+#include "Nodes/_20_Satellite/_60_Mobility/Sat_Mob_SatelliteMobility.h"
 
+using namespace mobility;
 
-namespace flora {
-
-using namespace flora::mobility;
+namespace transceiver {
 
 class LoRaTransmitter : public FlatTransmitterBase
 {

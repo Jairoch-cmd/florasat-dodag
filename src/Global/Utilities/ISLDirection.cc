@@ -3,8 +3,6 @@
 #include <algorithm>
 #include <cctype>
 #include <sstream>
-
-//namespace flora {
 namespace core {
 namespace isldirection {
 
@@ -82,4 +80,3 @@ std::string to_string(ISLDirection direction) {
 
 }  // namespace isldirection
 }  // namespace core
-//}  // namespace flora

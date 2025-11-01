@@ -46,12 +46,12 @@ const std::set<int>& Sta_Net::getSatellites() const {
 }
 
 void Sta_Net::addSatellite(int satId) {
-    ASSERT(!core::utils::set::contains(satellites, satId));
+    ASSERT(!set::contains(satellites, satId));
     satellites.emplace(satId);
 }
 
 void Sta_Net::removeSatellite(int satId) {
-    ASSERT(core::utils::set::contains(satellites, satId));
+    ASSERT(set::contains(satellites, satId));
     satellites.erase(satId);
 }
 
@@ -60,7 +60,7 @@ bool Sta_Net::isConnectedToAnySat() {
 }
 
 bool Sta_Net::isConnectedTo(int satId) {
-    return core::utils::set::contains(satellites, satId);
+    return set::contains(satellites, satId);
 }
 
 void Sta_Net::handleMessage(cMessage *msg) {

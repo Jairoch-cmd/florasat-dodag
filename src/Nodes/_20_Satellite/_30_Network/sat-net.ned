@@ -11,7 +11,7 @@ module SatelliteNetworkLayer extends LayerForwarder
         @networkNode();
         layerName = default("SatelliteNetwork");
         
-        *.interfaceTableModule = default(absPath("^.interfaceTable"));
+        // *.interfaceTableModule = default(absPath("^.interfaceTable"));
         @display("i=block/network");
         
         int numGroundLinks = default(40);

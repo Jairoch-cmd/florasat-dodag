@@ -15,15 +15,19 @@
 
 #include "LoRaTransmitter.h"
 #include "inet/physicallayer/wireless/common/analogmodel/packetlevel/ScalarTransmission.h"
-#include "LoRa/channel/LoRaModulation.h"
-#include "LoRa/messages/LoRaPhyPreamble_m.h"
+#include "Global/Channel/LoRaModulation.h"
+#include "Global/Messages/_10_Physical/LoRaPhyPreamble_m.h"
 #include <algorithm>
-#include "mobility/SatelliteMobility.h"
-#include "mobility/SatMobility.h"
-#include "mobility/GroundStationMobility.h"
-#include "mobility/UniformGroundMobility.h"
+#include "Nodes/_10_Terminal/_60_Mobility/Ter_Mob_UniformGroundMobility.h"
+#include "Nodes/_20_Satellite/_60_Mobility/Sat_Mob_SatelliteMobility.h"
+#include "Nodes/_30_Station/_60_Mobility/Sta_Mob_StationMobility.h"
 
-namespace flora {
+using namespace messages;
+using namespace radio;
+
+
+
+namespace transceiver {
 
 Define_Module(LoRaTransmitter);
 
@@ -44,7 +48,7 @@ void LoRaTransmitter::initialize(int stage)
         bandwidth = Hz(par("bandwidth"));
         LoRaTransmissionCreated = registerSignal("LoRaTransmissionCreated");
         iAmGateway = false;
-        if(strcmp(getParentModule()->getClassName(), "flora::LoRaGWRadio") == 0)
+        if(strcmp(getParentModule()->getClassName(), "radio::Sat_Dsl_Phy_LoRaRadio") == 0)
             iAmGateway = true;
     }
 }
@@ -93,23 +97,23 @@ const ITransmission *LoRaTransmitter::createTransmission(const IRadio *transmitt
     auto longLatEndPosition = cCoordGeo();
 
     // transmitter is a satellite
-    if (SatelliteMobility *sgp4Mobility = dynamic_cast<SatelliteMobility *>(mobility))
+    if (Sat_Mob_SatelliteMobility *sgp4Mobility = dynamic_cast<Sat_Mob_SatelliteMobility *>(mobility))
     {
         longLatStartPosition = cCoordGeo(sgp4Mobility->getLatitude(), sgp4Mobility->getLongitude(), sgp4Mobility->getAltitude());
         longLatEndPosition = cCoordGeo(sgp4Mobility->getLatitude(), sgp4Mobility->getLongitude(), sgp4Mobility->getAltitude());
     }
     // transmitter is a node with random uniform disk mobility initialization
-    else if (UniformGroundMobility *diskMobility = dynamic_cast<UniformGroundMobility *>(mobility))
+    else if (Ter_Mob_UniformGroundMobility *diskMobility = dynamic_cast<Ter_Mob_UniformGroundMobility *>(mobility))
     {
         longLatStartPosition = cCoordGeo(diskMobility->getLatitude(), diskMobility->getLongitude(), 0);
         longLatEndPosition = cCoordGeo(diskMobility->getLatitude(), diskMobility->getLongitude(), 0);
     }
     // transmitter is a node or a ground station with a defined position
-    else if (GroundStationMobility *lutMobility = dynamic_cast<GroundStationMobility *>(mobility))
+    else if (Sta_Mob_StationMobility *lutMobility = dynamic_cast<Sta_Mob_StationMobility *>(mobility))
     {
         longLatStartPosition = cCoordGeo(lutMobility->getLatitude(), lutMobility->getLongitude(), 0);
         longLatEndPosition = cCoordGeo(lutMobility->getLatitude(), lutMobility->getLongitude(), 0);
-    }else if(SatMobility *sgp4Mobility = dynamic_cast<SatMobility *>(mobility)){
+    }else if(Sat_Mob_SatelliteMobility *sgp4Mobility = dynamic_cast<Sat_Mob_SatelliteMobility *>(mobility)){
         // ACHF - SatMobility for routing satellites
         EV << "ACHF - SatMobility for routing satellites"<<endl;
         longLatStartPosition = cCoordGeo(sgp4Mobility->getLatitude(), sgp4Mobility->getLongitude(), sgp4Mobility->getAltitude());
@@ -126,7 +130,7 @@ const ITransmission *LoRaTransmitter::createTransmission(const IRadio *transmitt
 
     if(!iAmGateway)
     {
-        LoRaRadio *radio = check_and_cast<LoRaRadio *>(getParentModule());
+        Ter_Phy_LoRaRadio *radio = check_and_cast<Ter_Phy_LoRaRadio *>(getParentModule());
         radio->setCurrentTxPower(transmissionPower.get());
     }
 

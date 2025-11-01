@@ -12,7 +12,8 @@
 #include "Global/Utilities/libnorad/cEcef.h"
 #include "Global/Utilities/libnorad/globals.h"
 
-namespace mobility{
+namespace mobility {
+
 Define_Module(Ter_Mob_UniformGroundMobility);
 
 Ter_Mob_UniformGroundMobility::Ter_Mob_UniformGroundMobility() {

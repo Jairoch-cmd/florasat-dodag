@@ -3,9 +3,7 @@
 #include <cmath>
 #include <chrono>
 
-namespace flora {
 namespace core {
-namespace utils {
 
 namespace {
 [[nodiscard]] int uniformInt(omnetpp::cModule *module, int start, int end) {
@@ -35,7 +33,4 @@ double roundTo(double value, int decimals) noexcept {
     const double multiplicator = std::pow(10.0, static_cast<double>(decimals));
     return std::round(value * multiplicator) / multiplicator;
 }
-
-}  // namespace utils
 }  // namespace core
-}  // namespace flora

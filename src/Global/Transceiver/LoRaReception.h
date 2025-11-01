@@ -12,7 +12,7 @@
 
 using namespace inet;
 using namespace inet::physicallayer;
-namespace flora {
+namespace transceiver {
 
 class LoRaReception : public ScalarReception
 {

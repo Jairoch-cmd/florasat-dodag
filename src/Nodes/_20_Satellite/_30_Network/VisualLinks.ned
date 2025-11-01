@@ -20,7 +20,7 @@ package Nodes._20_Satellite._30_Network;
 channel VisualLinks extends ned.DatarateChannel
 {
     parameters:
-        @display("ls=green,3,arrow=both"); // Línea verde, grosor 3, flechas en ambos extremos
+        @display("ls=green,3,arrow=both");
         //double delay @unit(s) = default(0s);
         //double datarate @unit(bps) = default(1Gbps);
 }

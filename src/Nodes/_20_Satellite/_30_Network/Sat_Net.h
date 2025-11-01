@@ -22,17 +22,14 @@
 #include "Nodes/_20_Satellite/_30_Network/Sat_Net_PacketSender.h"
 
 //#include "satellite/DropPacketTag_m.h"
-#include "Nodes/_20_Satellite/_30_Network/Sat_Net_DropPacketTag_m.h"
+#include "Global/Messages/_30_Network/Net_DropPacketTag_m.h"
 #include "Nodes/_20_Satellite/Sat.h"
 //#include "satellite/PacketSender.h"
-#include "Nodes/_20_Satellite/_30_Network/Sat_Net_ProcessPacketTag_m.h"
-//#include "satellite/ProcessPacketTag_m.h"
-
-//#include "satellite/QueueInsertionTimeTag_m.h"
-#include "Nodes/_20_Satellite/_30_Network/Sat_Net_QueueInsertionTimeTag_m.h"
+#include "Global/Messages/_30_Network/Net_ProcessPacketTag_m.h"
+#include "Global/Messages/_30_Network/Net_QueueInsertionTimeTag_m.h"
 
 //#include "satellite/SatelliteRouting.h"
-#include "Nodes/_20_Satellite/_30_Network/Sat_Net_SendAtTag_m.h"
+#include "Global/Messages/_30_Network/SendAtTag_m.h"
 
 using namespace omnetpp;
 using namespace inet::queueing;

@@ -52,4 +52,3 @@ src/run_flora
 florasatcli/venv
 florasatcli/florasat_cli/src/florasat/**/__pycache__
 florasatcli/florasat_cli/src/florasat/utils/__pycache__
-.vscode/

@@ -16,7 +16,6 @@
 #ifndef LORAPHY_LORARECEIVER_H_
 #define LORAPHY_LORARECEIVER_H_
 
-#include "Nodes/_10_Terminal/_20_Data_Link/LoRa/MacBase.h"
 #include "inet/physicallayer/wireless/common/contract/packetlevel/IRadioMedium.h"
 #include "inet/physicallayer/wireless/common/radio/packetlevel/ReceptionResult.h"
 #include "inet/physicallayer/wireless/common/radio/packetlevel/BandListening.h"
@@ -25,22 +24,24 @@
 #include "inet/physicallayer/wireless/common/base/packetlevel/NarrowbandNoiseBase.h"
 #include "inet/physicallayer/wireless/common/analogmodel/packetlevel/ScalarSnir.h"
 #include "inet/physicallayer/wireless/common/base/packetlevel/FlatReceiverBase.h"
-#include "LoRa/channel/LoRaModulation.h"
-#include "LoRa/transceiver/LoRaTransmission.h"
-#include "LoRa/transceiver/LoRaReception.h"
-#include "LoRa/channel/LoRaBandListening.h"
-#include "LoRa/Terminal/LoRaRadio.h"
-#include "LoRaApp/SimpleLoRaApp.h"
+#include "Global/Channel/LoRaModulation.h"
+#include "Global/Transceiver/LoRaTransmission.h"
+#include "Global/Transceiver/LoRaReception.h"
+#include "Global/Channel/LoRaBandListening.h"
+#include "Nodes/_10_Terminal/_10_Physical/Ter_Phy_LoRaRadio.h"
+#include "Nodes/_10_Terminal/_40_Application/Ter_App.h"
 //#include "LoRa/RESSIoTNodeMac.h"
 //#include "LoRa/RESSIoTSatelliteMac.h"
-#include "Nodes/_10_Terminal/_20_Data_Link/LoRa/MacFrameBase_m.h"
+#include "Global/Base/_20_Data_Link/Base_Mac.h"
+#include "Global/Messages/_20_Data_Link/Base_MacFrame_m.h"
+#include "Global/Messages/_20_Data_Link/LoRaTagInfo_m.h"
 
-#include "LoRa/messages/LoRaRadioControlInfo_m.h"
+#include "Global/Messages/_10_Physical/LoRaRadioControlInfo_m.h"
 
 
 //based on Ieee802154UWBIRReceiver
 
-namespace flora {
+namespace transceiver {
 
 class LoRaReceiver : public FlatReceiverBase
 

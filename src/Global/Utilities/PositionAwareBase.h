@@ -4,7 +4,6 @@
 #include "Global/Utilities/libnorad/cSite.h"
 //#include "mobility/UniformGroundMobility.h"
 
-//namespace flora {
 namespace core {
 
 class PositionAwareBase {
@@ -17,4 +16,3 @@ class PositionAwareBase {
 };
 
 }  // namespace core
-//}  // namespace flora

@@ -16,11 +16,13 @@
 //
 
 #include <algorithm>
-#include "LoRa/medium/LoRaMediumCache.h"
-#include "LoRa/medium/LoRaMedium.h"
-#include "LoRa/channel/LoRaLogNormalShadowing.h"
+#include "LoRaMediumCache.h"
+#include "LoRaMedium.h"
+#include "Global/Channel/LoRaLogNormalShadowing.h"
 
-namespace flora {
+using namespace channel;
+
+namespace medium {
 
 Define_Module(LoRaMediumCache);
 

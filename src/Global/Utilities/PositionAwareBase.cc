@@ -1,6 +1,5 @@
 #include "PositionAwareBase.h"
 
-//namespace flora {
 namespace core {
 
 double PositionAwareBase::getDistance(const PositionAwareBase &other) {
@@ -17,4 +16,3 @@ double PositionAwareBase::getDistance(const UniformGroundMobility &other) {
 }
 */
 }  // namespace core
-//}  // namespace flora

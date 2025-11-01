@@ -34,7 +34,7 @@ module LoRaReceiver like IReceiver
         bool alohaChannelModel = default(false);
         string errorModelType = default("");             // NED type of the error model
         bool ignoreInterference = default(false);
-        @class(LoRaReceiver);
+        @class(transceiver::LoRaReceiver);
         @display("i=block/wrx");
 
     submodules:

@@ -4,7 +4,6 @@
 #include <cctype>
 #include <sstream>
 
-//namespace flora {
 namespace core {
 
 namespace {
@@ -47,4 +46,3 @@ ISLState fromString(const std::string &text) {
 }
 
 }  // namespace core
-//}  // namespace flora

@@ -15,7 +15,7 @@
 #ifndef LORAPHY_LORAMEDIUM_H_
 #define LORAPHY_LORAMEDIUM_H_
 #include "inet/physicallayer/wireless/common/medium/RadioMedium.h"
-#include "Nodes/_10_Terminal/_10_Physical/LoRa/LoRaRadio.h"
+#include "Nodes/_10_Terminal/_10_Physical/Ter_Phy_LoRaRadio.h"
 #include "Global/Utilities/Utils.h"
 
 #include "inet/common/IntervalTree.h"
@@ -44,7 +44,7 @@
 using namespace omnetpp;
 using namespace inet;
 
-namespace flora {
+namespace medium {
 class LoRaMedium : public RadioMedium
 {
     friend class LoRaGWRadio;

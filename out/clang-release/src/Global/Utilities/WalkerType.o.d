@@ -1,10 +1,10 @@
-out/clang-release//src/Global/Utilities/WalkerType.o: \
-  src/Global/Utilities/WalkerType.cc src/Global/Utilities/WalkerType.h \
+../out/clang-release/src/Global/Utilities/WalkerType.o: \
+  Global/Utilities/WalkerType.cc Global/Utilities/WalkerType.h \
   /home/benoitcoeugnet/omnetpp-6.0.3/include/omnetpp.h \
-  src/Global/Utilities/Constants.h
+  Global/Utilities/Constants.h
 
-src/Global/Utilities/WalkerType.h:
+Global/Utilities/WalkerType.h:
 
 /home/benoitcoeugnet/omnetpp-6.0.3/include/omnetpp.h:
 
-src/Global/Utilities/Constants.h:
+Global/Utilities/Constants.h:

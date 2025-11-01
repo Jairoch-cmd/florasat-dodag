@@ -16,16 +16,13 @@
 #include "Nodes/_20_Satellite/_60_Mobility/Sat_Mob_NoradA.h"
 ////////////#include "routing/RoutingBase.h"
 ////////////#include "topologycontrol/TopologyControlBase.h"
-#include "Nodes/_20_Satellite/_30_Network/Sat_Net_SendAtTag_m.h"
-#include "Nodes/_20_Satellite/_30_Network/Sat_Net_QueueInsertionTimeTag_m.h"
+#include "Global/Messages/_30_Network/SendAtTag_m.h"
+#include "Global/Messages/_30_Network/Net_QueueInsertionTimeTag_m.h"
 
 using namespace omnetpp;
 using namespace inet::queueing;
-using namespace inet;
-using namespace satellite;
-////////////using namespace flora::topologycontrol;
+using namespace inet;;
 
-//namespace flora {
 namespace satellite {
 
 class ISLInterface : public ClockUserModuleMixin<queueing::ActivePacketSinkBase> {
@@ -53,7 +50,6 @@ class ISLInterface : public ClockUserModuleMixin<queueing::ActivePacketSinkBase>
 };
 }  // namespace satellite
 
-//}  // namespace flora
 
 #endif  // __FLORA_SATELLITE_ISLINTERFACE_H_
 

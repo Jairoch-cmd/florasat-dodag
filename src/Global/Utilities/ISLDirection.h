@@ -9,7 +9,6 @@
 #include "ISLDirection_m.h"
 using namespace omnetpp;
 
-//namespace flora {
 namespace core {
 namespace isldirection {
 ISLDirection getCounterDirection(ISLDirection direction);
@@ -22,4 +21,3 @@ std::string to_string(ISLDirection direction);
 
 }  // namespace isldirection
 }  // namespace core
-//}  // namespace flora

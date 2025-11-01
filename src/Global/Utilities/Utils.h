@@ -4,9 +4,7 @@
 
 #include <omnetpp.h>
 
-namespace flora {
 namespace core {
-namespace utils {
 
 [[nodiscard]] int randomNumber(omnetpp::cModule *module, int start, int end, int excluded);
 
@@ -28,6 +26,4 @@ namespace utils {
 									__FILE__, __LINE__),                                                                              \
 								 0)))
 
-}  // namespace utils
 }  // namespace core
-}  // namespace flora

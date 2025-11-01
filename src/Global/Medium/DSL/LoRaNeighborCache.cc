@@ -15,10 +15,10 @@
 // along with this program; if not, see <http://www.gnu.org/licenses/>.
 //
 
-#include "LoRa/medium/LoRaNeighborCache.h"
+#include "LoRaNeighborCache.h"
 #include "inet/common/ModuleAccess.h"
 
-namespace flora {
+namespace medium {
 
 Define_Module(LoRaNeighborCache);
 

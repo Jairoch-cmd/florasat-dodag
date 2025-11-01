@@ -6,5 +6,5 @@ simple TerminalDataLinkLayer extends LayerForwarder
 {
     parameters:
         layerName = default("TerminalDataLinkLayer");
-        @display("i=block/datalink");
+        @display("i=block/layer");
 }

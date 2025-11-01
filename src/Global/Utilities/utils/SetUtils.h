@@ -6,23 +6,21 @@
 #include <string>
 #include <unordered_set>
 
-//namespace flora {
 namespace core {
-namespace utils {
 namespace set {
 
 template <typename T>
-[[nodiscard]] bool contains(const std::set<T> &values, const T &value) {
+bool contains(const std::set<T> &values, const T &value) {
     return std::find(values.begin(), values.end(), value) != values.end();
 }
 
 template <typename T>
-[[nodiscard]] bool contains(const std::unordered_set<T> &values, const T &value) {
+bool contains(const std::unordered_set<T> &values, const T &value) {
     return std::find(values.begin(), values.end(), value) != values.end();
 }
 
 template <typename Iterator>
-[[nodiscard]] std::string toString(Iterator begin, Iterator end) {
+std::string toString(Iterator begin, Iterator end) {
     std::stringstream stream;
     stream << "(";
     bool first = true;
@@ -38,6 +36,4 @@ template <typename Iterator>
 }
 
 }  // namespace set
-}  // namespace utils
 }  // namespace core
-//}  // namespace flora
