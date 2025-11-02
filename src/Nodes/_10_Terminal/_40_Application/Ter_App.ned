@@ -7,6 +7,7 @@ simple Ter_App extends LayerForwarder
     parameters:
         layerName = default("TerminalApplicationLayer");
         @display("i=block/app");
+        @class(Ter_App);
         
         //@signal[LoRa_AppPacketSent](type=long); // optional
         //@statistic[LoRa_AppPacketSent](source=LoRa_AppPacketSent; record=count);
@@ -35,4 +36,10 @@ simple Ter_App extends LayerForwarder
         int numGroundLinks 						   = default(40);
         int maxHops 	   						   = default(50);    
         int nroMaxAttempts						   = default(0);
+        
+     gates:
+        output appOut @labels(LoRaAppPacket/down);
+        input appIn @labels(LoRaAppPacket/up);
+        
+
 }

@@ -123,7 +123,7 @@ class Ter_App : public cSimpleModule, public ILifecycle {
         int loRaCR;
         bool loRaUseHeader;
         int pingSlot;
-        bool usingAck;
+        bool usingAck = false;
 
 };
 

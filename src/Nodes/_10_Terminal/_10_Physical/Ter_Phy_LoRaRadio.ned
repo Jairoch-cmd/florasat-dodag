@@ -47,6 +47,8 @@ module Ter_Phy_LoRaRadio extends FlatRadioBase
         @statistic[receptionState](title="Radio reception state"; source=receptionStateChanged; record=count,vector; interpolationmode=sample-hold);
         @statistic[transmissionState](title="Radio transmission state"; source=transmissionStateChanged; record=count,vector; interpolationmode=sample-hold);
 
+		///*.interfaceTableModule = default(absPath(this.interfaceTableModule));
+
         antenna.typename = default("IsotropicAntenna");
         transmitter.typename = default("Global.Transceiver.LoRaTransmitter");
         receiver.typename = default("Global.Transceiver.LoRaReceiver");

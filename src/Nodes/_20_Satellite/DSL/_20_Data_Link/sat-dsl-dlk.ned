@@ -7,5 +7,7 @@ simple SatelliteDataLinkLayer_DSL extends LayerForwarder
     parameters:
         layerName = default("SatelliteDataLinkLayerDSL");
         @display("i=block/layer");
+        @class(SatelliteDataLinkLayer_DSL);
+
 }
 	

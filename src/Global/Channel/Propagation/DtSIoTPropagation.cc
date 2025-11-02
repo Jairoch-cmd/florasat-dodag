@@ -117,7 +117,7 @@ const IArrival *DtSIoTPropagation::computeArrival(const ITransmission *transmiss
     const simtime_t startPropagationTime = distance / propagationSpeed.get();
     const simtime_t startArrivalTime = startTime + startPropagationTime;
     const Quaternion startArrivalOrientation = mobility->getCurrentAngularPosition();
-
+    EV << "fin computeArrival"<<endl;
     if (ignoreMovementDuringReception) {
         const Coord endArrivalPosition = startArrivalPosition;
         const simtime_t endPropagationTime = startPropagationTime;

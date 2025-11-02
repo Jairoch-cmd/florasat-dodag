@@ -29,6 +29,7 @@ class Ter_Dlk_kMac : public Base_Mac {
         virtual void handleSelfMessage(cMessage *msg) override;
         virtual void handleUpperMessage(cMessage *msg) override;
         virtual void handleLowerMessage(cMessage *msg) override;
+        virtual void sendDown(cMessage *msg) override;
         MacAddress getAddress();
     
     protected:

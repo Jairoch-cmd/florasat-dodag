@@ -38,9 +38,37 @@ void Ter_Dlk_kMac::initialize(int stage) {
     MacProtocolBase::initialize(stage);
     
     if (stage == INITSTAGE_LOCAL) {
-        cModule *radioModule = getModuleFromPar<cModule>(par("radioModule"), this);
-        radioModule->subscribe(IRadio::transmissionStateChangedSignal, this);
+        cModule *phy = getParentModule()->getParentModule()->getSubmodule("phy");
+        if (!phy)
+            throw cRuntimeError("PHY module not found! Expected submodule named 'phy'");
+
+        // Get the radio inside PHY
+        cModule *radioModule = phy->getSubmodule("radio");
+        if (!radioModule)
+            throw cRuntimeError("Radio submodule not found inside PHY!");
+
         radio = check_and_cast<IRadio *>(radioModule);
+        radioModule->subscribe(IRadio::transmissionStateChangedSignal, this);
+
+
+        // Connect MAC -> PHY
+        //cGate *macOut = gate("lowerLayerOut");
+        //cGate *phyIn = phy->gate("upperIn");//upperLayerIn
+        //cGate *lowerIn = getParentModule()->gate ("lowerIn");
+        //macOut->connectTo(lowerIn);
+        //EV << "First connection"<<endl;
+
+        // Connect PHY -> MAC
+        //cGate *phyOut = phy->gate("upperOut");//upperLayerOut
+        //cGate *lowerOut = getParentModule()->gate ("lowerOut");
+        //cGate *macIn = gate("lowerLayerIn");
+        //lowerOut->connectTo(macIn);
+
+        //EV_INFO << "Connected MAC <--> PHY radio gates programmatically\n";
+
+        //cModule *radioModule = getModuleFromPar<cModule>(par("radioModule"), this);
+        //radioModule->subscribe(IRadio::transmissionStateChangedSignal, this);
+        //radio = check_and_cast<IRadio *>(radioModule);
 
         // Debug output parameter
         debugOutput = false;
@@ -264,47 +292,10 @@ void Ter_Dlk_kMac::sendData() {
 
         EV << "Ter_Dlk_kMac::sendData" <<endl;
 
-        if(repetitionNumber > 1){
-            auto *loRaApp = check_and_cast<Ter_App *>(getParentModule()->getParentModule()->getSubmodule("SimpleLoRaApp"));
-
-            std::pair<int, int> satPair;
-            std::pair<int, int> gsDevPair;
-            std::pair<std::pair<int, int>, std::pair<int, int>> new_route= loRaApp->recalculateRoute();
-            satPair = new_route.first;
-            gsDevPair = new_route.second;
-
-            EV << "satPair: " << satPair.first << ";"<< satPair.second <<endl;
-            EV << "gsDevPair: " << gsDevPair.first << ";"<< gsDevPair.second <<endl;
 
 
-            frameCopy->removeAtFront<KiWanFrame>();
-            const auto& routingHeaderChunk = frameCopy->peekAtFront<DDRARoutingHeader>();
-            frameCopy->removeAtFront<DDRARoutingHeader>();
-            auto newFrameRouting = makeShared<DDRARoutingHeader>(*routingHeaderChunk);
-            newFrameRouting->setSrcGs(gsDevPair.first);
-            newFrameRouting->setSrcSat(satPair.first);
-            newFrameRouting->setDstSat(satPair.second);
-            newFrameRouting->setDstGs(gsDevPair.second);
-            frameCopy->insertAtFront(newFrameRouting);
-            frameCopy->insertAtFront(newFrame);
-
-
-            auto tag = frameCopy->getTagForUpdate<routing::CstRoutingTag>();
-            tag->setSrcGs(gsDevPair.first);
-            tag->setSrcSat(satPair.first);
-            tag->setDstSat(satPair.second);
-            tag->setDstGs(gsDevPair.second);
-            tag->setSrcId(gsDevPair.first);
-            tag->setDstId(gsDevPair.second);
-        }
-
-
-        //EV << "Headers: "<<endl;
-        //newFrame->printToStream(EV, cLog::logLevel, 0);
-        //EV << "\nFIN headers: "<< endl;
         EV << "newFrame->getRepetition(): " << newFrame->getRepetition() <<endl;
         EV << "newFrame->getId(): " << newFrame->getId()<< endl;
-
 
         auto sequence   = dynamicPtrCast<const SequenceChunk>(frameCopy->peekData());
         int index = 0;
@@ -318,8 +309,6 @@ void Ter_Dlk_kMac::sendData() {
         EV << "-------"<<endl;
 
         sendDown(frameCopy);
-
-        // if (hasGUI()) getParentModule()->getParentModule()->bubble("SENT DATA FRAME");
 
         this->numTransmissions++;
         
@@ -337,6 +326,19 @@ void Ter_Dlk_kMac::sendData() {
             scheduleAt(simTime() + ttxIdle, this->eventTransmitData);
         }
     }
+}
+
+void Ter_Dlk_kMac::sendDown(cMessage *message)
+{
+    // Disable default WirelessInterface behavior
+    EV_WARN << "Ignoring WirelessInterface default sendDown, redirecting to external PHY\n";
+    //cModule *phy = getParentModule()->getParentModule()->getSubmodule("phy");
+    cModule *dlk = getParentModule()->getParentModule()->getSubmodule("dlk");
+    //dlk.lowerOut
+    cGate *phyIn = dlk->gate("lowerOut");//upperLayerIn
+
+    // Instead, forward manually to your PHY:
+    send(message, phyIn);   // gate you defined
 }
 
 void Ter_Dlk_kMac::handleUpperMessage(cMessage *msg) {

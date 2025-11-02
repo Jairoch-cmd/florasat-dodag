@@ -38,6 +38,7 @@ Ter_App::~Ter_App()
 
 void Ter_App::initialize(int stage)
 {
+    EV << "Ter_App::initialize" <<endl;
     cSimpleModule::initialize(stage);
     if (stage == INITSTAGE_LOCAL) {
         cModule *containing = getContainingNode(this);
@@ -62,6 +63,7 @@ void Ter_App::initialize(int stage)
         ackTimeout        = par("ackTimeout"); //acknowledgment timeout
         timer             = par("timer"); //timer used for acknowledgment implementation
 
+        EV << "After read parameters"<<endl;
         // Messages
         endAckTime = new cMessage("acknowledgment Timeout"); //signal to notice about end of ACK time
         sendUplink = new cMessage("sendMeasurements");
@@ -71,12 +73,13 @@ void Ter_App::initialize(int stage)
         //joiningAns = new cMessage("Can't reach GW ? .."); //signal for future use
 
         // Schedule first packet
+        EV << "ScheduleAt: " << simTime() + timeToFirstPacket <<endl;
         scheduleAt(simTime() + timeToFirstPacket, sendUplink);
         timer = simTime() + timeToFirstPacket;
 
         // Schedule first packet ack timeout
-        if (par("usingAck").boolValue())
-            scheduleAt(simTime() + timeToFirstPacket + ackTimeout, endAckTime);
+        ///if (par("usingAck").boolValue())
+        ///    scheduleAt(simTime() + timeToFirstPacket + ackTimeout, endAckTime);
 
         // Initialize  metrics
         receivedAckPackets = 0;
@@ -104,9 +107,11 @@ void Ter_App::initialize(int stage)
 
 void Ter_App::handleMessage(cMessage *msg)
 {
+    EV << "Ter_App::handleMessage" <<endl;
     // Either ack timer expired, or send measurement
     if (msg->isSelfMessage())
     {
+        EV << "isSelfMessage()"<<endl;
         // Ack timer expired, No Ack received
         if (msg == endAckTime)
         {
@@ -148,12 +153,13 @@ void Ter_App::handleMessage(cMessage *msg)
                 scheduleAt(simTime() + timeToNextPacket, sendUplink);
 
                 // Schedule next packet ack timeout
-                if (par("usingAck").boolValue())
+                /*if (par("usingAck").boolValue())
                 {
                     endAckTime = new cMessage("Ack Timeout");
                     scheduleAt(simTime() + timeToNextPacket, endAckTime);
                     timer = timeToNextPacket + timer;
                 }
+                */
             }
 
         }
@@ -185,7 +191,11 @@ void Ter_App::sendUplinkPacket()
     encapsulate(uplinkPacket);
     uplinkPacket->insertAtBack(payload);
     // Send packet
-    send(uplinkPacket, "lowerOut");
+    EV << "Previous to uplinkPacket"<<endl;
+
+
+
+    send(uplinkPacket, "appOut"); //lowerOut
 
     // Evaluate ADR
     if (evaluateADRinNode && receivedAck == false)
@@ -204,7 +214,7 @@ void Ter_App::sendUplinkPacket()
             EV << loRaTP << endl;
         }
     }
-    emit(LoRa_AppPacketSent, loRaSF);
+    //emit(LoRa_AppPacketSent, loRaSF);
 }
 
 void Ter_App::encapsulate(Packet *packet) {

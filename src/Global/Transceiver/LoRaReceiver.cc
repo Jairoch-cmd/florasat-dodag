@@ -329,8 +329,18 @@ const IListening *LoRaReceiver::createListening(const IRadio *radio, const simti
     if(iAmGateway == false)
     {
         EV << "Here"<<endl;
-        auto node = getContainingNode(this);
-        auto loRaApp = check_and_cast<Ter_App *>(node->getSubmodule("Ter_App"));
+        //auto node = getContainingNode(this);
+
+        cModule *m = this->getParentModule();
+        while (m && !m->getSubmodule("app"))
+            m = m->getParentModule();
+
+        if (m)
+            EV << "getContainingNode() returned: " << m->getFullPath() << endl;
+        else
+            EV << "getContainingNode() returned NULL" << endl;
+
+        auto loRaApp = check_and_cast<Ter_App *>(m->getSubmodule("app"));
         return new LoRaBandListening(radio, startTime, endTime, startPosition, endPosition, loRaApp->loRaCF, loRaApp->loRaBW, loRaApp->loRaSF);
     }
     else return new LoRaBandListening(radio, startTime, endTime, startPosition, endPosition, LoRaCF, LoRaBW, LoRaSF);

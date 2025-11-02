@@ -7,10 +7,10 @@ import inet.queueing.contract.IPacketQueue;
 module KiWanNodeMac extends MacProtocolBase like IMacProtocol
 {
     parameters:
-        @class(mac::KiWanNodeMac);
+        @class(mac::Ter_Dlk_kMac);
         
         // Radio configuration
-        string radioModule = default("^.radio");        // Path to radio module
+        string radioModule = default("^.^.phy.radio");        // Path to radio module
         string address @mutable = default("auto");      // MAC address, 'auto' for auto-assigned
         int mtu = default(1500);                        // Maximum Transmission Unit
 

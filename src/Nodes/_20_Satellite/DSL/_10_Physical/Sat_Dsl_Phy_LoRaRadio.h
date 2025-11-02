@@ -51,6 +51,8 @@ protected:
     virtual void endReception(cMessage *timer) override;
     virtual void abortReception(cMessage *timer) override;
 
+    //virtual void sendUp(Packet *macFrame) override;
+
 public:
     bool iAmGateway;
     int satIndex;

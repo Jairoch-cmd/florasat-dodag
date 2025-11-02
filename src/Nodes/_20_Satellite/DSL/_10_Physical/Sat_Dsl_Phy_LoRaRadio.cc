@@ -205,7 +205,7 @@ void Sat_Dsl_Phy_LoRaRadio::startReception(cMessage *timer, IRadioSignal::Signal
     auto radioFrame = static_cast<WirelessSignal *>(timer->getControlInfo());
     auto arrival    = radioFrame->getArrival();
     auto reception  = radioFrame->getReception();
-    emit(Sat_Dsl_Phy_LoRaRadioReceptionStarted, satIndex);
+    ////emit(Sat_Dsl_Phy_LoRaRadioReceptionStarted, satIndex);
 
     if (simTime() >= getSimulation()->getWarmupPeriod())
         Sat_Dsl_Phy_LoRaRadioReceptionStarted_counter++;
@@ -297,7 +297,7 @@ void Sat_Dsl_Phy_LoRaRadio::endReception(cMessage *timer)
             auto macFrame = medium->receivePacket(this, radioFrame);
             take(macFrame);
             emit(packetSentToUpperSignal, macFrame);
-            emit(Sat_Dsl_Phy_LoRaRadioReceptionFinishedCorrect, satIndex);
+            //////emit(Sat_Dsl_Phy_LoRaRadioReceptionFinishedCorrect, satIndex);
             if (simTime() >= getSimulation()->getWarmupPeriod())
                 Sat_Dsl_Phy_LoRaRadioReceptionFinishedCorrect_counter++;
             EV << macFrame->getCompleteStringRepresentation(evFlags) << endl;
@@ -318,6 +318,12 @@ void Sat_Dsl_Phy_LoRaRadio::endReception(cMessage *timer)
     check_and_cast<LoRaMedium *>(medium)->emit(IRadioMedium::signalArrivalEndedSignal, check_and_cast<const cObject *>(reception));
     delete timer;
 }
+
+/*void Sat_Dsl_Phy_LoRaRadio::sendUp(Packet *macFrame)
+{
+    EV_INFO << "Sending up " << macFrame << endl;
+    send(macFrame, getParentModule()->gate("upperOut"));
+}*/
 
 void Sat_Dsl_Phy_LoRaRadio::abortReception(cMessage *timer)
 {
