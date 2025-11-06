@@ -100,12 +100,12 @@ W LoRaAnalogModel::computeReceptionPower(const IRadio *receiverRadio, const ITra
     double distance = 0; //m
 
     // if receiver is a node
-    if (const Ter_Mob_UniformGroundMobility *receiverGroundMobility = dynamic_cast<const Ter_Mob_UniformGroundMobility*>(receiverMobility))
+    if (const Ter_Mob *receiverGroundMobility = dynamic_cast<const Ter_Mob*>(receiverMobility))
     {
         if (const Sat_Mob_SatelliteMobility *transmitterSatMobility = dynamic_cast<const Sat_Mob_SatelliteMobility*>(transmitterMobility))
             distance = receiverGroundMobility->getDistance(transmitterSatMobility->getLatitude(), transmitterSatMobility->getLongitude(), transmitterSatMobility->getAltitude());
 
-        if (const Ter_Mob_UniformGroundMobility *transmitterGroundMobility = dynamic_cast<const Ter_Mob_UniformGroundMobility*>(transmitterMobility))
+        if (const Ter_Mob *transmitterGroundMobility = dynamic_cast<const Ter_Mob*>(transmitterMobility))
             distance = receiverGroundMobility->getDistance(transmitterGroundMobility->getLatitude(), transmitterGroundMobility->getLongitude(), 0);
     }
 
@@ -115,7 +115,7 @@ W LoRaAnalogModel::computeReceptionPower(const IRadio *receiverRadio, const ITra
         if (const Sat_Mob_SatelliteMobility *transmitterSatMobility = dynamic_cast<const Sat_Mob_SatelliteMobility*>(transmitterMobility))
             distance = receiverSatMobility->getDistance(transmitterSatMobility->getLatitude(), transmitterSatMobility->getLongitude(), transmitterSatMobility->getAltitude());
 
-        if (const Ter_Mob_UniformGroundMobility *transmitterGroundMobility = dynamic_cast<const Ter_Mob_UniformGroundMobility*>(transmitterMobility))
+        if (const Ter_Mob *transmitterGroundMobility = dynamic_cast<const Ter_Mob*>(transmitterMobility))
             distance = receiverSatMobility->getDistance(transmitterGroundMobility->getLatitude(), transmitterGroundMobility->getLongitude(), 0);
 
         distance = distance*1000; // SatelliteMobility->getDistance() method returns distance in km

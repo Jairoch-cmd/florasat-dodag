@@ -13,6 +13,8 @@
 // along with this program.  If not, see http://www.gnu.org/licenses/.
 // 
 #include "LoRaMedium.h"
+
+#include "../../../Nodes/_10_Terminal/_60_Mobility/Ter_Mob.h"
 #include "inet/common/INETUtils.h"
 #include "inet/common/ModuleAccess.h"
 #include "inet/common/Simsignals.h"
@@ -31,7 +33,6 @@
 #include "Global/Messages/_20_Data_Link/Base_MacFrame_m.h"
 #include "Global/Transceiver/LoRaTransmission.h"
 
-#include "Nodes/_10_Terminal/_60_Mobility/Ter_Mob_UniformGroundMobility.h"
 #include "Nodes/_20_Satellite/_60_Mobility/Sat_Mob_SatelliteMobility.h"
 #include "Nodes/_30_Station/_60_Mobility/Sta_Mob_StationMobility.h"
 #include "Global/Messages/_30_Network/SendAtTag_m.h"
@@ -119,8 +120,8 @@ bool LoRaMedium::isInCommunicationRange(const ITransmission *transmission, const
         return false;
     }
 
-    if( (globalPotentialReceiver != nullptr) && (dynamic_cast<const Ter_Mob_UniformGroundMobility *>(globalPotentialReceiver->getAntenna()->getMobility())) &&
-            (dynamic_cast<const Ter_Mob_UniformGroundMobility *>(loRaTransmission->getTransmitter()->getAntenna()->getMobility()))){
+    if( (globalPotentialReceiver != nullptr) && (dynamic_cast<const Ter_Mob *>(globalPotentialReceiver->getAntenna()->getMobility())) &&
+            (dynamic_cast<const Ter_Mob *>(loRaTransmission->getTransmitter()->getAntenna()->getMobility()))){
         EV << "Transmissions between end devices" <<endl;
         globalPotentialReceiver = nullptr;
         return false;

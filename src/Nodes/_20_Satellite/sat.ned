@@ -2,26 +2,24 @@ package Nodes._20_Satellite;
 
 import Global.Utilities.LayerForwarder;
 
-import Nodes._20_Satellite.DSL._10_Physical.SatellitePhysicalLayer_DSL;
-import Nodes._20_Satellite.DSL._20_Data_Link.SatelliteDataLinkLayer_DSL;
+import Nodes._20_Satellite.DSL._10_Physical.Sat_Dsl_Phy;
+import Nodes._20_Satellite.DSL._20_Data_Link.Sat_Dsl_Dlk;
 
-import Nodes._20_Satellite.ISL._10_Physical.SatellitePhysicalLayer_ISL;
-import Nodes._20_Satellite.ISL._20_Data_Link.SatelliteDataLinkLayer_ISL;
+import Nodes._20_Satellite.ISL._10_Physical.Sat_Isl_Phy;
+import Nodes._20_Satellite.ISL._20_Data_Link.Sat_Isl_Dlk;
 
-import Nodes._20_Satellite.GSL._10_Physical.SatellitePhysicalLayer_GSL;
-import Nodes._20_Satellite.GSL._20_Data_Link.SatelliteDataLinkLayer_GSL;
+import Nodes._20_Satellite.GSL._10_Physical.Sat_Gsl_Phy;
+import Nodes._20_Satellite.GSL._20_Data_Link.Sat_Gsl_Dlk;
 
-import Nodes._20_Satellite._30_Network.SatelliteNetworkLayer;
-import Nodes._20_Satellite._40_Application.SatelliteApplicationLayer;
-import Nodes._20_Satellite._50_Energy.SatelliteEnergy;
+import Nodes._20_Satellite._30_Network.Sat_Net;
+import Nodes._20_Satellite._40_Application.Sat_App;
+import Nodes._20_Satellite._50_Energy.Sat_Ene;
 import Nodes._20_Satellite._60_Mobility.Sat_Mob_SatelliteMobility;
 import Nodes._20_Satellite._60_Mobility.Sat_Mob_NoradA;
 
 module Satellite extends LayerForwarder
 {
     parameters:
-        //@display("i=device/satellite;bgb=455,375");
-        //@networkNode();
         @display("p=695.185,549.115;i=satellit_blue");
         @class(satellite::Sat);
         layerName = default("Satellite");
@@ -49,34 +47,34 @@ module Satellite extends LayerForwarder
 
 
     submodules:
-        phyDSL: SatellitePhysicalLayer_DSL {
+        phyDSL: Sat_Dsl_Phy {
             @display("p=100,260");
         }
-        dlkDSL: SatelliteDataLinkLayer_DSL {
+        dlkDSL: Sat_Dsl_Dlk {
             @display("p=100,190");
         }
 
-        phyISL: SatellitePhysicalLayer_ISL {
+        phyISL: Sat_Isl_Phy {
             @display("p=170,260");
         }
-        dlkISL: SatelliteDataLinkLayer_ISL {
+        dlkISL: Sat_Isl_Dlk {
             @display("p=170,190");
         }
 
-        phyGSL: SatellitePhysicalLayer_GSL {
+        phyGSL: Sat_Gsl_Phy {
             @display("p=240,260");
         }
-        dlkGSL: SatelliteDataLinkLayer_GSL {
+        dlkGSL: Sat_Isl_Dlk {
             @display("p=240,190");
         }
 
-        net: SatelliteNetworkLayer {
+        net: Sat_Net {
             @display("p=170,120;is=s"); //is=n
         }
-        app: SatelliteApplicationLayer {
+        app: Sat_App {
             @display("p=170,50");
         }
-        energy: SatelliteEnergy {
+        energy: Sat_Ene {
             @display("p=355,167");
         }
         mobility: Sat_Mob_SatelliteMobility {
@@ -85,8 +83,6 @@ module Satellite extends LayerForwarder
         NoradModule: Sat_Mob_NoradA {
             @display("p=354,241");
         }
-
-
 
 
     connections allowunconnected:

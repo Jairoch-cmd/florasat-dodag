@@ -13,10 +13,10 @@
 #include <set>
 #include <sstream>
 
+#include "_60_Mobility/Ter_Mob.h"
 #include "Global/Utilities/Constants.h"
 #include "Global/Utilities/PositionAwareBase.h"
 #include "Global/Utilities/utils/SetUtils.h"
-#include "Nodes/_10_Terminal/_60_Mobility/Ter_Mob_UniformGroundMobility.h"
 //#include "networklayer/ConstellationRoutingTable.h"
 //#include "statistics/PacketRecorder.h"
 //#include "ground/GroundStationRoutingBase.h"
@@ -33,7 +33,7 @@ class Ter : public cSimpleModule , public PositionAwareBase{
         std::set<int> satellites;
 
     protected:
-        Ter_Mob_UniformGroundMobility *mobility = nullptr;
+        Ter_Mob *mobility = nullptr;
        // data
        int maxHops = 25;
        int numGroundStations;

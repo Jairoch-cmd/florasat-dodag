@@ -2,7 +2,7 @@
 # OMNeT++/OMNEST Makefile for $(LIB_PREFIX)florasat
 #
 # This file was generated with the command:
-#  opp_makemake --make-so -f --deep -o florasat -O out -KINET4_3_PROJ=/home/ylnner/Documents/omnet++/omnetpp-6.0.3/samples/inet4.3 -DINET_IMPORT -I. -I$$\(INET4_3_PROJ\)/src -L/usr/local/opt/openssl/lib -L/home/juanfraire/git/leosatellites -L$$\(INET4_3_PROJ\)/src -lINET$$\(D\)
+#  opp_makemake --make-so -f --deep -o florasat -O out -KINET4_3_PROJ=../../inet4.3 -DINET_IMPORT -I. -I$$\(INET4_3_PROJ\)/src -L/usr/local/opt/openssl/lib -L/home/juanfraire/git/leosatellites -L$$\(INET4_3_PROJ\)/src -lINET$$\(D\)
 #
 
 # Name of target to be created (-o option)
@@ -78,13 +78,13 @@ OBJS = \
     $O/Global/Utilities/libnorad/globals.o \
     $O/Nodes/_10_Terminal/Ter.o \
     $O/Nodes/_10_Terminal/_10_Physical/Ter_Phy_LoRaRadio.o \
-    $O/Nodes/_10_Terminal/_20_Data_Link/ter-dlk.o \
+    $O/Nodes/_10_Terminal/_20_Data_Link/Ter_Dlk.o \
     $O/Nodes/_10_Terminal/_20_Data_Link/Ter_Dlk_kMac.o \
     $O/Nodes/_10_Terminal/_40_Application/Ter_App.o \
-    $O/Nodes/_10_Terminal/_60_Mobility/Ter_Mob_UniformGroundMobility.o \
+    $O/Nodes/_10_Terminal/_60_Mobility/Ter_Mob.o \
     $O/Nodes/_20_Satellite/Sat.o \
     $O/Nodes/_20_Satellite/DSL/_10_Physical/Sat_Dsl_Phy_LoRaRadio.o \
-    $O/Nodes/_20_Satellite/DSL/_20_Data_Link/SatelliteDataLinkLayer_DSL.o \
+    $O/Nodes/_20_Satellite/DSL/_20_Data_Link/Sat_Dsl_Dlk.o \
     $O/Nodes/_20_Satellite/DSL/_20_Data_Link/Mac/sat-dsl-link-mac-kmac.o \
     $O/Nodes/_20_Satellite/GSL/_20_Data_Link/Mac/sat-gsl-link-mac-kmac.o \
     $O/Nodes/_20_Satellite/ISL/_10_Physical/ISLInterface.o \
@@ -108,8 +108,8 @@ OBJS = \
     $O/Global/Messages/_30_Network/Net_ProcessPacketTag_m.o \
     $O/Global/Messages/_30_Network/Net_QueueInsertionTimeTag_m.o \
     $O/Global/Messages/_30_Network/SendAtTag_m.o \
-    $O/Global/Utilities/ISLDirection_m.o \
-    $O/Nodes/_10_Terminal/_40_Application/LoRaAppPacket_m.o
+    $O/Global/Messages/_40_Application/LoRaAppPacket_m.o \
+    $O/Global/Utilities/ISLDirection_m.o
 
 # Message files
 MSGFILES = \
@@ -124,14 +124,14 @@ MSGFILES = \
     Global/Messages/_30_Network/Net_ProcessPacketTag.msg \
     Global/Messages/_30_Network/Net_QueueInsertionTimeTag.msg \
     Global/Messages/_30_Network/SendAtTag.msg \
-    Global/Utilities/ISLDirection.msg \
-    Nodes/_10_Terminal/_40_Application/LoRaAppPacket.msg
+    Global/Messages/_40_Application/LoRaAppPacket.msg \
+    Global/Utilities/ISLDirection.msg
 
 # SM files
 SMFILES =
 
 # Other makefile variables (-K)
-INET4_3_PROJ=/home/ylnner/Documents/omnet++/omnetpp-6.0.3/samples/inet4.3
+INET4_3_PROJ=../../inet4.3
 
 #------------------------------------------------------------------------------
 

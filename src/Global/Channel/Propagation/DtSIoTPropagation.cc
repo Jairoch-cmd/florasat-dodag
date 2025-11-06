@@ -95,8 +95,8 @@ const IArrival *DtSIoTPropagation::computeArrival(const ITransmission *transmiss
             EV << "\nDISTANCE FROM NODE IN POSITION (" << loraTransmission->getStartLongLatPosition().m_Lat << ", " << loraTransmission->getStartLongLatPosition().m_Lon
                << ") TO SATELLITE IN POSITION (" << receiverSatMobility->getLatitude() << ", " << receiverSatMobility->getLongitude()
                << ") IS: " << distance / 1000 << " km" << endl;
-        } else if (const Ter_Mob_UniformGroundMobility *receiverGroundMobility = dynamic_cast<const Ter_Mob_UniformGroundMobility *>(mobility)) {
-            EV << "dynamic_cast<const Ter_Mob_UniformGroundMobility *>(mobility)"<<endl;
+        } else if (const Ter_Mob *receiverGroundMobility = dynamic_cast<const Ter_Mob *>(mobility)) {
+            EV << "dynamic_cast<const Ter_Mob *>(mobility)"<<endl;
             distance = receiverGroundMobility->getDistance(loraTransmission->getStartLongLatPosition().m_Lat,
                                                            loraTransmission->getStartLongLatPosition().m_Lon, loraTransmission->getStartLongLatPosition().m_Alt);
             // EV << "HERE" << endl;

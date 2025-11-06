@@ -15,9 +15,10 @@
 
 #include "Sat_Dsl_Phy_LoRaRadio.h"
 
+#include "inet/physicallayer/wireless/common/contract/packetlevel/SignalTag_m.h"
+
 #include "Global/Medium/DSL/LoRaMedium.h"
 #include "Global/Messages/_10_Physical/LoRaPhyPreamble_m.h"
-#include "inet/physicallayer/wireless/common/contract/packetlevel/SignalTag_m.h"
 #include "Global/Messages/_30_Network/SendAtTag_m.h"
 
 using namespace mac;

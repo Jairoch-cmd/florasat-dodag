@@ -2,19 +2,18 @@ package Nodes._10_Terminal;
 
 import Global.Utilities.LayerForwarder;
 
-import Nodes._10_Terminal._10_Physical.TerminalPhysicalLayer;
-import Nodes._10_Terminal._20_Data_Link.TerminalDataLinkLayer;
-import Nodes._10_Terminal._30_Network.TerminalNetworkLayer;
+import Nodes._10_Terminal._10_Physical.Ter_Phy;
+import Nodes._10_Terminal._20_Data_Link.Ter_Dlk;
+import Nodes._10_Terminal._30_Network.Ter_Net;
 import Nodes._10_Terminal._40_Application.Ter_App;
-import Nodes._10_Terminal._50_Energy.TerminalEnergy;
-import Nodes._10_Terminal._60_Mobility.Ter_Mob_UniformGroundMobility;
+import Nodes._10_Terminal._50_Energy.Ter_Ene;
+import Nodes._10_Terminal._60_Mobility.Ter_Mob;
 import Nodes._10_Terminal._20_Data_Link.KiWanNodeMac;
 
 module Terminal extends LayerForwarder
 {
     parameters:
         @networkNode();
-        // *.interfaceTableModule = default(absPath(".interfaceTable"));
         @display("bgb=269.43335,304.14;i=device/accesspoint,gold,90;is=s");
         @class(terminal::Ter);
         layerName = default("Terminal");
@@ -26,22 +25,22 @@ module Terminal extends LayerForwarder
         output radioOut;
         
     submodules:
-        phy: TerminalPhysicalLayer {
+        phy: Ter_Phy {
             @display("p=100,250");
         }
-        dlk: TerminalDataLinkLayer {
+        dlk: Ter_Dlk {
             @display("p=100,180");
         }
-        net: TerminalNetworkLayer {
+        net: Ter_Net {
             @display("p=100,110");
         }
         app: Ter_App {
             @display("p=100,40");
         }
-        eng: TerminalEnergy {
+        eng: Ter_Ene {
             @display("p=240,160");
         }
-        mob: Ter_Mob_UniformGroundMobility {
+        mob: Ter_Mob {
             @display("p=240,220");
         }
         
@@ -56,7 +55,7 @@ module Terminal extends LayerForwarder
         net.upperOut --> app.lowerIn;
         
         
-        app.appOut --> dlk.upperLayerIn;// if sendData;
-        dlk.upperLayerOut --> app.appIn;// if sendData;
+        app.appOut --> dlk.upperLayerIn; // if sendData;
+        dlk.upperLayerOut --> app.appIn; // if sendData;
         
 }

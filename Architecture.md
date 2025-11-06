@@ -2,76 +2,78 @@
 
 ```
 florasat-v3-edu/
-├── florasat.ned
 ├── src/
 │   ├── Global/
+│   │   ├── Base/
+│   │   ├── Channel/
+│   │   ├── Constellation_Creator/
 │   │   ├── Medium/
+│   │   │   └── DSL/
+│   │   ├── Messages/
+│   │   │   ├── _10_Physical/
+│   │   │   ├── _20_Data_Link/
+│   │   │   ├── _30_Network/
+│   │   │   └── _40_Application/
+│   │   ├── Mobility/
+│   │   ├── Statistics/
+│   │   ├── Topology_Control/
+│   │   ├── Transceiver/
 │   │   └── Utilities/
-│   │       ├── LayerForwarder.cc
-│   │       ├── LayerForwarder.h
-│   │       └── LayerForwarder.ned
+│   │       ├── Routing_Core/
+│   │       ├── libnorad/
+│   │       └── utils/
 │   └── Nodes/
 │       ├── _10_Terminal/
-│       │   ├── terminal.ned
+│       │   ├── Ter.cc / Ter.h
 │       │   ├── _10_Physical/
-│       │   │   └── ter-phy.ned
 │       │   ├── _20_Data_Link/
-│       │   │   ├── ter-dlk.ned
-│       │   │   └── Mac/
-│       │   │       ├── ter-dlk-mac-kmac.cc
-│       │   │       ├── ter-dlk-mac-kmac.h
-│       │   │       └── ter-dlk-mac-kmac.ned
 │       │   ├── _30_Network/
-│       │   │   └── ter-net.ned
 │       │   ├── _40_Application/
-│       │   │   └── ter-app.ned
 │       │   ├── _50_Energy/
-│       │   │   └── ter-eng.ned
 │       │   └── _60_Mobility/
-│       │       └── ter-mob.ned
 │       ├── _20_Satellite/
-│       │   ├── satellite.ned
-│       │   ├── _10_Physical/
-│       │   │   └── sat-phy.ned
-│       │   ├── _20_Data_Link/
-│       │   │   └── Mac/
-│       │   │       └── sat-link-mac-kmac.ned
+│       │   ├── Sat.cc / Sat.h
+│       │   ├── DSL/
+│       │   │   ├── _10_Physical/
+│       │   │   └── _20_Data_Link/
+│       │   │       └── Mac/
+│       │   ├── GSL/
+│       │   │   ├── _10_Physical/
+│       │   │   └── _20_Data_Link/
+│       │   │       └── Mac/
+│       │   ├── ISL/
+│       │   │   ├── _10_Physical/
+│       │   │   └── _20_Data_Link/
+│       │   │       └── Mac/
 │       │   ├── _30_Network/
-│       │   │   └── sat-net.ned
 │       │   ├── _40_Application/
-│       │   │   └── satellite-application-layer.ned
 │       │   ├── _50_Energy/
-│       │   │   └── satellite-energy.ned
 │       │   └── _60_Mobility/
-│       │       └── satellite-mobility.ned
 │       ├── _30_Station/
-│       │   ├── station.ned
+│       │   ├── Sta.cc / Sta.h
 │       │   ├── _10_Physical/
-│       │   │   └── station-physical-layer.ned
 │       │   ├── _20_Data_Link/
-│       │   │   └── station-data-link-layer.ned
 │       │   ├── _30_Network/
-│       │   │   └── station-network-layer.ned
 │       │   ├── _40_Application/
-│       │   │   └── station-application-layer.ned
 │       │   ├── _50_Energy/
-│       │   │   └── station-energy.ned
 │       │   └── _60_Mobility/
-│       │       └── station-mobility.ned
 │       └── _40_Server/
-│           ├── server.ned
 │           ├── _10_Physical/
-│           │   └── server-physical-layer.ned
 │           ├── _20_Data_Link/
-│           │   └── server-data-link-layer.ned
 │           ├── _30_Network/
-│           │   └── server-network-layer.ned
 │           ├── _40_Application/
-│           │   └── server-application-layer.ned
 │           ├── _50_Energy/
-│           │   └── server-energy.ned
 │           └── _60_Mobility/
-│               └── server-mobility.ned
-└── simulations/
+├── simulations/
+│   ├── Test_Global/
+│   └── package.ned
+├── Makefile
+├── README.md
+└── ...
 ```
+
+- Each node type (Terminal, Satellite, Station, Server) is organized by OSI layers.
+- Satellites are further split into DSL, GSL, and ISL submodules, each with their own physical and data link layers.
+- The `Global` directory contains shared logic for medium, messages, mobility, statistics, utilities, and more.
+- The `simulations` directory contains scenario definitions and configuration.
 

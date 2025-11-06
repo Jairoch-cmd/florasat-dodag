@@ -15,8 +15,6 @@
 
 package Nodes._20_Satellite._30_Network;
 
-
-
 channel VisualLinks extends ned.DatarateChannel
 {
     parameters:

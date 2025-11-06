@@ -13,8 +13,6 @@
 #include "inet/common/lifecycle/NodeStatus.h"
 #include "inet/common/ModuleAccess.h"
 #include "inet/common/lifecycle/LifecycleOperation.h"
-
-#include "LoRaAppPacket_m.h"
 //#include "LoRa/LoRaMacControlInfo_m.h"
 //#include "topologycontrol/TopologyControlBase.h"
 
@@ -41,6 +39,8 @@
 //#include "satellite/SendAtTag_m.h"
 //#include "satellite/QueueInsertionTimeTag_m.h"
 //#include "LoRa/MacProtocolType.h"
+
+#include "Global/Messages/_40_Application/LoRaAppPacket_m.h"
 
 using namespace omnetpp;
 using namespace inet;

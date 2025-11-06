@@ -18,7 +18,8 @@
 #include "Global/Channel/LoRaModulation.h"
 #include "Global/Messages/_10_Physical/LoRaPhyPreamble_m.h"
 #include <algorithm>
-#include "Nodes/_10_Terminal/_60_Mobility/Ter_Mob_UniformGroundMobility.h"
+
+#include "../../Nodes/_10_Terminal/_60_Mobility/Ter_Mob.h"
 #include "Nodes/_20_Satellite/_60_Mobility/Sat_Mob_SatelliteMobility.h"
 #include "Nodes/_30_Station/_60_Mobility/Sta_Mob_StationMobility.h"
 
@@ -103,7 +104,7 @@ const ITransmission *LoRaTransmitter::createTransmission(const IRadio *transmitt
         longLatEndPosition = cCoordGeo(sgp4Mobility->getLatitude(), sgp4Mobility->getLongitude(), sgp4Mobility->getAltitude());
     }
     // transmitter is a node with random uniform disk mobility initialization
-    else if (Ter_Mob_UniformGroundMobility *diskMobility = dynamic_cast<Ter_Mob_UniformGroundMobility *>(mobility))
+    else if (Ter_Mob *diskMobility = dynamic_cast<Ter_Mob *>(mobility))
     {
         longLatStartPosition = cCoordGeo(diskMobility->getLatitude(), diskMobility->getLongitude(), 0);
         longLatEndPosition = cCoordGeo(diskMobility->getLatitude(), diskMobility->getLongitude(), 0);

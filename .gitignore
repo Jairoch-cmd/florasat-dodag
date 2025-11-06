@@ -28,6 +28,7 @@ src/Makefile
 
 /out
 
+
 .settings/*
 simulations/**/results
 !simulations/routing/results/
@@ -47,6 +48,7 @@ src/run_flora
 
 # Vscode
 .vscode/
+.github/
 
 # Python
 florasatcli/venv

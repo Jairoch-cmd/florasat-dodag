@@ -11,7 +11,6 @@
 //#include "LoRaApp/SimpleLoRaApp.h"
 //#include "LoRaPhy/LoRaPhyPreamble_m.h"
 //#include "LoRa/LoRaMac/LoRaMacFrame_m.h"
-#include "Ter_App.h"
 #include "inet/common/packet/Packet.h"
 #include "inet/mobility/static/StationaryMobility.h"
 #include "inet/common/INETDefs.h"
@@ -27,6 +26,8 @@
 //#include "mobility/GroundStationMobility.h"
 #include "inet/applications/base/ApplicationPacket_m.h"
 //#include "KiWan/KiWanFrame_m.h"
+
+#include "Ter_App.h"
 
 Define_Module(Ter_App);
 

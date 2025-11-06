@@ -24,7 +24,7 @@ void Ter::initialize(int stage) {
         numLoraNodes      = getSystemModule()->getSubmoduleVectorSize("terminal");
         /////maxHops           = par("maxHops").intValue();
         // cached ptrs
-        mobility        = check_and_cast<mobility::Ter_Mob_UniformGroundMobility *>(getSubmodule("mob"));
+        mobility        = check_and_cast<mobility::Ter_Mob *>(getSubmodule("mob"));
         dstGsOrDev = par("dstGsOrDev");
 
     }
