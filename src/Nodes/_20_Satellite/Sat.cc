@@ -8,7 +8,6 @@
 
 #include "Sat.h"
 using namespace Global;
-//using namespace mobility;
 
 namespace satellite {
 
@@ -16,10 +15,14 @@ Define_Module(Sat);
 
 void Sat::initialize(int stage) {
     if (stage == inet::INITSTAGE_LOCAL) {
-        noradModule = check_and_cast<Sat_Mob_NoradA*>(getSubmodule("NoradModule"));
-        satId = getIndex();
-        lowerLatitudeBound = par("lowerLatitudeBound");
-        upperLatitudeBound = par("upperLatitudeBound");
+        // Navigate to parent module if this is a submodule, otherwise use this module
+        cModule* satelliteModule = getParentModule() != nullptr && strcmp(getParentModule()->getNedTypeName(), "Nodes._20_Satellite.Satellite") == 0 
+            ? getParentModule() 
+            : this;
+        noradModule = check_and_cast<Sat_Mob_NoradA*>(satelliteModule->getSubmodule("NoradModule"));
+        satId = satelliteModule->getIndex();
+        lowerLatitudeBound = satelliteModule->par("lowerLatitudeBound");
+        upperLatitudeBound = satelliteModule->par("upperLatitudeBound");
 
         ASSERT(lowerLatitudeBound >= -90 && lowerLatitudeBound <= 90);
         ASSERT(upperLatitudeBound >= -90 && upperLatitudeBound <= 90);

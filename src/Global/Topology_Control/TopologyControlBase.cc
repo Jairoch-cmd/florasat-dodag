@@ -33,6 +33,7 @@ TopologyControlBase::TopologyControlBase() : topologyChanged(false),
                                              groundlinkDelay(0.0),
                                              islDatarate(0.0),
                                              islDelay(0.0),
+                                             intraPlaneIslDisabled(false),
                                              interPlaneIslDisabled(false),
                                              walkerType(WalkerType::UNINITIALIZED),
                                              updateTimer(nullptr),
@@ -49,6 +50,7 @@ void TopologyControlBase::initialize(int stage) {
         updateIntervalParameter = &par("updateInterval");
         updateTimer             = new ClockEvent("UpdateTimer");
         walkerType              = parseWalkerType(par("walkerType"));
+        intraPlaneIslDisabled   = par("intraPlaneIslDisabled");
         interPlaneIslDisabled   = par("interPlaneIslDisabled");
         islDelay                = par("islDelay");
         islDatarate             = par("islDatarate");

@@ -64,12 +64,12 @@ module Satellite extends LayerForwarder
         phyGSL: Sat_Gsl_Phy {
             @display("p=240,260");
         }
-        dlkGSL: Sat_Isl_Dlk {
+        dlkGSL: Sat_Gsl_Dlk {
             @display("p=240,190");
         }
 
         net: Sat_Net {
-            @display("p=170,120;is=s"); //is=n
+            @display("p=170,120"); //is=n
         }
         app: Sat_App {
             @display("p=170,50");
@@ -104,7 +104,11 @@ module Satellite extends LayerForwarder
         net.lowerOutGSL --> dlkGSL.upperIn;
         dlkGSL.upperOut --> net.lowerInGSL;
 
-
         ///app.lowerOut --> net.upperIn;
         ///net.upperOut --> app.lowerIn;
+
+        for i=0..39 {
+            net.groundLinkOut[i] --> groundLinkOut[i];
+            groundLinkIn[i] --> net.groundLinkIn[i];
+        }
 }

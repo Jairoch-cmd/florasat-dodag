@@ -17,7 +17,7 @@
 //#include "routing/core/DijkstraShortestPath.h"
 #include "Global/Utilities/Routing_Core/DijkstraShortestPath.h"
 //#include "core/Timer.h"
-//#include "routing/RoutingBase.h"
+#include "Global/Base/_30_Network/Base_Routing.h"
 //#include "routing/RoutingBaseGs.h"
 
 using namespace routing;
@@ -43,6 +43,8 @@ class ConstellationTopologyControl : public TopologyControlBase{
         simtime_t lastChange                = 0;
         bool topologyChangeByTimeSliceTimer = false;
         std::vector<std::vector<int>> costMatrix;
+
+        std::vector<routing::Base_Routing*> satRoutingBases;
 
     private:
 

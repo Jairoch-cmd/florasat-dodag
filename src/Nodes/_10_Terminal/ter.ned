@@ -8,7 +8,7 @@ import Nodes._10_Terminal._30_Network.Ter_Net;
 import Nodes._10_Terminal._40_Application.Ter_App;
 import Nodes._10_Terminal._50_Energy.Ter_Ene;
 import Nodes._10_Terminal._60_Mobility.Ter_Mob;
-import Nodes._10_Terminal._20_Data_Link.KiWanNodeMac;
+import Nodes._10_Terminal._20_Data_Link.Ter_Dlk_kMac;
 
 module Terminal extends LayerForwarder
 {
@@ -51,11 +51,6 @@ module Terminal extends LayerForwarder
         net.lowerOut --> dlk.upperIn;
         dlk.upperOut --> net.lowerIn;
 
-        app.lowerOut --> net.upperIn;
-        net.upperOut --> app.lowerIn;
-        
-        
-        app.appOut --> dlk.upperLayerIn; // if sendData;
-        dlk.upperLayerOut --> app.appIn; // if sendData;
-        
+        app.appOut --> net.upperIn;
+        net.upperOut --> app.appIn;
 }

@@ -15,31 +15,56 @@
 
 package Nodes._20_Satellite._30_Network;
 
-import inet.queueing.base.PacketSinkBase;
-import inet.queueing.contract.IActivePacketSink;
-
-simple Sat_Net_Packet extends PacketSinkBase like IActivePacketSink {
-    parameters: 
+//
+// Central packet handler that receives all incoming packets and coordinates routing.
+// 
+// This module serves as the main entry point for all packets arriving at the satellite
+// network layer from ISL, GSL, and DSL interfaces. Upon receiving a packet, it forwards
+// it to the routing module for a routing decision. The routing module then calls back
+// sendMessage() to forward the packet to the appropriate output gate.
+//
+simple Sat_Net_PacketHandler {
+    parameters:
+        @class(satellite::Sat_Net_PacketHandler);
+        @display("i=block/switch");
         
-        displayStringTextFormat = default("processed %p pk (%l)\ndropped %d pk");
-        /////////@class(satellite::PacketHandlerRouting);
-        @display("i=block/app");
         int numGroundLinks = default(40);
-		
-		@signal[LoRa_GWPacketReceived](type=long); // optional
-        @statistic[LoRa_GWPacketReceived](source=LoRa_GWPacketReceived; record=count);
         
-        @signal[packetSent](type=inet::Packet);
         @signal[packetReceived](type=inet::Packet);
-        @signal[controlPacketSent](type=inet::Packet);
-        @signal[controlPacketReceived](type=inet::Packet);
-        @signal[controlPacketReceived](type=inet::Packet);
-
-        volatile double processingDelay @unit(s);
-        volatile double ackDelay @unit(s);		
-	
-	gates: 
-	    input in @labels(pull);
-	    output out;
-	    
+        @signal[packetSent](type=inet::Packet);
+        @signal[packetDropped](type=inet::Packet);
+        
+        @statistic[packetsReceived](source=packetReceived; record=count,vector);
+        @statistic[packetsSent](source=packetSent; record=count,vector);
+        @statistic[packetsDropped](source=packetDropped; record=count,vector);
+    
+    gates:
+        // ISL gates
+        input leftIn;
+        output leftOut;
+        input upIn;
+        output upOut;
+        input rightIn;
+        output rightOut;
+        input downIn;
+        output downOut;
+        
+        // Ground Station gates
+        input groundLinkIn[numGroundLinks];
+        output groundLinkOut[numGroundLinks];
+        
+        // Device/Terminal LoRa gates
+        input lowerLayerLoRaIn @labels(LoRaGate/up);
+        output lowerLayerLoRaOut @labels(LoRaGate/down);
+        
+        input lowerLayerGWLoRaIn @labels(LoRaGate/up);
+        output lowerLayerGWLoRaOut @labels(LoRaGate/down);
+        
+        // Lower layer connections (from parent compound module)
+        input lowerInDSL;
+        output lowerOutDSL;
+        input lowerInISL;
+        output lowerOutISL;
+        input lowerInGSL;
+        output lowerOutGSL;
 }

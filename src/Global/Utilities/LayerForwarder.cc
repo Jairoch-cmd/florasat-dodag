@@ -8,42 +8,36 @@ namespace florasat {
 Define_Module(LayerForwarder);
 
 void LayerForwarder::initialize() {
-    if (hasGate("upperOut") && !hasGate("upperIn")) {
-        throw cRuntimeError("LayerForwarder '%s' has upperOut gate but no upperIn gate", getFullPath().c_str());
-    }
-    if (hasGate("lowerOut") && !hasGate("lowerIn")) {
-        throw cRuntimeError("LayerForwarder '%s' has lowerOut gate but no lowerIn gate", getFullPath().c_str());
-    }
+    // Simple passthrough module, no special initialization needed
 }
 
 void LayerForwarder::handleMessage(cMessage *msg) {
     cGate *arrival = msg->getArrivalGate();
-    const char *arrivalName = arrival ? arrival->getName() : "";
+    if (!arrival) {
+        EV_WARN << "Message arrived without arrival gate, dropping\n";
+        delete msg;
+        return;
+    }
 
-    auto forward = [this](cMessage *m, const char *gateName) {
-        if (!hasGate(gateName)) {
-            EV_WARN << "Dropping message because gate '" << gateName << "' is not present\n";
-            delete m;
-            return;
-        }
+    const char *arrivalName = arrival->getName();
 
-        int size = gateSize(gateName);
-        if (size <= 1) {
-            send(m, gateName);
-        } else {
-            for (int i = 0; i < size; ++i) {
-                cMessage *copy = (i == size - 1) ? m : m->dup();
-                send(copy, gateName, i);
-            }
-        }
-    };
-
+    // Simple passthrough: upperIn -> lowerOut, lowerIn -> upperOut
     if (strcmp(arrivalName, "upperIn") == 0) {
-        forward(msg, hasGate("lowerOut") ? "lowerOut" : "upperOut");
+        if (hasGate("lowerOut")) {
+            send(msg, "lowerOut");
+        } else {
+            EV_WARN << "No lowerOut gate, dropping message\n";
+            delete msg;
+        }
     } else if (strcmp(arrivalName, "lowerIn") == 0) {
-        forward(msg, hasGate("upperOut") ? "upperOut" : "lowerOut");
+        if (hasGate("upperOut")) {
+            send(msg, "upperOut");
+        } else {
+            EV_WARN << "No upperOut gate, dropping message\n";
+            delete msg;
+        }
     } else {
-        EV_WARN << "Dropping message received on unexpected gate '" << arrivalName << "'\n";
+        EV_WARN << "Message received on unexpected gate '" << arrivalName << "', dropping\n";
         delete msg;
     }
 }

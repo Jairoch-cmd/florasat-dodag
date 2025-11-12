@@ -12,10 +12,10 @@ namespace satellite {
 Define_Module(Sat_Net_SatelliteRouting);
 
 void Sat_Net_SatelliteRouting::initialize(int stage) {
-    Sat_Net_SatelliteRouting::initialize(stage);
+    Sat::initialize(stage);
 
     if (stage == inet::INITSTAGE_LOCAL) {
-        // subscribe to dropped packets
+        // Subscribe to packet signals for statistics
         subscribe(packetSentSignal, this);
         subscribe(packetReceivedSignal, this);
 
@@ -24,14 +24,15 @@ void Sat_Net_SatelliteRouting::initialize(int stage) {
 
         subscribe(packetDroppedSignal, this);
 
-        // queue
+        // Subscribe to queue signals
         subscribe(packetPushedSignal, this);
         subscribe(packetPulledSignal, this);
 
-        // cached pointers
-        packetRecorder = check_and_cast<statistics::PacketRecorder *>(getSystemModule()->getSubmodule("packetRecorder"));
+        // Cached pointers - packetRecorder is optional
+        cModule* packetRecorderModule = getSystemModule()->getSubmodule("packetRecorder");
+        packetRecorder = packetRecorderModule ? check_and_cast<statistics::PacketRecorder *>(packetRecorderModule) : nullptr;
 
-        // statistics
+        // Initialize statistics counters
         numPacketSent = 0;
         bytesPacketSent = B(0);
         numPacketReceived = 0;
@@ -45,26 +46,49 @@ void Sat_Net_SatelliteRouting::initialize(int stage) {
         numDroppedIfDown = 0;
         numDroppedNoRoute = 0;
 
+        // Initialize statistics vectors
         droppedMaxHopCountStats.setName("dropped max hops");
         droppedFullQueueCountStats.setName("dropped full queue");
         droppedIfDownCountStats.setName("dropped inf down");
         droppedNoRouteCountStats.setName("dropped unroutable");
+        
+        queueSize = 0;
     }
 }
 
+void Sat_Net_SatelliteRouting::handleMessage(cMessage *msg) {
+    // This module is a compound module with @class annotation for statistics collection.
+    // All messages should be routed through NED connections to the packetHandler submodule.
+    // If we receive a message here, it means there's a missing connection in the NED file.
+    error("Received message at compound module level. This should not happen - check NED connections. Message: %s", msg->getName());
+}
+
 void Sat_Net_SatelliteRouting::finish() {
-    Sat_Net_SatelliteRouting::finish();
+    Sat::finish();
 
-    EV << "Packet Sent: " << numPacketSent << " | Bytes: " << bytesPacketSent << endl;
-    EV << "Packet Received: " << numPacketReceived << endl;
+    // Record final statistics
+    recordScalar("packetsSent", numPacketSent);
+    recordScalar("bytesSent", bytesPacketSent.get());
+    recordScalar("packetsReceived", numPacketReceived);
+    
+    recordScalar("controlPacketsSent", numControlPacketSent);
+    recordScalar("controlBytesSent", bytesControlPacketSent.get());
+    recordScalar("controlPacketsReceived", numControlPacketReceived);
+    
+    recordScalar("droppedMaxHop", numDroppedMaxHop);
+    recordScalar("droppedFullQueue", numDroppedFullQueue);
+    recordScalar("droppedIfDown", numDroppedIfDown);
+    recordScalar("droppedNoRoute", numDroppedNoRoute);
 
-    EV << "Control Packet Sent: " << numControlPacketSent << " | Bytes: " << bytesControlPacketSent << endl;
-    EV << "Control Packet Received: " << numControlPacketReceived << endl;
-
-    EV << "Dropped Full Queue: " << numDroppedFullQueue << endl;
-    EV << "Dropped Max Hops: " << numDroppedMaxHop << endl;
-    EV << "Dropped If Down: " << numDroppedIfDown << endl;
-    EV << "Dropped No Route: " << numDroppedNoRoute << endl;
+    EV << "=== Satellite Network Statistics ===" << endl;
+    EV << "Packets Sent: " << numPacketSent << " | Bytes: " << bytesPacketSent << endl;
+    EV << "Packets Received: " << numPacketReceived << endl;
+    EV << "Control Packets Sent: " << numControlPacketSent << " | Bytes: " << bytesControlPacketSent << endl;
+    EV << "Control Packets Received: " << numControlPacketReceived << endl;
+    EV << "Dropped (Full Queue): " << numDroppedFullQueue << endl;
+    EV << "Dropped (Max Hops): " << numDroppedMaxHop << endl;
+    EV << "Dropped (Interface Down): " << numDroppedIfDown << endl;
+    EV << "Dropped (No Route): " << numDroppedNoRoute << endl;
 }
 
 void Sat_Net_SatelliteRouting::receiveSignal(cComponent *source, simsignal_t signalID, cObject *obj, cObject *details) {
@@ -86,20 +110,26 @@ void Sat_Net_SatelliteRouting::receiveSignal(cComponent *source, simsignal_t sig
     } else if (signalID == controlPacketReceivedSignal) {
         auto pkt = static_cast<inet::Packet *>(obj);
         numControlPacketReceived++;
-        packetRecorder->recordPacket(pkt);
+        if (packetRecorder) {
+            packetRecorder->recordPacket(pkt);
+        }
     } else if (signalID == packetPushedSignal) {
         // record queue size if it was pushed to main satellite queue
         if (source->getParentModule()->getId() == cSimpleModule::getId()) {
             EV_DEBUG << "Handle packet pushed" << endl;
             queueSize++;
-            packetRecorder->recordQueueSize(satId, queueSize);
+            if (packetRecorder) {
+                packetRecorder->recordQueueSize(satId, queueSize);
+            }
         }
     } else if (signalID == packetPulledSignal) {
         // record packet if it was pulled from main satellite queue
         if (source->getParentModule()->getId() == cSimpleModule::getId()) {
             EV_DEBUG << "Handle packet pulled" << endl;
             queueSize--;
-            packetRecorder->recordQueueSize(satId, queueSize);
+            if (packetRecorder) {
+                packetRecorder->recordQueueSize(satId, queueSize);
+            }
         }
     } else {
         error("Unhandled received signal.");
@@ -118,7 +148,9 @@ void Sat_Net_SatelliteRouting::handlePacketDropped(cComponent *source, inet::Pac
         // record packet if it was from main satellite queue
         if (source->getParentModule()->getId() == cSimpleModule::getId()) {
             queueSize--;
-            packetRecorder->recordQueueSize(satId, queueSize);
+            if (packetRecorder) {
+                packetRecorder->recordQueueSize(satId, queueSize);
+            }
         }
     } else if (reason->getReason() == PacketDropReason::INTERFACE_DOWN) {
         numDroppedIfDown++;
@@ -129,7 +161,9 @@ void Sat_Net_SatelliteRouting::handlePacketDropped(cComponent *source, inet::Pac
     } else {
         error("Unhandled drop reason: %d", reason->getReason());
     }
-    packetRecorder->recordPacket(pkt, reason->getReason());
+    if (packetRecorder) {
+        packetRecorder->recordPacket(pkt, reason->getReason());
+    }
 }
 
 }  // namespace satellite

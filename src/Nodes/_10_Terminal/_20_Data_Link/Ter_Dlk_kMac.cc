@@ -35,7 +35,7 @@ Ter_Dlk_kMac::~Ter_Dlk_kMac() {
 }
 
 void Ter_Dlk_kMac::initialize(int stage) {
-    MacProtocolBase::initialize(stage);
+    Base_MacProtocol::initialize(stage);
     
     if (stage == INITSTAGE_LOCAL) {
         cModule *phy = getParentModule()->getParentModule()->getSubmodule("phy");
@@ -49,26 +49,6 @@ void Ter_Dlk_kMac::initialize(int stage) {
 
         radio = check_and_cast<IRadio *>(radioModule);
         radioModule->subscribe(IRadio::transmissionStateChangedSignal, this);
-
-
-        // Connect MAC -> PHY
-        //cGate *macOut = gate("lowerLayerOut");
-        //cGate *phyIn = phy->gate("upperIn");//upperLayerIn
-        //cGate *lowerIn = getParentModule()->gate ("lowerIn");
-        //macOut->connectTo(lowerIn);
-        //EV << "First connection"<<endl;
-
-        // Connect PHY -> MAC
-        //cGate *phyOut = phy->gate("upperOut");//upperLayerOut
-        //cGate *lowerOut = getParentModule()->gate ("lowerOut");
-        //cGate *macIn = gate("lowerLayerIn");
-        //lowerOut->connectTo(macIn);
-
-        //EV_INFO << "Connected MAC <--> PHY radio gates programmatically\n";
-
-        //cModule *radioModule = getModuleFromPar<cModule>(par("radioModule"), this);
-        //radioModule->subscribe(IRadio::transmissionStateChangedSignal, this);
-        //radio = check_and_cast<IRadio *>(radioModule);
 
         // Debug output parameter
         debugOutput = false;
@@ -121,14 +101,6 @@ void Ter_Dlk_kMac::initialize(int stage) {
 void Ter_Dlk_kMac::finish() {
     recordScalar("transmittedRepetitions", this->numTransmissions);
     recordScalar("transmittedMessages", this->numTransmissionWindows); // Record unique messages sent
-}
-
-void Ter_Dlk_kMac::configureNetworkInterface() {
-    networkInterface->setMacAddress(address);
-    networkInterface->setMtu(par("mtu"));
-    networkInterface->setMulticast(true);
-    networkInterface->setBroadcast(true);
-    networkInterface->setPointToPoint(false);
 }
 
 void Ter_Dlk_kMac::handleSelfMessage(cMessage *msg) {
@@ -330,15 +302,8 @@ void Ter_Dlk_kMac::sendData() {
 
 void Ter_Dlk_kMac::sendDown(cMessage *message)
 {
-    // Disable default WirelessInterface behavior
-    EV_WARN << "Ignoring WirelessInterface default sendDown, redirecting to external PHY\n";
-    //cModule *phy = getParentModule()->getParentModule()->getSubmodule("phy");
-    cModule *dlk = getParentModule()->getParentModule()->getSubmodule("dlk");
-    //dlk.lowerOut
-    cGate *phyIn = dlk->gate("lowerOut");//upperLayerIn
-
-    // Instead, forward manually to your PHY:
-    send(message, phyIn);   // gate you defined
+    // Send down to physical layer through the standard lowerLayerOut gate
+    send(message, "lowerLayerOut");
 }
 
 void Ter_Dlk_kMac::handleUpperMessage(cMessage *msg) {

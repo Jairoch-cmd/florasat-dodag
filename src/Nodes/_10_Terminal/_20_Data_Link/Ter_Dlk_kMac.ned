@@ -4,7 +4,7 @@ import inet.linklayer.base.MacProtocolBase;
 import inet.linklayer.contract.IMacProtocol;
 import inet.queueing.contract.IPacketQueue;
 
-module KiWanNodeMac extends MacProtocolBase like IMacProtocol
+module Ter_Dlk_kMac extends MacProtocolBase like IMacProtocol
 {
     parameters:
         @class(mac::Ter_Dlk_kMac);
@@ -31,10 +31,6 @@ module KiWanNodeMac extends MacProtocolBase like IMacProtocol
         double LoRaCF = default(868000000);
         int LoRaBW = default(125000);
         int LoRaCR = default(1);
-        
-    gates:
-            input upperMgmtIn;
-            output upperMgmtOut;
         
     submodules:
         queue: <default("DropTailQueue")> like IPacketQueue {

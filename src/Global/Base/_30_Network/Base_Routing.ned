@@ -1,5 +1,5 @@
 package Global.Base._30_Network;
 
-moduleinterface IRoutingBase
+simple Base_Routing like Base_IRouting
 {
 }

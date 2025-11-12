@@ -29,7 +29,7 @@ O = $(PROJECT_OUTPUT_DIR)/$(CONFIGNAME)/$(PROJECTRELATIVE_PATH)
 
 # Object files for local .cc, .msg and .sm files
 OBJS = \
-    $O/Global/Base/_20_Data_Link/Base_Mac.o \
+    $O/Global/Base/_20_Data_Link/Base_MacProtocol.o \
     $O/Global/Base/_30_Network/Base_Routing.o \
     $O/Global/Channel/LoRaAnalogModel.o \
     $O/Global/Channel/LoRaBandListening.o \
@@ -78,19 +78,18 @@ OBJS = \
     $O/Global/Utilities/libnorad/globals.o \
     $O/Nodes/_10_Terminal/Ter.o \
     $O/Nodes/_10_Terminal/_10_Physical/Ter_Phy_LoRaRadio.o \
-    $O/Nodes/_10_Terminal/_20_Data_Link/Ter_Dlk.o \
     $O/Nodes/_10_Terminal/_20_Data_Link/Ter_Dlk_kMac.o \
     $O/Nodes/_10_Terminal/_40_Application/Ter_App.o \
     $O/Nodes/_10_Terminal/_60_Mobility/Ter_Mob.o \
     $O/Nodes/_20_Satellite/Sat.o \
     $O/Nodes/_20_Satellite/DSL/_10_Physical/Sat_Dsl_Phy_LoRaRadio.o \
-    $O/Nodes/_20_Satellite/DSL/_20_Data_Link/Sat_Dsl_Dlk.o \
-    $O/Nodes/_20_Satellite/DSL/_20_Data_Link/Mac/sat-dsl-link-mac-kmac.o \
-    $O/Nodes/_20_Satellite/GSL/_20_Data_Link/Mac/sat-gsl-link-mac-kmac.o \
+    $O/Nodes/_20_Satellite/DSL/_20_Data_Link/Sat_Dsl_Dlk_kMac.o \
     $O/Nodes/_20_Satellite/ISL/_10_Physical/ISLInterface.o \
     $O/Nodes/_20_Satellite/ISL/_20_Data_Link/Mac/sat-isl-ink-mac-kmac.o \
-    $O/Nodes/_20_Satellite/_30_Network/Sat_Net.o \
+    $O/Nodes/_20_Satellite/_30_Network/Sat_Net_PacketHandler.o \
     $O/Nodes/_20_Satellite/_30_Network/Sat_Net_SatelliteRouting.o \
+    $O/Nodes/_20_Satellite/_30_Network/Sat_Net_SdrModel.o \
+    $O/Nodes/_20_Satellite/_30_Network/Sat_Net_StoreAndForward.o \
     $O/Nodes/_20_Satellite/_60_Mobility/Sat_Mob_NoradA.o \
     $O/Nodes/_20_Satellite/_60_Mobility/Sat_Mob_Orchestrator.o \
     $O/Nodes/_20_Satellite/_60_Mobility/Sat_Mob_SatelliteMobility.o \
@@ -107,6 +106,7 @@ OBJS = \
     $O/Global/Messages/_30_Network/Net_DropPacketTag_m.o \
     $O/Global/Messages/_30_Network/Net_ProcessPacketTag_m.o \
     $O/Global/Messages/_30_Network/Net_QueueInsertionTimeTag_m.o \
+    $O/Global/Messages/_30_Network/Net_StoreAndForward_m.o \
     $O/Global/Messages/_30_Network/SendAtTag_m.o \
     $O/Global/Messages/_40_Application/LoRaAppPacket_m.o \
     $O/Global/Utilities/ISLDirection_m.o
@@ -123,6 +123,7 @@ MSGFILES = \
     Global/Messages/_30_Network/Net_DropPacketTag.msg \
     Global/Messages/_30_Network/Net_ProcessPacketTag.msg \
     Global/Messages/_30_Network/Net_QueueInsertionTimeTag.msg \
+    Global/Messages/_30_Network/Net_StoreAndForward.msg \
     Global/Messages/_30_Network/SendAtTag.msg \
     Global/Messages/_40_Application/LoRaAppPacket.msg \
     Global/Utilities/ISLDirection.msg

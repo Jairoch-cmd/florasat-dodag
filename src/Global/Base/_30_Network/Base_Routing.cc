@@ -16,18 +16,11 @@ void Base_Routing::initialize(int stage) {
     if (stage == inet::INITSTAGE_LOCAL) {
         topologyControl = check_and_cast<topologycontrol::TopologyControlBase*>(getSystemModule()->getSubmodule("topologyControl"));
         sat = check_and_cast<Sat_Net_SatelliteRouting*>(getParentModule());
+        
+        // Get the packet handler from the parent module (Sat_Net compound module)
         sender = check_and_cast<Sat_Net_PacketSender*>(getParentModule()->getSubmodule("packetHandler"));
 
         satId = sat->getId();
-        ///dstGsOrDev = getSystemModule()->par("dstGsOrDev").intValue();
-
-        MacProtocolType protocol = protocolFromString(getSystemModule()->par("macProtocol").stringValue());
-        if (protocol == LORAWAN) {
-            EV << "LORAWAN selected" << endl;
-        }
-        if (protocol == KMAC) {
-            EV << "KMAC selected" << endl;
-        }
     }
 
 }

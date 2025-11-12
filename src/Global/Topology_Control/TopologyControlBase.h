@@ -144,6 +144,8 @@ class TopologyControlBase : public ClockUserModuleMixin<cSimpleModule> {
         /** @brief Structs that represent connections between satellites and groundstations. */
         std::map<std::pair<int, int>, GsSatConnection> gsSatConnections;
 
+        /** @brief Can be set to true for constellations that do not feature intra-plane ISL*/
+        bool intraPlaneIslDisabled;
         /** @brief Can be set to true for constellations that do not feature inter-plane ISL*/
         bool interPlaneIslDisabled;
         /** @brief Delay of the isl channel, in microseconds/km. */

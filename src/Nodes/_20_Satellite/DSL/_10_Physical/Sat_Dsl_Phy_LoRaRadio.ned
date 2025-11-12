@@ -17,7 +17,6 @@ package Nodes._20_Satellite.DSL._10_Physical;
 
 import inet.physicallayer.wireless.common.base.packetlevel.FlatRadioBase;
 
-
 module Sat_Dsl_Phy_LoRaRadio extends FlatRadioBase
 {
     parameters:

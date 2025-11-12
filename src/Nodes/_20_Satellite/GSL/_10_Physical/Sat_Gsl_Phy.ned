@@ -15,10 +15,6 @@ module Sat_Gsl_Phy extends LayerForwarder
 	gates:
 		input groundLinkIn[numGroundLinks];
         output groundLinkOut[numGroundLinks];
-        
-	submodules: 
-	    glIf: GLQueueInterface;
 	
-	connections allowunconnected:
-        
+	connections allowunconnected: 
 }

@@ -32,7 +32,7 @@
 #include "Nodes/_10_Terminal/_40_Application/Ter_App.h"
 //#include "LoRa/RESSIoTNodeMac.h"
 //#include "LoRa/RESSIoTSatelliteMac.h"
-#include "Global/Base/_20_Data_Link/Base_Mac.h"
+#include "Global/Base/_20_Data_Link/Base_MacProtocol.h"
 #include "Global/Messages/_20_Data_Link/Base_MacFrame_m.h"
 #include "Global/Messages/_20_Data_Link/LoRaTagInfo_m.h"
 

@@ -26,45 +26,45 @@ void ConstellationTopologyControl::initialize(int stage) {
             scheduleClockEventAfter(timeSliceInterval, timeSliceTimer);
         }
     }
-    /*
+    
         else if (stage == INITSTAGE_PHYSICAL_LAYER) {
         EV << "Reserve for " << numSatellites << " sat routing bases" << endl;
         satRoutingBases.reserve(numSatellites);
         for (size_t i = 0; i < numSatellites; i++) {
-            satRoutingBases.emplace_back(check_and_cast<routing::RoutingBase *>(getParentModule()->getSubmodule("loRaGW", i)->getSubmodule("routing")));
+            satRoutingBases.emplace_back(check_and_cast<routing::Base_Routing *>(getParentModule()->getSubmodule("satellite", i)->getSubmodule("net")->getSubmodule("routing")));
         }
 
         // If lora device exists
-        try {
-            if(getSystemModule()->findSubmodule("loRaNodes", 0) != -1){
-                EV << "Reserve for " << numLoraDevices << " lora devices " << endl;
-                devicesRoutingBases.reserve(numLoraDevices);
-                for (size_t i = 0; i < numLoraDevices; i++) {
-                    devicesRoutingBases.emplace_back(check_and_cast<routing::RoutingBaseGs *>(getParentModule()->getSubmodule("loRaNodes", i)->getSubmodule("routing")));
-                }
-            }
-
-        } catch (cRuntimeError& e) {
-            EV << "Error loRaNodes" << endl;
-        }
-
+        // try {
+        //     if(getSystemModule()->findSubmodule("loRaNodes", 0) != -1){
+        //         EV << "Reserve for " << numLoraDevices << " lora devices " << endl;
+        //         devicesRoutingBases.reserve(numLoraDevices);
+        //         for (size_t i = 0; i < numLoraDevices; i++) {
+        //             devicesRoutingBases.emplace_back(check_and_cast<routing::RoutingBaseGs *>(getParentModule()->getSubmodule("terminal", i)->getSubmodule("routing")));
+        //         }
+        //     }
+//
+//        } catch (cRuntimeError& e) {
+//            EV << "Error loRaNodes" << endl;
+//        }
+//
         // if gs receiver exists
-        try {
-            if(getSystemModule()->findSubmodule("groundStation", 0) != -1){
-                EV << "Reserve for " << numGroundStations << " gs routing bases" << endl;
-                gsRoutingBases.reserve(numGroundStations);
-                for (size_t i = 0; i < numGroundStations; i++) {
-                    gsRoutingBases.emplace_back(check_and_cast<routing::RoutingBaseGs *>(getParentModule()->getSubmodule("groundStation", i)->getSubmodule("routing")));
-                }
-            }
+//        try {
+//            if(getSystemModule()->findSubmodule("groundStation", 0) != -1){
+//                EV << "Reserve for " << numGroundStations << " gs routing bases" << endl;
+//                gsRoutingBases.reserve(numGroundStations);
+//                for (size_t i = 0; i < numGroundStations; i++) {
+//                    gsRoutingBases.emplace_back(check_and_cast<routing::RoutingBaseGs *>(getParentModule()->getSubmodule("groundStation", i)->getSubmodule("routing")));
+//                }
+//            }
+//
+//        }catch (cRuntimeError& e) {
+//            EV << "Error Gs" << endl;
+//        }
 
-        }catch (cRuntimeError& e) {
-            EV << "Error Gs" << endl;
-        }
 
 
-
-    }*/
+    }
 }
 
 void ConstellationTopologyControl::initTopology() {
@@ -151,6 +151,9 @@ bool ConstellationTopologyControl::isStillConnectedAt(int gsId, int satId, simti
 
 void ConstellationTopologyControl::updateIntraSatelliteLinks() {
     Enter_Method("updateIntraSatelliteLinks");
+    // if intra-plane ISL is not enabled/available
+    if (intraPlaneIslDisabled) return;
+    
     // iterate over planes
     for (size_t plane = 0; plane < planeCount; plane++) {
         // iterate over sats in plane
@@ -459,25 +462,25 @@ void ConstellationTopologyControl::trackTopologyChange() {
     // notify routing module about topology change.
     // Not all algorithms are required to react to this, if they are purely dynamic.
     // This call can be used to simulate pre-planned routing tables.
-    /*core::Timer timer = core::Timer();
+    Timer timer = Timer();
     for (auto satBase : satRoutingBases) {
         satBase->handleTopologyChange(!topologyChangeByTimeSliceTimer);
     }
     EV << "Sat TopoChange took " << timer.getTime() / 1000 / 1000 << "ms" << endl;
 
 
-    core::Timer timer3 = core::Timer();
-    for (auto deviceBase : devicesRoutingBases) {
-        EV << "auto deviceBase : devicesRoutingBases" <<endl;
-        deviceBase->handleTopologyChangeDevices(!topologyChangeByTimeSliceTimer);
-    }
+    // core::Timer timer3 = core::Timer();
+    // for (auto deviceBase : devicesRoutingBases) {
+    //     EV << "auto deviceBase : devicesRoutingBases" <<endl;
+    //     deviceBase->handleTopologyChangeDevices(!topologyChangeByTimeSliceTimer);
+    // }
 
-    core::Timer timer2 = core::Timer();
-    for (auto gsBase : gsRoutingBases) {
-        gsBase->handleTopologyChange(!topologyChangeByTimeSliceTimer);
-    }
-    EV << "Gs TopoChange took " << timer2.getTime() / 1000 / 1000 << "ms" << endl;
-    */
+//    Timer timer2 = Timer();
+//    for (auto gsBase : gsRoutingBases) {
+//        gsBase->handleTopologyChange(!topologyChangeByTimeSliceTimer);
+//    }
+//    EV << "Gs TopoChange took " << timer2.getTime() / 1000 / 1000 << "ms" << endl;
+    
 }
 
 ConstellationTopologyControl::~ConstellationTopologyControl() {

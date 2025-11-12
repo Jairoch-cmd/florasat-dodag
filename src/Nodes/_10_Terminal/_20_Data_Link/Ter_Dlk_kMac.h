@@ -1,11 +1,10 @@
-#ifndef KIWAN_NODE_MAC_H
-#define KIWAN_NODE_MAC_H
+#ifndef TER_DLK_KMAC_H
+#define TER_DLK_KMAC_H
 
 #include <omnetpp.h>
-#include "Global/Base/_20_Data_Link/Base_Mac.h"
+#include "Global/Base/_20_Data_Link/Base_MacProtocol.h"
 #include "Global/Messages/_20_Data_Link/kMacFrame_m.h"
 #include "Nodes/_10_Terminal/_10_Physical/Ter_Phy_LoRaRadio.h"
-#include "inet/linklayer/base/MacProtocolBase.h"
 #include "inet/linklayer/common/MacAddress.h"
 #include "inet/common/ModuleAccess.h"
 #include "inet/physicallayer/wireless/common/contract/packetlevel/IRadio.h"
@@ -18,19 +17,18 @@ using namespace inet;
 
 namespace mac {
 
-class Ter_Dlk_kMac : public Base_Mac {
+class Ter_Dlk_kMac : public Base_MacProtocol {
     public:
 
         virtual ~Ter_Dlk_kMac();
         virtual void initialize(int stage) override;
         virtual void finish() override;
-        virtual void configureNetworkInterface() override;
 
         virtual void handleSelfMessage(cMessage *msg) override;
         virtual void handleUpperMessage(cMessage *msg) override;
         virtual void handleLowerMessage(cMessage *msg) override;
         virtual void sendDown(cMessage *msg) override;
-        MacAddress getAddress();
+        MacAddress getAddress() override;
     
     protected:
         enum Ter_Dlk_kMacState {
