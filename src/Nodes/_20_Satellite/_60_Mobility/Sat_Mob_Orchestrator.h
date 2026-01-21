@@ -12,7 +12,7 @@
 
 #include "Global/Utilities/Timer.h"
 #include "inet/common/clock/ClockUserModuleMixin.h"
-#include "Sat_Mob_NoradA.h"
+#include "Global/Mobility/INorad.h"
 #include "Global/Mobility/INorad.h"
 #include "Sat_Mob_SatelliteMobility.h"
 

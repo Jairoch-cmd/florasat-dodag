@@ -30,6 +30,8 @@ module LoRaMedium extends RadioMedium
         pathLoss.typename = default("FreeSpacePathLoss");
         backgroundNoise.typename = "DimensionalBackgroundNoise";
 
+        double minimumElevationTermSat = default(10); // degrees, minimum terminal-satellite elevation allowed
+
         rangeFilter = "communicationRange";
         radioModeFilter = true;
 

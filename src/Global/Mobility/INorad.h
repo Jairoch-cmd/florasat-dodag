@@ -56,6 +56,30 @@ class INorad : public cSimpleModule {
     // returns the distance to the satellite from a reference point (distance in km)
     virtual double getDistance(const double& refLatitude, const double& refLongitude, const double& refAltitude = -9999);
 
+    // returns the number of planes in the constellation
+    virtual int getNumberOfPlanes() const { return 1; }
+
+    // returns the number of satellites per plane
+    virtual int getSatellitesPerPlane() const { return 1; }
+
+    // returns the Walker constellation spacing parameter (F)
+    virtual int getInterPlaneSpacing() const { return 0; }
+
+    // returns the RAAN (Right Ascension of Ascending Node)
+    virtual double getRaan() const { return 0.0; }
+
+    // returns the mean anomaly
+    virtual double getMnAnomaly() const { return 0.0; }
+
+    // returns the inclination
+    virtual double getInclination() const { return 0.0; }
+
+    // returns whether the satellite is ascending
+    virtual bool isAscending() const { return true; }
+
+    // returns the future elevation to a reference point with time offset
+    virtual double getFutureElevation(simtime_t offset, const double& refLatitude, const double& refLongitude, const double& refAltitude = -9999) { return 0.0; }
+
    protected:
     virtual void handleMessage(cMessage* msg);
 

@@ -52,6 +52,7 @@ class LoRaMedium : public RadioMedium
 
 protected:
     int mapX, mapY;
+    double minimumElevationTermSat = 0.0;
     virtual bool matchesMacAddressFilter(const IRadio *radio, const Packet *packet) const override;
     virtual bool isInCommunicationRange(const ITransmission *transmission, const Coord& startPosition, const Coord& endPosition) const override;
     virtual bool isPotentialReceiver(const IRadio *receiver, const ITransmission *transmission) const override;

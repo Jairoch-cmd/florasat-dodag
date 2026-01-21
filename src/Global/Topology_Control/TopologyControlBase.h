@@ -117,6 +117,7 @@ class TopologyControlBase : public ClockUserModuleMixin<cSimpleModule> {
         void loadSatellites();
         void loadGroundstations();
         void loadLoraDevices();
+        void resolveConstellationParametersFromNorad();
 
 
     protected:

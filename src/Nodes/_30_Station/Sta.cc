@@ -1,10 +1,3 @@
-/*
- * Sta.cc
- *
- *  Created on: Oct 25, 2025
- *      Author: root
- */
-
 #include "Sta.h"
 //using namespace station;
 using namespace mobility;
@@ -21,6 +14,7 @@ void Sta::initialize(int stage) {
         groundStationId = getIndex();
         mobility = check_and_cast<Sta_Mob_StationMobility*>(getSubmodule("mobility"));
         net = check_and_cast<Sta_Net*>(getSubmodule("net"));
+        phy = check_and_cast<cSimpleModule*>(getSubmodule("phy"));
         satellites = std::set<int>();
         sendData = par("sendData");
         dstGsOrDev = par("dstGsOrDev");
@@ -69,13 +63,6 @@ bool Sta::isConnectedToAnySat() {
 
 bool Sta::isConnectedTo(int satId) {
     return set::contains(satellites, satId);
-}
-
-void Sta::handleMessage(cMessage *msg) {
-    EV_INFO << "Message " << msg->getName() << " received at GroundStationRoutingBase ["
-            << groundStationId << "]" << endl;
-
-    delete msg;
 }
 
 std::string to_string(const Sta& gs) {

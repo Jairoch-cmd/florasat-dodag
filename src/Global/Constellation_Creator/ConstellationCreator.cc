@@ -29,6 +29,17 @@ ConstellationCreator::ConstellationCreator() : planeCount(0),
 }
 
 void ConstellationCreator::initialize() {
+    bool enabled = par("enabled");
+    EV << "ConstellationCreator::initialize()" << endl;
+    EV << "ConstellationCreator enabled: " << enabled << endl;
+    
+    // Skip constellation creation if disabled (e.g., when using TLE files)
+    if (!enabled) {
+        EV_INFO << "ConstellationCreator is disabled - skipping Walker constellation generation. "
+                << "Satellites will use their configured NoradModule (e.g., Sat_Mob_NoradTLE with TLE data)." << endl;
+        return;
+    }
+    
     planeCount          = par("planeCount");
     inclination         = par("inclination");
     altitude            = par("altitude");
@@ -87,9 +98,16 @@ void ConstellationCreator::createSatellite(int index, double raan, double meanAn
     if (sat == nullptr) {
         error("Error in ConstellationCreator::CreateSatellite(): sat(%d) is nullptr", index);
     }
-    Sat_Mob_NoradA *oldNoradModule = check_and_cast<Sat_Mob_NoradA *>(sat->getSubmodule("NoradModule"));
-    if (oldNoradModule == nullptr) {
+    cModule *noradBaseModule = sat->getSubmodule("NoradModule");
+    if (noradBaseModule == nullptr) {
         error("Error in ConstellationCreator::CreateSatellite(): noradModule of sat(%d) is nullptr", index);
+    }
+
+    INorad *oldNoradModule = dynamic_cast<INorad *>(noradBaseModule);
+    if (oldNoradModule == nullptr) {
+        EV_WARN << "ConstellationCreator: skipping satellite " << index
+                << " because NoradModule is not INorad" << endl;
+        return;
     }
 
     const char *satName = oldNoradModule->par("satName").stringValue();
@@ -100,7 +118,7 @@ void ConstellationCreator::createSatellite(int index, double raan, double meanAn
     cModule *noradModule = cModuleType::get("Nodes._20_Satellite._60_Mobility.Sat_Mob_NoradA")->create("NoradModule", sat);
 
     if (noradModule == nullptr) {
-        error("Error in ConstellationCreator::CreateSatellite(): Cannot create \"flora.mobility.NoradA\".");
+        error("Error in ConstellationCreator::CreateSatellite(): Cannot create \"Nodes._20_Satellite._60_Mobility.Sat_Net_NoradA\".");
     }
     noradModule->par("satIndex").setIntValue(index);
     noradModule->par("baseYear").setIntValue(baseYear);
@@ -118,7 +136,7 @@ void ConstellationCreator::createSatellite(int index, double raan, double meanAn
 
     noradModule->finalizeParameters();
     noradModule->callInitialize();
-    Sat_Mob_NoradA *norad = check_and_cast<Sat_Mob_NoradA *>(noradModule);
+    INorad *norad = check_and_cast<INorad *>(noradModule);
     if (norad == nullptr) {
         error("Error in ConstellationCreator::CreateSatellite(): Cannot find casted created module NoradModule.");
     }

@@ -1,4 +1,3 @@
-
 package Nodes._20_Satellite._60_Mobility;
 
 // This NED file details the NoradA model which does not use a TLE file so that
@@ -12,6 +11,7 @@ import Global.Mobility.INorad;
 simple Sat_Mob_NoradA like INorad
 {
 parameters:
+    @class(mobility::Sat_Mob_NoradA);
     int satIndex;
     string satName;
     

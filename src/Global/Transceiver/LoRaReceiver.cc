@@ -28,6 +28,7 @@ using namespace mac;
 using namespace channel;
 using namespace messages;
 using namespace routing;
+
 namespace transceiver {
 
 Define_Module(LoRaReceiver);
@@ -328,7 +329,7 @@ const IListening *LoRaReceiver::createListening(const IRadio *radio, const simti
 {
     if(iAmGateway == false)
     {
-        EV << "Here"<<endl;
+        // EV << "Here"<<endl;
         //auto node = getContainingNode(this);
 
         cModule *m = this->getParentModule();

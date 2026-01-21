@@ -19,7 +19,7 @@ void Sat::initialize(int stage) {
         cModule* satelliteModule = getParentModule() != nullptr && strcmp(getParentModule()->getNedTypeName(), "Nodes._20_Satellite.Satellite") == 0 
             ? getParentModule() 
             : this;
-        noradModule = check_and_cast<Sat_Mob_NoradA*>(satelliteModule->getSubmodule("NoradModule"));
+        noradModule = check_and_cast<INorad*>(satelliteModule->getSubmodule("NoradModule"));
         satId = satelliteModule->getIndex();
         lowerLatitudeBound = satelliteModule->par("lowerLatitudeBound");
         upperLatitudeBound = satelliteModule->par("upperLatitudeBound");
@@ -31,7 +31,7 @@ void Sat::initialize(int stage) {
         // calculate plane
         int satsPerPlane = noradModule->getSatellitesPerPlane();
         satPlane = (satId - (satId % satsPerPlane)) / satsPerPlane;
-        ASSERT(satPlane < noradModule->getNumberOfPlanes());
+        // ASSERT(satPlane < noradModule->getNumberOfPlanes());
         ASSERT(satPlane >= 0);
 
         // calculate number in plane

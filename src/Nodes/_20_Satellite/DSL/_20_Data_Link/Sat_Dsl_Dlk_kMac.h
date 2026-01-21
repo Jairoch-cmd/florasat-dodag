@@ -8,7 +8,7 @@
 #include "inet/linklayer/common/MacAddressTag_m.h"
 #include "inet/common/ModuleAccess.h"
 
-#include "Global/Messages/_20_Data_Link/kMacFrame_m.h"
+#include "Global/Messages/_20_Data_Link/KiWanMacFrame_m.h"
 #include "Global/Base/_20_Data_Link/Base_MacProtocol.h"
 
 #include <map>
@@ -67,6 +67,7 @@ class Sat_Dsl_Dlk_kMac : public Base_MacProtocol {
         int numDuplicates = 0;                       // Count of duplicate transmissions
         int numDroppedPackets = 0;                   // Count of packets dropped due to fixed loss
         std::unordered_map<int, int> packetsPerNode; // Counts packets received from each node
+        std::unordered_map<int, int> duplicationsPerNode; // Counts duplications received per node
         
         // Vector recorders for messages
         std::map<int, cOutVector*> sendingDelayVectors;    // Maps node ID to its vector
@@ -83,6 +84,8 @@ class Sat_Dsl_Dlk_kMac : public Base_MacProtocol {
         // Position vector recorders (encoded data: latitude * 1000 + (longitude + 180))
         cOutVector* repetitionPositionVector = nullptr;   // Position when repetition received (encoded lat:lon)
         cOutVector* duplicationPositionVector = nullptr;  // Position when duplication received (encoded lat:lon)
+        std::map<int, cOutVector*> repPositionVectors;    // Per-node position when repetition received
+        std::map<int, cOutVector*> dupPositionVectors;    // Per-node position when duplication received
 
         bool debugOutput;                            // Debug output flag
 

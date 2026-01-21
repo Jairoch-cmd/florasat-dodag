@@ -81,8 +81,8 @@ void Sat_Net_StoreAndForward::setGroundStationConnected(bool connected) {
     // Check if this is a new connection to a ground station
     bool newConnection = !isConnectedToGroundStation && connected;
     
-    EV_INFO << "Ground station connection state change: " << (isConnectedToGroundStation ? "connected" : "disconnected") 
-            << " -> " << (connected ? "connected" : "disconnected") << endl;
+    // EV_INFO << "Ground station connection state change: " << (isConnectedToGroundStation ? "connected" : "disconnected") 
+    //        << " -> " << (connected ? "connected" : "disconnected") << endl;
     
     // Update connection status
     isConnectedToGroundStation = connected;
@@ -103,13 +103,13 @@ void Sat_Net_StoreAndForward::setGroundStationConnected(bool connected) {
 void Sat_Net_StoreAndForward::checkAndForwardStoredPackets() {
     // Only proceed if we have a ground station connection
     if (!isConnectedToGroundStation) {
-        EV_INFO << "Not connected to any ground station, skipping stored packet forwarding" << endl;
+        // EV_INFO << "Not connected to any ground station, skipping stored packet forwarding" << endl;
         return;
     }
     
     // Check if we have stored packets
     if (!sdrModel->hasPackets()) {
-        EV_INFO << "No stored packets to forward" << endl;
+        // EV_INFO << "No stored packets to forward" << endl;
         return;
     }
     
@@ -202,7 +202,7 @@ void Sat_Net_StoreAndForward::tryForwardNextStoredPacket() {
 void Sat_Net_StoreAndForward::handleTopologyChange(bool topologyChanges) {
     Enter_Method("handleTopologyChange");
     
-    EV_INFO << "Handling topology change, topologyChanges=" << (topologyChanges ? "true" : "false") << endl;
+    // EV_INFO << "Handling topology change, topologyChanges=" << (topologyChanges ? "true" : "false") << endl;
     
     // Check for ground station connectivity
     bool connectedToAnyGS = false;
@@ -210,7 +210,7 @@ void Sat_Net_StoreAndForward::handleTopologyChange(bool topologyChanges) {
     
     for (int gsId = 0; gsId < numGs; gsId++) {
         if (getGroundlinkIndex(satId, gsId) != -1) {
-            EV_INFO << "Connected to ground station GS=" << gsId << endl;
+            // EV_INFO << "Connected to ground station GS=" << gsId << endl;
             connectedToAnyGS = true;
             break;
         }

@@ -5,6 +5,8 @@
 #include "inet/physicallayer/wireless/common/contract/packetlevel/IRadio.h"
 
 #include "Global/Messages/_10_Physical/LoRaPhyPreamble_m.h"
+#include "Global/Utilities/libnorad/cEcef.h"
+#include "Global/Utilities/Utils.h"
 #include "Nodes/_10_Terminal/_40_Application/Ter_App.h"
 #include "Nodes/_20_Satellite/DSL/_10_Physical/Sat_Dsl_Phy_LoRaRadio.h"
 #include "Nodes/_20_Satellite/_60_Mobility/Sat_Mob_SatelliteMobility.h"
@@ -12,6 +14,7 @@
 #include <iostream>
 #include <algorithm>
 #include <unordered_map>
+#include <cmath>
 
 namespace mac {
 
@@ -46,6 +49,12 @@ Sat_Dsl_Dlk_kMac::~Sat_Dsl_Dlk_kMac() {
     for (auto& pair : repGenerationDelayVectors) {
         delete pair.second;
     }
+    for (auto& pair : repPositionVectors) {
+        delete pair.second;
+    }
+    for (auto& pair : dupPositionVectors) {
+        delete pair.second;
+    }
 }
 
 void Sat_Dsl_Dlk_kMac::initialize(int stage) {
@@ -74,7 +83,7 @@ void Sat_Dsl_Dlk_kMac::initialize(int stage) {
         // Initialize fixed loss rate parameter (default to 0 if not specified)
         fixedLossRate = par("fixedLossRate").doubleValue();
         
-        debugOutput = false;
+        debugOutput = true;
 
         const char *addressString = par("address");
         if (!strcmp(addressString, "auto")) {
@@ -127,14 +136,28 @@ void Sat_Dsl_Dlk_kMac::finish() {
     for (auto& pair : repGenerationDelayVectors) {
         delete pair.second;
     }
+    for (auto& pair : repPositionVectors) {
+        delete pair.second;
+    }
+    for (auto& pair : dupPositionVectors) {
+        delete pair.second;
+    }
     
     sendingDelayVectors.clear();
     generationDelayVectors.clear();
     repSendingDelayVectors.clear();
     repGenerationDelayVectors.clear();
+    repPositionVectors.clear();
+    dupPositionVectors.clear();
     
     // Record the total duplicates counter as a scalar
     recordScalar("Number of duplicate transmissions", numDuplicates);
+    
+    // Record per-node duplication counts as scalars
+    for (const auto& pair : duplicationsPerNode) {
+        std::string scalarName = "Number of duplications for Node " + std::to_string(pair.first);
+        recordScalar(scalarName.c_str(), pair.second);
+    }
     
     // Record the number of dropped packets due to fixed loss
     recordScalar("Number of packets dropped due to fixed loss", numDroppedPackets);
@@ -172,8 +195,7 @@ void Sat_Dsl_Dlk_kMac::handleUpperMessage(cMessage *msg) {
 void Sat_Dsl_Dlk_kMac::handleLowerMessage(cMessage *msg) {
 
     auto packet = check_and_cast<Packet *>(msg);
-
-    packet->popAtFront<messages::LoRaPhyPreamble>();
+    // packet->popAtFront<messages::LoRaPhyPreamble>();
     const auto& frame = packet->peekAtFront<KiWanFrame>();
     
     // Apply fixed packet loss - randomly drop packets based on configured loss rate
@@ -190,34 +212,12 @@ void Sat_Dsl_Dlk_kMac::handleLowerMessage(cMessage *msg) {
         // Get satellite position for recording using the working method
         double satLatitude = 0.0;
         double satLongitude = 0.0;
-        bool positionFound = false;
         
-        // Get position through radio's mobility interface
-        if (radio) {
-            try {
-                auto antenna = radio->getAntenna();
-                if (antenna) {
-                    auto mobility = antenna->getMobility();
-                    if (mobility) {
-                        auto satMob = dynamic_cast<mobility::Sat_Mob_SatelliteMobility*>(mobility);
-                        if (satMob) {
-                            satLatitude = satMob->getLatitude();
-                            satLongitude = satMob->getLongitude();
-                            if (satLatitude != 0.0 || satLongitude != 0.0) {
-                                positionFound = true;
-                                EV_INFO << "Position found via Radio->SatMobility: (" << satLatitude << ", " << satLongitude << ")" << endl;
-                            }
-                        }
-                    }
-                }
-            } catch (...) {
-                EV_INFO << "Failed to get position from Radio mobility interface" << endl;
-            }
-        }
-        
-        if (!positionFound) {
-            EV_WARN << "Could not retrieve satellite position - using default (0,0)" << endl;
-        }
+        auto antenna = radio->getAntenna();
+        auto mobility = antenna->getMobility();
+        auto satMob = dynamic_cast<mobility::Sat_Mob_SatelliteMobility*>(mobility);
+        satLatitude = satMob->getLatitude();
+        satLongitude = satMob->getLongitude();
         
         // Track per-node statistics
         int nodeId = frame->getSrcId();
@@ -250,9 +250,17 @@ void Sat_Dsl_Dlk_kMac::handleLowerMessage(cMessage *msg) {
             int roundedLongitude = (int)round(satLongitude);
             double positionEncoded = roundedLatitude * 1000.0 + (roundedLongitude + 180.0);
             duplicationPositionVector->record(positionEncoded);
+            
+            // Create per-node duplication position vector if not exists
+            if (dupPositionVectors.find(nodeId) == dupPositionVectors.end()) {
+                std::string vectorName = "Duplication Position for Node " + std::to_string(nodeId) + " at Satellite";
+                dupPositionVectors[nodeId] = new cOutVector(vectorName.c_str());
+            }
+            dupPositionVectors[nodeId]->record(positionEncoded);
                     
-            // Increment the duplicates counter
+            // Increment the duplicates counter (global and per-node)
             numDuplicates++;
+            duplicationsPerNode[nodeId]++;
         } else {
             // This is the first reception of this specific transmission
             sharedDuplicateFrames[transmissionKey] = true;
@@ -272,10 +280,17 @@ void Sat_Dsl_Dlk_kMac::handleLowerMessage(cMessage *msg) {
             int roundedLongitude = (int)round(satLongitude);
             double positionEncoded = roundedLatitude * 1000.0 + (roundedLongitude + 180.0);
             repetitionPositionVector->record(positionEncoded);
+            
+            // Create per-node repetition position vector if not exists
+            if (repPositionVectors.find(nodeId) == repPositionVectors.end()) {
+                std::string vectorName = "Repetition Position for Node " + std::to_string(nodeId) + " at Satellite";
+                repPositionVectors[nodeId] = new cOutVector(vectorName.c_str());
+            }
+            repPositionVectors[nodeId]->record(positionEncoded);
                 
-            allRepSendingDelayVector->record(packetDelayFromSending);
+            // allRepSendingDelayVector->record(packetDelayFromSending);
             allRepGenerationDelayVector->record(packetDelayFromGeneration);
-            repSendingDelayVectors[nodeId]->record(packetDelayFromSending);
+            // repSendingDelayVectors[nodeId]->record(packetDelayFromSending);
             repGenerationDelayVectors[nodeId]->record(packetDelayFromGeneration);
             
             // Check if this is a new unique frame ID (for tracking purposes only)
@@ -299,9 +314,9 @@ void Sat_Dsl_Dlk_kMac::handleLowerMessage(cMessage *msg) {
                 }
 
                 // Record delay for unique frames only
-                allSendingDelayVector->record(packetDelayFromSending);
+                // allSendingDelayVector->record(packetDelayFromSending);
                 allGenerationDelayVector->record(packetDelayFromGeneration);
-                sendingDelayVectors[nodeId]->record(packetDelayFromSending);
+                // sendingDelayVectors[nodeId]->record(packetDelayFromSending);
                 generationDelayVectors[nodeId]->record(packetDelayFromGeneration);
             } else {
                 EV_INFO << "Received repetition of frame with ID: " << frameId 
@@ -312,7 +327,7 @@ void Sat_Dsl_Dlk_kMac::handleLowerMessage(cMessage *msg) {
             }
         }
     }
-    EV_INFO << "Send packet to GS" << endl;
+    EV_INFO << "Send packet to net layer" << endl;
     EV_INFO << packet->getDetailStringRepresentation(evFlags) << endl;
     sendUp(packet);
 }
@@ -326,7 +341,6 @@ void Sat_Dsl_Dlk_kMac::receiveSignal(cComponent *source, simsignal_t signalID, i
     const char *signalName = getSignalName(signalID);
     if (strcmp(signalName, "LoRaGWRadioReceptionFinishedIgnoring") == 0 && (int) value == par("satIndex").intValue()) {
         numCollisions++;    
-        }
+    }
 }
-
 } // namespace mac

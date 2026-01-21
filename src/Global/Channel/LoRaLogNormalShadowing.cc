@@ -61,6 +61,7 @@ m LoRaLogNormalShadowing::computeRange(W transmissionPower) const
     EV << "LoRaLogNormalShadowing transmissionPower in W = " << transmissionPower << " in dBm = " << trans_power_db << endl;
     double rhs = (trans_power_db - PL_d0_db - max_sensitivity)/(10 * gamma);
     double distance = d0.get() * pow(10, rhs);
+    EV << "LoRaLogNormalShadowing computeRange distance = " << distance << endl;
     return m(distance);
 }
 

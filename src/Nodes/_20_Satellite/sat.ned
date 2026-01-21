@@ -1,5 +1,6 @@
 package Nodes._20_Satellite;
 
+import Global.Mobility.INorad;
 import Global.Utilities.LayerForwarder;
 
 import Nodes._20_Satellite.DSL._10_Physical.Sat_Dsl_Phy;
@@ -15,7 +16,6 @@ import Nodes._20_Satellite._30_Network.Sat_Net;
 import Nodes._20_Satellite._40_Application.Sat_App;
 import Nodes._20_Satellite._50_Energy.Sat_Ene;
 import Nodes._20_Satellite._60_Mobility.Sat_Mob_SatelliteMobility;
-import Nodes._20_Satellite._60_Mobility.Sat_Mob_NoradA;
 
 module Satellite extends LayerForwarder
 {
@@ -23,6 +23,9 @@ module Satellite extends LayerForwarder
         @display("p=695.185,549.115;i=satellit_blue");
         @class(satellite::Sat);
         layerName = default("Satellite");
+
+    string satelliteName = default("");
+    string noradModuleType = default("");
 
         //*.interfaceTableModule = default(absPath(".interfaceTable"));
         //*.net.nic.interfaceTableModule = default(absPath("^.interfaceTable"));
@@ -80,7 +83,7 @@ module Satellite extends LayerForwarder
         mobility: Sat_Mob_SatelliteMobility {
             @display("p=355,89");
         }
-        NoradModule: Sat_Mob_NoradA {
+        NoradModule: <noradModuleType> like Global.Mobility.INorad {
             @display("p=354,241");
         }
 

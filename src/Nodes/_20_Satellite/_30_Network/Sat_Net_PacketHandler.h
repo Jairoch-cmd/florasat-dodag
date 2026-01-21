@@ -9,6 +9,7 @@
 #define NODES__20_SATELLITE__30_NETWORK_SAT_NET_PACKETHANDLER_H_
 
 #include <omnetpp.h>
+#include <omnetpp/cchannel.h>
 #include <omnetpp/cpacketqueue.h>
 
 #include <string>
@@ -98,6 +99,8 @@ class Sat_Net_PacketHandler : public cSimpleModule, public Sat_Net_PacketSender 
 
     TransmissionState &ensureTransmissionState(cGate *gate);
     bool isGateBusy(const cGate *gate) const;
+    cChannel *resolveTransmissionChannel(const cGate *gate) const;
+    simtime_t getChannelReadyTime(const cGate *gate) const;
     void scheduleDequeue(TransmissionState &state);
     void trySendFromQueue(TransmissionState &state);
     void sendOnGate(Packet *pkt, const TransmissionMetadata &meta, TransmissionState &state);

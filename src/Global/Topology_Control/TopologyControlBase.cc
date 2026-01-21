@@ -11,6 +11,7 @@
 #include "Nodes/_10_Terminal/Ter.h"
 //#include "LoRa/LoRaGWRadio.h"
 
+#include "Global/Mobility/INorad.h"
 #include "inet/physicallayer/wireless/common/contract/packetlevel/IRadio.h"
 #include "inet/physicallayer/wireless/common/base/packetlevel/FlatRadioBase.h"
 
@@ -27,7 +28,7 @@ TopologyControlBase::TopologyControlBase() : topologyChanged(false),
                                              numSatellites(0),
                                              planeCount(0),
                                              interPlaneSpacing(1),
-                                             minimumElevation(10.0),
+                                             minimumElevation(5.0),
                                              numGroundLinks(40),
                                              groundlinkDatarate(0.0),
                                              groundlinkDelay(0.0),
@@ -57,7 +58,7 @@ void TopologyControlBase::initialize(int stage) {
         groundlinkDelay         = par("groundlinkDelay");
         groundlinkDatarate      = par("groundlinkDatarate");
         numGroundLinks          = par("numGroundLinks");
-        minimumElevation        = par("minimumElevation");
+        minimumElevation  = par("minimumElevation");
         interPlaneSpacing       = par("interPlaneSpacing");
         planeCount              = par("planeCount");
 
@@ -87,12 +88,19 @@ void TopologyControlBase::initialize(int stage) {
             EV << "Topology Base, lora device not found"<<endl;
         }
 
+        if (planeCount <= 0 || interPlaneSpacing < 0) {
+            resolveConstellationParametersFromNorad();
+        }
+
         EV << "numSatellites: " << numSatellites << "; "
                 << "numGroundStations: " << numGroundStations << "; "
                 << "numLoraDevices: " << numLoraDevices << "; "
                 << "numGroundStationsTransmitter: " << numGroundStationsTransmitter << "; "<< endl;
 
     } else if (stage == inet::INITSTAGE_LINK_LAYER) {
+        if (planeCount <= 0 || interPlaneSpacing < 0) {
+            resolveConstellationParametersFromNorad();
+        }
         // calculated properties
         satsPerPlane = numSatellites / planeCount;
         raanDelta = (walkerType == WalkerType::DELTA ? 360.0 : 180.0) / planeCount;  // ΔΩ = 2𝜋/𝑃 in [0,2𝜋]
@@ -167,9 +175,53 @@ void TopologyControlBase::scheduleUpdate() {
     scheduleClockEventAfter(updateIntervalParameter->doubleValue(), updateTimer);
 }
 
+void TopologyControlBase::resolveConstellationParametersFromNorad() {
+    if (planeCount > 0 && interPlaneSpacing >= 0) {
+        return;
+    }
+
+    cModule* systemModule = getSystemModule();
+    if (systemModule == nullptr) {
+        return;
+    }
+
+    if (systemModule->findSubmodule("satellite", 0) == -1) {
+        return;
+    }
+
+    cModule* satelliteModule = systemModule->getSubmodule("satellite", 0);
+    if (satelliteModule == nullptr) {
+        return;
+    }
+
+    auto* noradModule = dynamic_cast<Global::INorad*>(satelliteModule->getSubmodule("NoradModule"));
+    if (noradModule == nullptr) {
+        EV_WARN << "TopologyControlBase: Unable to locate NoradModule on satellite[0] for constellation auto-configuration." << endl;
+        return;
+    }
+
+    if (planeCount <= 0) {
+        int derivedPlaneCount = noradModule->getNumberOfPlanes();
+        if (derivedPlaneCount > 0) {
+            planeCount = derivedPlaneCount;
+            par("planeCount").setIntValue(planeCount);
+            EV_INFO << "TopologyControlBase: Auto-configured planeCount = " << planeCount << " via NoradModule." << endl;
+        }
+    }
+
+    if (interPlaneSpacing < 0) {
+        int derivedSpacing = noradModule->getInterPlaneSpacing();
+        if (derivedSpacing >= 0) {
+            interPlaneSpacing = derivedSpacing;
+            par("interPlaneSpacing").setIntValue(interPlaneSpacing);
+            EV_INFO << "TopologyControlBase: Auto-configured interPlaneSpacing = " << interPlaneSpacing << " via NoradModule." << endl;
+        }
+    }
+}
+
 Sta *const TopologyControlBase::getGroundstationInfo(int gsId) const {
-    EV << "TopologyControlBase::getGroundstationInfo: " << endl;
-    EV<<"gsId: "<<gsId<<endl;
+    // EV << "TopologyControlBase::getGroundstationInfo: " << endl;
+    // EV<<"gsId: "<<gsId<<endl;
     ASSERT(gsId >= 0 && gsId < numGroundStations);
 
     return groundStations.at(gsId);

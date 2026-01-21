@@ -14,6 +14,8 @@
 // 
 #include "LoRaMedium.h"
 
+#include <cmath>
+
 #include "../../../Nodes/_10_Terminal/_60_Mobility/Ter_Mob.h"
 #include "inet/common/INETUtils.h"
 #include "inet/common/ModuleAccess.h"
@@ -43,6 +45,37 @@ using namespace physicallayer;
 using namespace mobility;
 using namespace mac;
 
+namespace {
+
+double computeTerminalSatelliteElevationDeg(double terminalLatDeg, double terminalLonDeg, double terminalAltKm,
+                                           double satelliteLatDeg, double satelliteLonDeg, double satelliteAltKm)
+{
+    cEcef terminalEcef(terminalLatDeg, terminalLonDeg, terminalAltKm);
+    cEcef satelliteEcef(satelliteLatDeg, satelliteLonDeg, satelliteAltKm);
+
+    const double dx = satelliteEcef.getX() - terminalEcef.getX();
+    const double dy = satelliteEcef.getY() - terminalEcef.getY();
+    const double dz = satelliteEcef.getZ() - terminalEcef.getZ();
+
+    const double latRad = deg2rad(terminalLatDeg);
+    const double lonRad = deg2rad(terminalLonDeg);
+    const double sinLat = std::sin(latRad);
+    const double cosLat = std::cos(latRad);
+    const double sinLon = std::sin(lonRad);
+    const double cosLon = std::cos(lonRad);
+
+    const double east = -sinLon * dx + cosLon * dy;
+    const double north = -sinLat * cosLon * dx - sinLat * sinLon * dy + cosLat * dz;
+    const double up = cosLat * cosLon * dx + cosLat * sinLon * dy + sinLat * dz;
+
+    const double horizontal = std::sqrt(east * east + north * north);
+    if (horizontal == 0.0 && up == 0.0)
+        return 90.0;
+    return rad2deg(std::atan2(up, horizontal));
+}
+
+}
+
 namespace medium {
 
 Define_Module(LoRaMedium);
@@ -58,8 +91,11 @@ LoRaMedium::~LoRaMedium()
 void LoRaMedium::initialize(int stage)
 {
     RadioMedium::initialize(stage);
-    mapX = std::atoi(getParentModule()->getDisplayString().getTagArg("bgb", 0));
-    mapY = std::atoi(getParentModule()->getDisplayString().getTagArg("bgb", 1));
+    if (stage == INITSTAGE_LOCAL) {
+        minimumElevationTermSat = par("minimumElevationTermSat").doubleValue();
+        mapX = std::atoi(getParentModule()->getDisplayString().getTagArg("bgb", 0));
+        mapY = std::atoi(getParentModule()->getDisplayString().getTagArg("bgb", 1));
+    }
 }
 
 bool LoRaMedium::matchesMacAddressFilter(const IRadio *radio, const Packet *packet) const
@@ -84,7 +120,7 @@ bool LoRaMedium::matchesMacAddressFilter(const IRadio *radio, const Packet *pack
 
 bool LoRaMedium::isPotentialReceiver(const IRadio *radio, const ITransmission *transmission) const
 {
-    EV << "LoRaMedium::isPotentialReceiver" <<endl;
+    // EV << "LoRaMedium::isPotentialReceiver" <<endl;
     const Radio *receiverRadio = dynamic_cast<const Radio *>(radio);
     if (radioModeFilter && receiverRadio != nullptr && receiverRadio->getRadioMode() != IRadio::RADIO_MODE_RECEIVER && receiverRadio->getRadioMode() != IRadio::RADIO_MODE_TRANSCEIVER)
         return false;
@@ -100,7 +136,7 @@ bool LoRaMedium::isPotentialReceiver(const IRadio *radio, const ITransmission *t
     else if (rangeFilter == RANGE_FILTER_COMMUNICATION_RANGE) {
         const IArrival *arrival = getArrival(radio, transmission);
         globalPotentialReceiver = radio;
-        EV << "Previous isInCommunicationRange" <<endl;
+        // EV << "Previous isInCommunicationRange" <<endl;
         return isInCommunicationRange(transmission, arrival->getStartPosition(), arrival->getEndPosition());
     }
     else
@@ -109,7 +145,7 @@ bool LoRaMedium::isPotentialReceiver(const IRadio *radio, const ITransmission *t
 
 bool LoRaMedium::isInCommunicationRange(const ITransmission *transmission, const Coord& startPosition, const Coord& endPosition) const
 {
-    EV << "LoRaMedium::isInCommunicationRange" <<endl;
+    // EV << "LoRaMedium::isInCommunicationRange" <<endl;
     m maxCommunicationRange = mediumLimitCache->getMaxCommunicationRange();
 
     const LoRaTransmission *loRaTransmission = check_and_cast<const LoRaTransmission *>(transmission);
@@ -165,6 +201,49 @@ bool LoRaMedium::isInCommunicationRange(const ITransmission *transmission, const
         }
     }
 
+    const IMobility *transmitterMobility = loRaTransmission->getTransmitter()->getAntenna()->getMobility();
+    const IMobility *receiverMobility = globalPotentialReceiver ? globalPotentialReceiver->getAntenna()->getMobility() : nullptr;
+    const auto *transmitterSatMobility = dynamic_cast<const Sat_Mob_SatelliteMobility *>(transmitterMobility);
+    const auto *receiverSatMobility = receiverMobility ? dynamic_cast<const Sat_Mob_SatelliteMobility *>(receiverMobility) : nullptr;
+    const auto *transmitterTerMobility = dynamic_cast<const Ter_Mob *>(transmitterMobility);
+    const auto *receiverTerMobility = receiverMobility ? dynamic_cast<const Ter_Mob *>(receiverMobility) : nullptr;
+
+    double terminalLatDeg = 0.0;
+    double terminalLonDeg = 0.0;
+    double terminalAltKm = 0.0;
+    double satelliteLatDeg = 0.0;
+    double satelliteLonDeg = 0.0;
+    double satelliteAltKm = 0.0;
+    bool hasElevationMetric = false;
+
+    if (transmitterTerMobility && receiverSatMobility) {
+        terminalLatDeg = transmitterTerMobility->getLatitude();
+        terminalLonDeg = transmitterTerMobility->getLongitude();
+        terminalAltKm = loRaTransmission->getStartLongLatPosition().m_Alt;
+        satelliteLatDeg = receiverSatMobility->getLatitude();
+        satelliteLonDeg = receiverSatMobility->getLongitude();
+        satelliteAltKm = receiverSatMobility->getAltitude();
+        hasElevationMetric = true;
+    }
+    else if (receiverTerMobility && transmitterSatMobility) {
+        terminalLatDeg = receiverTerMobility->getLatitude();
+        terminalLonDeg = receiverTerMobility->getLongitude();
+        terminalAltKm = 0.0;
+        satelliteLatDeg = transmitterSatMobility->getLatitude();
+        satelliteLonDeg = transmitterSatMobility->getLongitude();
+        satelliteAltKm = transmitterSatMobility->getAltitude();
+        hasElevationMetric = true;
+    }
+
+    if (hasElevationMetric) {
+        double elevationDeg = computeTerminalSatelliteElevationDeg(terminalLatDeg, terminalLonDeg, terminalAltKm,
+                                                                   satelliteLatDeg, satelliteLonDeg, satelliteAltKm);
+        EV << "Elevation between terminal and satellite is " << elevationDeg << " deg (min " << minimumElevationTermSat << ")" << endl;
+        bool isVisible = elevationDeg >= minimumElevationTermSat;
+        globalPotentialReceiver = nullptr;
+        return isVisible;
+    }
+
     double transmitterLat = loRaTransmission->getStartLongLatPosition().m_Lat;
     double transmitterLon = loRaTransmission->getStartLongLatPosition().m_Lon;
     double transmitterAlt = loRaTransmission->getStartLongLatPosition().m_Alt;
@@ -177,18 +256,11 @@ bool LoRaMedium::isInCommunicationRange(const ITransmission *transmission, const
     double receiverLat = 90 - (180 * receiverY / mapY);
     double receiverAlt = receiverZ;
 
-    double range = 2830000; // 2830km for 600km altitude
+    cEcef transmitterEcef(transmitterLat, transmitterLon, transmitterAlt);
+    cEcef receiverEcef(receiverLat, receiverLon, receiverAlt);
+    double distance = transmitterEcef.getDistance(receiverEcef);
 
-    cEcef *transmitterEcef = new cEcef(transmitterLat, transmitterLon, transmitterAlt);
-    cEcef *receiverEcef = new cEcef(receiverLat, receiverLon, receiverAlt);
-    double distance = transmitterEcef->getDistance(*receiverEcef);
-
-    delete transmitterEcef;
-    delete receiverEcef;
-
-    // ideally check also end position, but florasat does not support movement during
-    // transmission, propagation and/or reception
-    return distance < range;
+    return std::isnan(maxCommunicationRange.get()) || (distance < maxCommunicationRange.get());
     /////return false;
     //return std::isnan(maxCommunicationRange.get()) || (distance < range);
 }

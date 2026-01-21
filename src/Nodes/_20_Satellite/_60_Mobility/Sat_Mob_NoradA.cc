@@ -2,6 +2,8 @@
 
 using namespace omnetpp;
 
+namespace mobility {
+
 Define_Module(Sat_Mob_NoradA);
 
 // Provides the functionality for satellite positioning
@@ -140,3 +142,5 @@ bool Sat_Mob_NoradA::isInterSatelliteLink(const int sat2Index) {
     }
     return false;
 }
+
+}  // namespace mobility

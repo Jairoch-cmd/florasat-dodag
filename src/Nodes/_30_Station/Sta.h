@@ -1,10 +1,3 @@
-/*
- * Sta.h
- *
- *  Created on: Oct 25, 2025
- *      Author: root
- */
-
 #ifndef NODES__30_STATION_STA_H_
 #define NODES__30_STATION_STA_H_
 
@@ -17,23 +10,21 @@
 #include "Global/Utilities/utils/SetUtils.h"
 #include "Nodes/_30_Station/_60_Mobility/Sta_Mob_StationMobility.h"
 #include "Nodes/_30_Station/_30_Network/Sta_Net.h"
+#include "Global/Utilities/LayerForwarder.h"
 
 using namespace omnetpp;
 using namespace core;
 using namespace mobility;
 using namespace inet;
-//using namespace station;
 
 namespace station{
-class Sta : public cSimpleModule, public PositionAwareBase {
+class Sta : public cModule, public PositionAwareBase {
     public:
         bool sendData;
         int dstGsOrDev;
         int getGroundStationId() const { return groundStationId; }
         cGate *getInputGate(int index);
         cGate *getOutputGate(int index);
-
-        virtual void handleMessage(cMessage *msg) override;
 
         const std::set<int> &getSatellites() const;
         void removeSatellite(int satId);
@@ -68,6 +59,7 @@ class Sta : public cSimpleModule, public PositionAwareBase {
         std::set<int> satellites;
         Sta_Mob_StationMobility *mobility;
         Sta_Net *net;
+        cSimpleModule *phy;
 };
 
 }

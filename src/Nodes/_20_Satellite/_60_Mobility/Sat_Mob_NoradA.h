@@ -29,6 +29,8 @@ using namespace omnetpp;
 // requirement of a TLE file.
 // Modified by Aiden Valentine, original from the OS3 framework
 //-----------------------------------------------------
+
+namespace mobility {
 class Sat_Mob_NoradA : public INorad {
    public:
     Sat_Mob_NoradA();
@@ -63,4 +65,5 @@ class Sat_Mob_NoradA : public INorad {
     cOrbitA* orbit;
 };
 
+}  // namespace mobility
 #endif

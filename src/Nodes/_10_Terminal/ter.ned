@@ -8,7 +8,7 @@ import Nodes._10_Terminal._30_Network.Ter_Net;
 import Nodes._10_Terminal._40_Application.Ter_App;
 import Nodes._10_Terminal._50_Energy.Ter_Ene;
 import Nodes._10_Terminal._60_Mobility.Ter_Mob;
-import Nodes._10_Terminal._20_Data_Link.Ter_Dlk_kMac;
+import Nodes._10_Terminal._20_Data_Link.Ter_Dlk_KiWan;
 
 module Terminal extends LayerForwarder
 {

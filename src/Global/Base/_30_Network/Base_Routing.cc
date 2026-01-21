@@ -31,16 +31,11 @@ void Base_Routing::handleMaxHopsReached(inet::Packet* pkt) {
 }
 
 int Base_Routing::getGroundlinkIndex(int satelliteId, int groundstationId, int dstGsOrDev) {
-    EV << "Base_Routing::getGroundlinkIndex" <<endl;
+    // EV << "Base_Routing::getGroundlinkIndex" <<endl;
     //EV << "dstGsOrDev: " << dstGsOrDev <<endl;
     //EV << "satelliteId: " << satelliteId << " groundstationId: "<< groundstationId <<endl;
     std::set<int> gsSatellites = getConnectedSatellites(groundstationId, dstGsOrDev);
 
-    EV << "Contenido del set: ";
-    for (int value : gsSatellites) {
-        EV << value << " ";
-    }
-    EV << "\n";
     if (contains(gsSatellites, satelliteId)) {
         if(dstGsOrDev == 1){
             EV << "Dst is Dev - 1" <<endl;
@@ -89,10 +84,10 @@ std::set<int> const& Base_Routing::getConnectedSatellites(int groundStationId, i
     if (topologyControl == nullptr) error("Error in Base_Routing::GetGroundStationConnections(): topologyControl is nullptr. Did you call initialize on Base_Routing?");
 
     if( dstGsOrDev == 1){
-        EV << "Prepare to get sats connected to device: " << groundStationId<<endl;
+        // EV << "Prepare to get sats connected to device: " << groundStationId<<endl;
         return topologyControl->getDeviceInfo(groundStationId)->getSatellites();
     }else if (dstGsOrDev == 0){
-        EV << "Prepare to get sats connected to ground station: " << groundStationId <<endl;
+        // EV << "Prepare to get sats connected to ground station: " << groundStationId <<endl;
         return topologyControl->getGroundstationInfo(groundStationId)->getSatellites();
     }else{
         EV << "Should not reach this point." <<endl;

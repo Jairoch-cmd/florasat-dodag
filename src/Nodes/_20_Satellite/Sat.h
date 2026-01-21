@@ -19,7 +19,8 @@
 #include "inet/common/INETDefs.h"
 #include "inet/common/Simsignals.h"
 #include "inet/common/packet/Packet.h"
-#include "Nodes/_20_Satellite/_60_Mobility/Sat_Mob_NoradA.h"
+
+#include "Global/Mobility/INorad.h"
 //#include "mobility/UniformGroundMobility.h"
 
 using namespace omnetpp;
@@ -35,7 +36,7 @@ class Sat : public cSimpleModule, public PositionAwareBase {
     int satId = -1;
     int satPlane;
     int satNumberInPlane;
-    Sat_Mob_NoradA *noradModule;
+    INorad *noradModule;
 
     /** @brief The upper latitude to shut down inter-plane ISL. (Noth-Pole) */
     double upperLatitudeBound;

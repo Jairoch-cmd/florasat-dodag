@@ -22,6 +22,7 @@
 #include "Global/Messages/_10_Physical/LoRaPhyPreamble_m.h"
 
 #include "Global/Messages/_20_Data_Link/Base_MacFrame_m.h"
+#include "Global/Messages/_20_Data_Link/KiWanMacFrame_m.h"
 #include "Global/Messages/_20_Data_Link/LoRaTagInfo_m.h"
 #include "Global/Messages/_30_Network/SendAtTag_m.h"
 
@@ -198,7 +199,9 @@ void Ter_Phy_LoRaRadio::handleUpperPacket(Packet *packet)
         packet->removeTag<LoRaTag>();
 
     auto preamble = makeShared<LoRaPhyPreamble>();
-    const auto& frame = packet->peekAtFront<Base_MacFrame>();
+    
+    // Peek as concrete KiWanFrame type to avoid base class materialization issues
+    const auto& frame = packet->peekAtFront<KiWanFrame>();
 
     preamble->setBandwidth(frame->getLoRaBW());
     preamble->setCenterFrequency(frame->getLoRaCF());

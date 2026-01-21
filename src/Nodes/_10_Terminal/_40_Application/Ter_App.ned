@@ -11,7 +11,7 @@ simple Ter_App extends LayerForwarder
         
         //@signal[LoRa_AppPacketSent](type=long); // optional
         //@statistic[LoRa_AppPacketSent](source=LoRa_AppPacketSent; record=count);
-        int numberOfPacketsToSend 				   = default(1);
+        int numberOfPacketsToSend 				   = default(0);
         volatile double timeToFirstPacket @unit(s) = default(10s);
         volatile double timeToNextPacket @unit(s)  = default(10s);
         volatile double timeToResponse @unit(s)    = default(30s);

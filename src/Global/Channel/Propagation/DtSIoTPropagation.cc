@@ -86,30 +86,30 @@ const IArrival *DtSIoTPropagation::computeArrival(const ITransmission *transmiss
 
     // for LoRa transmissions
     else if (const LoRaTransmission *loraTransmission = dynamic_cast<const LoRaTransmission *>(transmission)) {
-        EV << "DtSIoTPropagation::computeArrival"<<endl;
+        // EV << "DtSIoTPropagation::computeArrival"<<endl;
         if (const Sat_Mob_SatelliteMobility *receiverSatMobility = dynamic_cast<const Sat_Mob_SatelliteMobility *>(mobility)) {
-            EV << "dynamic_cast<const Sat_Mob_SatelliteMobility *>"<<endl;
+            // EV << "dynamic_cast<const Sat_Mob_SatelliteMobility *>"<<endl;
             distance = receiverSatMobility->getDistance(loraTransmission->getStartLongLatPosition().m_Lat,
                                                         loraTransmission->getStartLongLatPosition().m_Lon, loraTransmission->getStartLongLatPosition().m_Alt) *
                        1000;  // OS3 uses KM for all measurements
-            EV << "\nDISTANCE FROM NODE IN POSITION (" << loraTransmission->getStartLongLatPosition().m_Lat << ", " << loraTransmission->getStartLongLatPosition().m_Lon
-               << ") TO SATELLITE IN POSITION (" << receiverSatMobility->getLatitude() << ", " << receiverSatMobility->getLongitude()
-               << ") IS: " << distance / 1000 << " km" << endl;
+            // EV << "\nDISTANCE FROM NODE IN POSITION (" << loraTransmission->getStartLongLatPosition().m_Lat << ", " << loraTransmission->getStartLongLatPosition().m_Lon
+            //    << ") TO SATELLITE IN POSITION (" << receiverSatMobility->getLatitude() << ", " << receiverSatMobility->getLongitude()
+            //    << ") IS: " << distance / 1000 << " km" << endl;
         } else if (const Ter_Mob *receiverGroundMobility = dynamic_cast<const Ter_Mob *>(mobility)) {
             EV << "dynamic_cast<const Ter_Mob *>(mobility)"<<endl;
             distance = receiverGroundMobility->getDistance(loraTransmission->getStartLongLatPosition().m_Lat,
                                                            loraTransmission->getStartLongLatPosition().m_Lon, loraTransmission->getStartLongLatPosition().m_Alt);
             // EV << "HERE" << endl;
-            EV << "\nDISTANCE FROM NODE IN POSITION (" << loraTransmission->getStartLongLatPosition().m_Lat << ", " << loraTransmission->getStartLongLatPosition().m_Lon
-               << ") TO UNIFORM GROUND IN POSITION (" << receiverGroundMobility->getLatitude() << ", " << receiverGroundMobility->getLongitude()
-               << ") IS: " << distance / 1000 << " km" << endl;
+            // EV << "\nDISTANCE FROM NODE IN POSITION (" << loraTransmission->getStartLongLatPosition().m_Lat << ", " << loraTransmission->getStartLongLatPosition().m_Lon
+            //    << ") TO UNIFORM GROUND IN POSITION (" << receiverGroundMobility->getLatitude() << ", " << receiverGroundMobility->getLongitude()
+            //    << ") IS: " << distance / 1000 << " km" << endl;
 
         } else if (const Sta_Mob_StationMobility *receiverGroundMobility = dynamic_cast<const Sta_Mob_StationMobility *>(mobility)){
             EV << "Sta_Mob_StationMobility" <<endl;
             distance = receiverGroundMobility->getDistance(loraTransmission->getStartLongLatPosition().m_Lat,
                                    loraTransmission->getStartLongLatPosition().m_Lon, loraTransmission->getStartLongLatPosition().m_Alt);
         }
-        EV << "end if computeArrival"<<endl;
+        // EV << "end if computeArrival"<<endl;
     } else
         EV_ERROR << "OTHER TRANSMITTER DETECTED";
 
@@ -117,7 +117,7 @@ const IArrival *DtSIoTPropagation::computeArrival(const ITransmission *transmiss
     const simtime_t startPropagationTime = distance / propagationSpeed.get();
     const simtime_t startArrivalTime = startTime + startPropagationTime;
     const Quaternion startArrivalOrientation = mobility->getCurrentAngularPosition();
-    EV << "fin computeArrival"<<endl;
+    // EV << "fin computeArrival"<<endl;
     if (ignoreMovementDuringReception) {
         const Coord endArrivalPosition = startArrivalPosition;
         const simtime_t endPropagationTime = startPropagationTime;

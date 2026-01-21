@@ -74,7 +74,7 @@ bool Ter::isConnectedTo(int satId) {
 }
 
 void Ter::handleMessage(cMessage *msg) {
-    EV_INFO << "Message " << msg->getName() << " received at LoRaNode ["
+    EV_INFO << "Message " << msg->getName() << " received at terminal ["
             << loraNodeId << "]" << endl;
 
     delete msg;

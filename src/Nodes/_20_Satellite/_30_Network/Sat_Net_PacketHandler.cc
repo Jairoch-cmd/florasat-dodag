@@ -8,6 +8,7 @@
 #include "Sat_Net_PacketHandler.h"
 #include "Global/Base/_30_Network/Base_Routing.h"
 
+#include <algorithm>
 #include <string>
 #include "omnetpp/cchannel.h"
 
@@ -224,11 +225,27 @@ bool Sat_Net_PacketHandler::isGateBusy(const cGate *gate) const {
         return false;
     }
 
-    if (cChannel *channel = gate->getChannel()) {
-        return channel->getTransmissionFinishTime() > simTime();
+    return getChannelReadyTime(gate) > simTime();
+}
+
+cChannel *Sat_Net_PacketHandler::resolveTransmissionChannel(const cGate *gate) const {
+    if (gate == nullptr) {
+        return nullptr;
     }
 
-    return false;
+    if (cChannel *txChannel = gate->getTransmissionChannel()) {
+        return txChannel;
+    }
+
+    return gate->getChannel();
+}
+
+simtime_t Sat_Net_PacketHandler::getChannelReadyTime(const cGate *gate) const {
+    if (cChannel *channel = resolveTransmissionChannel(gate)) {
+        return channel->getTransmissionFinishTime();
+    }
+
+    return simTime();
 }
 
 void Sat_Net_PacketHandler::scheduleDequeue(TransmissionState &state) {
@@ -239,13 +256,7 @@ void Sat_Net_PacketHandler::scheduleDequeue(TransmissionState &state) {
         return;
     }
 
-    simtime_t readyTime = simTime();
-    if (cChannel *channel = state.gate->getChannel()) {
-        simtime_t channelReady = channel->getTransmissionFinishTime();
-        if (channelReady > simTime()) {
-            readyTime = channelReady;
-        }
-    }
+    simtime_t readyTime = std::max(simTime(), getChannelReadyTime(state.gate));
 
     if (state.dequeueEvent->isScheduled()) {
         // Only reschedule if the new ready time is later than currently scheduled

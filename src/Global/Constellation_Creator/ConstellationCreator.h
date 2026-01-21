@@ -11,6 +11,7 @@
 #include <omnetpp.h>
 #include <string.h>
 
+#include "Global/Mobility/INorad.h"
 #include "Nodes/_20_Satellite/_60_Mobility/Sat_Mob_NoradA.h"
 #include "Global/Utilities/Utils.h"
 

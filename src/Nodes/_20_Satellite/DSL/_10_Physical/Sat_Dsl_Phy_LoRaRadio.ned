@@ -55,9 +55,9 @@ module Sat_Dsl_Phy_LoRaRadio extends FlatRadioBase
         @statistic[bitErrorRate](title="Bit error rate"; source=bitErrorRate(packetSentToUpper); record=histogram);
         @statistic[symbolErrorRate](title="Symbol error rate"; source=symbolErrorRate(packetSentToUpper); record=histogram);
 
-        antenna.typename = default("ConstantGainAntenna");
-        transmitter.typename = default("LoRaTransmitter");
-        receiver.typename = default("LoRaReceiver");
+        antenna.typename = default("CustomPHYAnalogModel");
+        transmitter.typename = default("CustomTransmitter");
+        receiver.typename = default("CustomReceiver");
 
         centerFrequency = 2450 MHz;
 
