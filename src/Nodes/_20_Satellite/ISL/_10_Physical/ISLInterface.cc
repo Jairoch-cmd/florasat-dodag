@@ -51,11 +51,10 @@ void ISLInterface::collectPacket() {
 
         EV_DEBUG << simTime().dbl() << ": Not connected, delete pkt" << pkt->getId() << endl;
 
-        // add queuing time until now
-        double insertedAt = pkt->removeTag<Sat_Net_QueueInsertionTimeTag>()->getInsertionTime().dbl();
-        double now = simTime().dbl();
-        double queueTime = now - insertedAt;
-        pkt->getTagForUpdate<inet::QueueingTimeTag>()->appendTotalTimes(queueTime);
+        // INET 4.5: TimeTag API renamed TotalTimes -> BitTotalTimes; use simtime_t
+        simtime_t insertedAt = pkt->removeTag<Sat_Net_QueueInsertionTimeTag>()->getInsertionTime();
+        simtime_t queueTime = simTime() - insertedAt;
+        pkt->getTagForUpdate<inet::QueueingTimeTag>()->appendBitTotalTimes(queueTime);
 
         handlePacketProcessed(pkt);
         numDroppedPackets++;
@@ -66,7 +65,7 @@ void ISLInterface::collectPacket() {
             if (!collectionTimer->isScheduled()) {
                 EV_DEBUG << simTime().dbl() << ": Channel busy, schedule new event at " << channel->getTransmissionFinishTime().dbl() << endl;
                 cancelClockEvent(collectionTimer);
-                scheduleClockEventAt(channel->getTransmissionFinishTime(), collectionTimer);
+                scheduleClockEventAt(clocktime_t(channel->getTransmissionFinishTime().dbl()), collectionTimer);
             } else {
                 EV_DEBUG << simTime().dbl() << ": Channel busy, but event already scheduled for " << collectionTimer->getArrivalTime().dbl() << endl;
             }
@@ -74,9 +73,9 @@ void ISLInterface::collectPacket() {
             Packet *pkt = provider->pullPacket(gate);
             take(pkt);
             EV_DEBUG << simTime().dbl() << ": Send packet " << pkt->getId() << endl;
-            // add queuing time until now
-            double queueTime = simTime().dbl() - pkt->removeTag<Sat_Net_QueueInsertionTimeTag>()->getInsertionTime().dbl();
-            pkt->getTagForUpdate<inet::QueueingTimeTag>()->appendTotalTimes(queueTime);
+            // INET 4.5: TimeTag API renamed TotalTimes -> BitTotalTimes; use simtime_t
+            simtime_t queueTime = simTime() - pkt->removeTag<Sat_Net_QueueInsertionTimeTag>()->getInsertionTime();
+            pkt->getTagForUpdate<inet::QueueingTimeTag>()->appendBitTotalTimes(queueTime);
 
             handlePacketProcessed(pkt);
             send(pkt, "islOut");
@@ -84,7 +83,8 @@ void ISLInterface::collectPacket() {
             simtime_t transmissionFinishTime = channel->getTransmissionFinishTime();
             simtime_t transmissionTime = transmissionFinishTime - simTime();
             ASSERT(transmissionTime > 0);
-            pkt->getTagForUpdate<inet::TransmissionTimeTag>()->appendTotalTimes(transmissionTime);
+            // INET 4.5: TransmissionTimeTag uses appendBitTotalTimes() instead of appendTotalTimes()
+            pkt->getTagForUpdate<inet::TransmissionTimeTag>()->appendBitTotalTimes(transmissionTime);
             // init for propagation delay
             pkt->addTagIfAbsent<SendAtTag>()->setSendAt(transmissionFinishTime);
             collectPacket();
@@ -104,7 +104,7 @@ void ISLInterface::handlePullPacketProcessed(Packet *packet, cGate *gate, bool s
     Enter_Method("handlePullPacketProcessed");
 }
 
-const char *ISLInterface::resolveDirective(char directive) const {
+std::string ISLInterface::resolveDirective(char directive) const {
     static std::string result;
     switch (directive) {
         case 'p':
@@ -120,8 +120,7 @@ const char *ISLInterface::resolveDirective(char directive) const {
             throw cRuntimeError("Unknown directive: %c", directive);
             break;
     }
-    return result.c_str();
+    return result;
 }
 
 }  // namespace satellite
-
