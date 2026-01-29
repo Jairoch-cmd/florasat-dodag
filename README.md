@@ -4,11 +4,11 @@ FLoRaSat (Framework for LoRa-based Satellite networks) is an Omnet++ based discr
 
 A general introduction to the topic is provided in [1]. A description of the early realease of FLoRaSat can be found in [2]. Part of the tool is being developed in the context of the [STEREO](https://project.inria.fr/stereo) ANR project.
 
-- [1] Fraire, Juan A., et al. "[Space-Terrestrial Integrated Internet of Things: Challenges and Opportunities](https://ieeexplore.ieee.org/abstract/document/9887919)." IEEE Communications Magazine (2022).
+- [1] Fraire, Juan A., et al. "[Space-Terrestrial Integrated Internet of Things: Challenges and Opportunities](https://hal.science/hal-03789116v1)." IEEE Communications Magazine (2022).
 
-- [2] Fraire, Juan A., et al. "[Simulating LoRa-Based Direct-to-Satellite IoT Networks with FLoRaSat](https://ieeexplore.ieee.org/abstract/document/9842830)." 2022 IEEE 23rd International Symposium on a World of Wireless, Mobile and Multimedia Networks (WoWMoM). IEEE, 2022.
+- [2] Fraire, Juan A., et al. "[Simulating LoRa-Based Direct-to-Satellite IoT Networks with FLoRaSat](https://hal.science/hal-03698223v2)." 2022 IEEE 23rd International Symposium on a World of Wireless, Mobile and Multimedia Networks (WoWMoM). IEEE, 2022.
 
-- [3] Choquenaira-Florez, Alexander Y. et al. "[FLoRaSat 2: Simulating Cross-Linked Direct-to-Satellite IoT LEO Constellations](https://ieeexplore.ieee.org/abstract/document/10946025)." 2025 12th Advanced Satellite Multimedia Systems Conference and the 18th Signal Processing for Space Communications Workshop (ASMS/SPSC).
+- [3] Choquenaira-Florez, Alexander Y. et al. "[FLoRaSat 2: Simulating Cross-Linked Direct-to-Satellite IoT LEO Constellations with Joint Access and Routing Evaluation](https://hal.science/hal-05424077v1)." Wiley International Journal of Satellite Communications and Networking (2025).
 
 
 The FLoRaSat simulator is based on an extended version of [FLoRa](https://flora.aalto.fi/), [leosatellites](https://github.com/Avian688/leosatellites), [OS3](https://github.com/inet-framework/os3), and [INET](https://inet.omnetpp.org/) integrated in a single [Omnet++](https://omnetpp.org/) framework to provide an accurate simulation model for space-terrestrial integrated IoT.
@@ -116,7 +116,7 @@ Currently, we support a single sample scenario comprising 16 satellites in a gri
 
 4. Go to **Help >> Install Simulation Models...** menu and install **INETv4.3.x** in the workspace
 
-5. Execute `git clone -b FLoRaSat_v2 https://gitlab.inria.fr/jfraire/florasat.git` in the workspace
+5. Execute `git clone https://gitlab.inria.fr/jfraire/florasat.git` in the workspace
 
 6. Add INETv4.3 to the environment by executing florasat/setinet.sh passing the absolute path to the INET root directory, eg. `sh setinet.sh $HOME/omnetpp-6.0.1/samples/inet4.3`
 
