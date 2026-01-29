@@ -244,7 +244,8 @@ void Ter_Phy_LoRaRadio::startTransmission(Packet *macFrame, IRadioSignal::Signal
     const simtime_t duration = finishTime - simTime();
     ASSERT(duration > 0);
 
-        macFrame->getTagForUpdate<inet::TransmissionTimeTag>()->appendTotalTimes(duration);
+        // INET 4.5: TransmissionTimeTag uses appendBitTotalTimes() instead of appendTotalTimes()
+        macFrame->getTagForUpdate<inet::TransmissionTimeTag>()->appendBitTotalTimes(duration);
         macFrame->addTagIfAbsent<SendAtTag>()->setSendAt(finishTime);
     }
 
@@ -276,7 +277,7 @@ void Ter_Phy_LoRaRadio::startTransmission(Packet *macFrame, IRadioSignal::Signal
     updateTransceiverState();
     updateTransceiverPart();
     emit(transmissionStartedSignal, check_and_cast<const cObject *>(transmission));
-    check_and_cast<RadioMedium *>(medium)->emit(IRadioMedium::signalDepartureStartedSignal, check_and_cast<const cObject *>(transmission));
+    check_and_cast<RadioMedium *>(medium.get())->emit(IRadioMedium::signalDepartureStartedSignal, check_and_cast<const cObject *>(transmission));
 }
 
 void Ter_Phy_LoRaRadio::continueTransmission()
@@ -330,7 +331,7 @@ void Ter_Phy_LoRaRadio::startReception(cMessage *timer, IRadioSignal::SignalPart
     scheduleAt(arrival->getEndTime(part), timer);
     updateTransceiverState();
     updateTransceiverPart();
-    check_and_cast<LoRaMedium *>(medium)->emit(IRadioMedium::signalArrivalStartedSignal, check_and_cast<const cObject *>(reception));
+    check_and_cast<LoRaMedium *>(medium.get())->emit(IRadioMedium::signalArrivalStartedSignal, check_and_cast<const cObject *>(reception));
 
 }
 
@@ -388,7 +389,7 @@ void Ter_Phy_LoRaRadio::endReception(cMessage *timer)
     updateTransceiverPart();
     delete timer;
     // TODO: move to radio medium
-    check_and_cast<RadioMedium *>(medium)->emit(IRadioMedium::signalArrivalEndedSignal, check_and_cast<const cObject *>(reception));
+    check_and_cast<RadioMedium *>(medium.get())->emit(IRadioMedium::signalArrivalEndedSignal, check_and_cast<const cObject *>(reception));
 }
 
 void Ter_Phy_LoRaRadio::abortReception(cMessage *timer)
