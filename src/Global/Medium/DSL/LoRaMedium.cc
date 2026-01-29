@@ -307,7 +307,8 @@ IWirelessSignal *LoRaMedium::createTransmitterSignal(const IRadio *radio, Packet
     //simtime_t transmissionFinishTime = channel->getTransmissionFinishTime();
     //simtime_t transmissionTime = transmissionFinishTime - simTime();
     //ASSERT(transmissionTime > 0);
-    packet->getTagForUpdate<inet::TransmissionTimeTag>()->appendTotalTimes(duration);
+    // INET 4.5: TransmissionTimeTag uses appendBitTotalTimes() instead of appendTotalTimes()
+    packet->getTagForUpdate<inet::TransmissionTimeTag>()->appendBitTotalTimes(duration);
     // init for propagation delay
     packet->addTagIfAbsent<satellite::SendAtTag>()->setSendAt(simTime() + duration);
 
