@@ -8,7 +8,7 @@ Sat_Net_StoreAndForward::Sat_Net_StoreAndForward() {
     sdrModel = new Sat_Net_SdrModel();
     isConnectedToGroundStation = false;
     forwardingTimer = nullptr;
-    EV_INFO << "Sat_Net_StoreAndForward created" << endl;
+    EV_DEBUG << "Sat_Net_StoreAndForward created" << endl;
 }
 
 Sat_Net_StoreAndForward::~Sat_Net_StoreAndForward() {
@@ -17,18 +17,18 @@ Sat_Net_StoreAndForward::~Sat_Net_StoreAndForward() {
         cancelAndDelete(forwardingTimer);
         forwardingTimer = nullptr;
     }
-    EV_INFO << "Sat_Net_StoreAndForward destroyed" << endl;
+    EV_DEBUG << "Sat_Net_StoreAndForward destroyed" << endl;
 }
 
 void Sat_Net_StoreAndForward::handlePacket(inet::Packet* pkt) {
     Enter_Method("handlePacket");
     
-    EV_INFO << "Handling packet: ID=" << pkt->getId() << endl;
+    EV_DEBUG << "Handling packet: ID=" << pkt->getId() << endl;
     
     // Check if connected to any ground station
     if (isConnectedToGroundStation) {
         // Connected to a ground station, forward the packet immediately
-    EV_INFO << "Connected to a ground station, forwarding immediately regardless of destination" << endl;
+    EV_DEBUG << "Connected to a ground station, forwarding immediately regardless of destination" << endl;
         
         // Find the first available ground station
         int connectedGsId = -1;
@@ -49,7 +49,7 @@ void Sat_Net_StoreAndForward::handlePacket(inet::Packet* pkt) {
             return;
         }
 
-    EV_INFO << "Forwarding via ground link gate " << connectedGateIndex
+    EV_DEBUG << "Forwarding via ground link gate " << connectedGateIndex
         << " (GS " << connectedGsId << ")" << endl;
 
     // Forward through the packet handler
@@ -58,7 +58,7 @@ void Sat_Net_StoreAndForward::handlePacket(inet::Packet* pkt) {
     }
     
     // Not connected to any ground station, store for later
-    EV_INFO << "Not connected to any ground station, storing packet" << endl;
+    EV_DEBUG << "Not connected to any ground station, storing packet" << endl;
     bool stored = sdrModel->enqueuePacket(pkt);
     if (!stored) {
         // If storage failed (queue full), drop the packet
@@ -89,13 +89,13 @@ void Sat_Net_StoreAndForward::setGroundStationConnected(bool connected) {
     
     // If this is a new connection, initiate stored packet forwarding
     if (newConnection) {
-        EV_INFO << "New ground station connection detected, initiating stored packet forwarding" << endl;
+        EV_DEBUG << "New ground station connection detected, initiating stored packet forwarding" << endl;
         checkAndForwardStoredPackets();
     }
     
     // If we lost the connection, cancel any pending forwarding timer
     if (!connected && forwardingTimer && forwardingTimer->isScheduled()) {
-        EV_INFO << "Lost ground station connection, canceling pending forwarding timer" << endl;
+        EV_DEBUG << "Lost ground station connection, canceling pending forwarding timer" << endl;
         cancelEvent(forwardingTimer);
     }
 }
@@ -131,7 +131,7 @@ void Sat_Net_StoreAndForward::checkAndForwardStoredPackets() {
         return;
     }
     
-    EV_INFO << "Beginning forwarding of stored packets to ground station " << connectedGsId
+    EV_DEBUG << "Beginning forwarding of stored packets to ground station " << connectedGsId
         << " through gate " << connectedGateIndex << endl;
     
     // Initialize the forwarding timer if not already created
@@ -146,13 +146,13 @@ void Sat_Net_StoreAndForward::checkAndForwardStoredPackets() {
 void Sat_Net_StoreAndForward::tryForwardNextStoredPacket() {
     // Only proceed if we have a ground station connection
     if (!isConnectedToGroundStation) {
-        EV_INFO << "Lost ground station connection, stopping stored packet forwarding" << endl;
+        EV_DEBUG << "Lost ground station connection, stopping stored packet forwarding" << endl;
         return;
     }
     
     // Check if we have more packets to forward
     if (!sdrModel->hasPackets()) {
-        EV_INFO << "No more stored packets to forward" << endl;
+        EV_DEBUG << "No more stored packets to forward" << endl;
         return;
     }
     
@@ -177,9 +177,9 @@ void Sat_Net_StoreAndForward::tryForwardNextStoredPacket() {
     // Dequeue and forward one packet
     inet::Packet* pkt = sdrModel->dequeueNextPacket();
     if (pkt != nullptr) {
-        EV_INFO << "Packet dequeued: ID=" << pkt->getId() 
+        EV_DEBUG << "Packet dequeued: ID=" << pkt->getId() 
                 << ", Remaining queue size=" << sdrModel->getQueueSize() << endl;
-        EV_INFO << "Processing stored packet: ID=" << pkt->getId()
+        EV_DEBUG << "Processing stored packet: ID=" << pkt->getId()
                 << ", forwarding to available GS=" << connectedGsId << endl;
         
         // Send the packet through the packet handler (which has its own queuing)
@@ -194,7 +194,7 @@ void Sat_Net_StoreAndForward::tryForwardNextStoredPacket() {
             simtime_t nextForwardTime = simTime() + SimTime(1, SIMTIME_MS);
             scheduleAt(nextForwardTime, forwardingTimer);
         } else {
-            EV_INFO << "All stored packets have been forwarded" << endl;
+            EV_DEBUG << "All stored packets have been forwarded" << endl;
         }
     }
 }
@@ -217,7 +217,7 @@ void Sat_Net_StoreAndForward::handleTopologyChange(bool topologyChanges) {
     }
     
     if (!connectedToAnyGS) {
-        EV_INFO << "Not connected to any ground station" << endl;
+        EV_DEBUG << "Not connected to any ground station" << endl;
     }
     
     // Update connection status and forward packets if needed
