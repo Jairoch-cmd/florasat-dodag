@@ -141,7 +141,8 @@ void Sat_Dsl_Phy_LoRaRadio::startTransmission(Packet *macFrame, IRadioSignal::Si
             simtime_t transmissionTime = transmissionFinishTime - simTime();
             ASSERT(transmissionTime > 0);
 
-            macFrame->getTagForUpdate<inet::TransmissionTimeTag>()->appendTotalTimes(transmissionTime);
+            // INET 4.5: TransmissionTimeTag uses appendBitTotalTimes() instead of appendTotalTimes()
+            macFrame->getTagForUpdate<inet::TransmissionTimeTag>()->appendBitTotalTimes(transmissionTime);
             EV << "transmissionFinishTime: " << transmissionFinishTime<<endl;
             // init for propagation delay
             macFrame->addTagIfAbsent<SendAtTag>()->setSendAt(transmissionFinishTime);
@@ -154,7 +155,7 @@ void Sat_Dsl_Phy_LoRaRadio::startTransmission(Packet *macFrame, IRadioSignal::Si
         emit(transmissionStartedSignal, check_and_cast<const cObject *>(transmission));
 
         EV_INFO << "Transmission started 111: " << (IWirelessSignal *)radioFrame << " " << IRadioSignal::getSignalPartName(part) << " as " << transmission << endl;
-        check_and_cast<LoRaMedium *>(medium)->emit(IRadioMedium::signalDepartureStartedSignal, check_and_cast<const cObject *>(transmission));
+        check_and_cast<LoRaMedium *>(medium.get())->emit(IRadioMedium::signalDepartureStartedSignal, check_and_cast<const cObject *>(transmission));
     }
     else delete macFrame;
 }
@@ -181,7 +182,7 @@ void Sat_Dsl_Phy_LoRaRadio::endTransmission(cMessage *timer)
 //    concurrentTransmissions.remove(timer);
     EV_INFO << "Transmission ended: " << (IWirelessSignal *)signal << " " << IRadioSignal::getSignalPartName(part) << " as " << transmission << endl;
     emit(transmissionEndedSignal, check_and_cast<const cObject *>(transmission));
-    check_and_cast<LoRaMedium *>(medium)->emit(IRadioMedium::signalDepartureEndedSignal, check_and_cast<const cObject *>(transmission));
+    check_and_cast<LoRaMedium *>(medium.get())->emit(IRadioMedium::signalDepartureEndedSignal, check_and_cast<const cObject *>(transmission));
     delete(timer);
 }
 
@@ -231,7 +232,7 @@ void Sat_Dsl_Phy_LoRaRadio::startReception(cMessage *timer, IRadioSignal::Signal
     //updateTransceiverState();
     //updateTransceiverPart();
     radioMode = RADIO_MODE_TRANSCEIVER;
-    check_and_cast<LoRaMedium *>(medium)->emit(IRadioMedium::signalArrivalStartedSignal, check_and_cast<const cObject *>(reception));
+    check_and_cast<LoRaMedium *>(medium.get())->emit(IRadioMedium::signalArrivalStartedSignal, check_and_cast<const cObject *>(reception));
     if(iAmGateway) EV << "[MSDebug] start reception, size : " << concurrentReceptions.size() << endl;
 }
 
@@ -316,7 +317,7 @@ void Sat_Dsl_Phy_LoRaRadio::endReception(cMessage *timer)
     //updateTransceiverState();
     //updateTransceiverPart();
     radioMode = RADIO_MODE_TRANSCEIVER;
-    check_and_cast<LoRaMedium *>(medium)->emit(IRadioMedium::signalArrivalEndedSignal, check_and_cast<const cObject *>(reception));
+    check_and_cast<LoRaMedium *>(medium.get())->emit(IRadioMedium::signalArrivalEndedSignal, check_and_cast<const cObject *>(reception));
     delete timer;
 }
 
