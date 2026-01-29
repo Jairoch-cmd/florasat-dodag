@@ -83,7 +83,7 @@ module Satellite extends LayerForwarder
         mobility: Sat_Mob_SatelliteMobility {
             @display("p=355,89");
         }
-        NoradModule: <noradModuleType> like Global.Mobility.INorad {
+        NoradModule: <noradModuleType> like Global.Mobility.INorad if noradModuleType != "" {
             @display("p=354,241");
         }
 
