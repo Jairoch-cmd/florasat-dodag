@@ -36,12 +36,18 @@ void CustomPHYAnalogModel::initialize(int stage)
     if (stage == INITSTAGE_LOCAL) {
         // Load antenna pattern if specified
         std::string antennaPatternFile = par("antennaPatternFile").stdstringValue();
-        try {
-            transmitterAntennaPattern = CSVReader::loadAntennaPattern(antennaPatternFile);
-            EV << "  Loaded antenna pattern from: " << antennaPatternFile << endl;
-            EV << "  Pattern has " << transmitterAntennaPattern.points.size() << " points" << endl;
-        } catch (const std::exception& e) {
-            throw cRuntimeError("Failed to load antenna pattern: %s", e.what());
+        if (antennaPatternFile.empty()) {
+            // Use default isotropic pattern (0 dBi gain in all directions)
+            EV_WARN << "CustomPHYAnalogModel: No antennaPatternFile specified, using default isotropic pattern (0 dBi)" << endl;
+            transmitterAntennaPattern = AntennaPattern();  // Empty pattern defaults to isotropic
+        } else {
+            try {
+                transmitterAntennaPattern = CSVReader::loadAntennaPattern(antennaPatternFile);
+                EV << "  Loaded antenna pattern from: " << antennaPatternFile << endl;
+                EV << "  Pattern has " << transmitterAntennaPattern.points.size() << " points" << endl;
+            } catch (const std::exception& e) {
+                throw cRuntimeError("Failed to load antenna pattern: %s", e.what());
+            }
         }
         
         // Initialize vector recorder for received power
