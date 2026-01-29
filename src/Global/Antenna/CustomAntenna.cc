@@ -139,18 +139,21 @@ void CustomAntenna::initialize(int stage)
     
     if (stage == INITSTAGE_LOCAL) {
         std::string antennaPatternFile = par("antennaPatternFile").stdstringValue();
-        
+
         if (antennaPatternFile.empty()) {
-            throw cRuntimeError("antennaPatternFile parameter must be specified");
-        }
-        
-        try {
-            antennaPattern = CSVReader::loadAntennaPattern(antennaPatternFile);
+            // Use default isotropic pattern (0 dBi gain in all directions)
+            EV_WARN << "CustomAntenna: No antennaPatternFile specified, using default isotropic pattern (0 dBi)" << endl;
+            antennaPattern = AntennaPattern();  // Empty pattern defaults to isotropic
             gain = makeShared<AntennaGain>(antennaPattern);
-            EV << "Loaded antenna pattern from: " << antennaPatternFile << endl;
-            EV << "Pattern has " << antennaPattern.points.size() << " points" << endl;
-        } catch (const std::exception& e) {
-            throw cRuntimeError("Failed to load antenna pattern: %s", e.what());
+        } else {
+            try {
+                antennaPattern = CSVReader::loadAntennaPattern(antennaPatternFile);
+                gain = makeShared<AntennaGain>(antennaPattern);
+                EV << "Loaded antenna pattern from: " << antennaPatternFile << endl;
+                EV << "Pattern has " << antennaPattern.points.size() << " points" << endl;
+            } catch (const std::exception& e) {
+                throw cRuntimeError("Failed to load antenna pattern: %s", e.what());
+            }
         }
     }
 }
