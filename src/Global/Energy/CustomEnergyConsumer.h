@@ -17,7 +17,7 @@
 #define CUSTOMENERGYCONSUMER_H_
 
 #include "inet/physicallayer/wireless/common/energyconsumer/StateBasedEpEnergyConsumer.h"
-#include "inet/power/storage/IdealEpEnergyStorage.h"
+// #include "inet/power/storage/IdealEpEnergyStorage.h"
 #include <map>
 #include "inet/common/ModuleAccess.h"
 
@@ -31,6 +31,7 @@ using namespace inet::physicallayer;
  */
 class CustomEnergyConsumer: public inet::physicallayer::StateBasedEpEnergyConsumer {
 public:
+    using omnetpp::cIListener::finish; // avoid hiding cIListener::finish(component, signalID)
     void initialize(int stage) override;
     void finish() override;
     virtual W getPowerConsumption() const override;

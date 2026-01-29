@@ -23,9 +23,12 @@ Define_Module(CustomEnergyConsumer);
 void CustomEnergyConsumer::initialize(int stage)
 {
     cSimpleModule::initialize(stage);
+
     if (stage == INITSTAGE_LOCAL) {
+        // --------------------------------------------------------------------
         // Initialize all power consumption values to zero
-        // This module only tracks time, not actual power consumption
+        // (this module tracks time spent in states, not absolute power values)
+        // --------------------------------------------------------------------
         offPowerConsumption = W(0);
         sleepPowerConsumption = W(0);
         switchingPowerConsumption = W(0);
@@ -37,29 +40,60 @@ void CustomEnergyConsumer::initialize(int stage)
         transmitterTransmittingPreamblePowerConsumption = W(0);
         transmitterTransmittingHeaderPowerConsumption = W(0);
         transmitterTransmittingDataPowerConsumption = W(0);
-        
+
+        // --------------------------------------------------------------------
         // Initialize state tracking
+        // --------------------------------------------------------------------
         lastStateUpdateTime = simTime();
         currentRadioMode = IRadio::RADIO_MODE_OFF;
         currentReceptionState = IRadio::RECEPTION_STATE_UNDEFINED;
         currentTransmissionState = IRadio::TRANSMISSION_STATE_UNDEFINED;
-        
-        // Subscribe to radio signals
+
+        // --------------------------------------------------------------------
+        // Subscribe to radio state change signals
+        // --------------------------------------------------------------------
         cModule *radioModule = getParentModule();
         radioModule->subscribe(IRadio::radioModeChangedSignal, this);
         radioModule->subscribe(IRadio::receptionStateChangedSignal, this);
         radioModule->subscribe(IRadio::transmissionStateChangedSignal, this);
         radioModule->subscribe(IRadio::receivedSignalPartChangedSignal, this);
         radioModule->subscribe(IRadio::transmittedSignalPartChangedSignal, this);
-        
+
+        // --------------------------------------------------------------------
+        // INET 4.3 (legacy):
+        // The energy source was stored as a raw IdealEpEnergyStorage pointer.
+        //
+        // radio = check_and_cast<IRadio *>(radioModule);
+        // const char *energySourceModule = par("energySourceModule");
+        // energySource = dynamic_cast<IdealEpEnergyStorage *>(
+        //     getParentModule()->getSubmodule(energySourceModule));
+        // if (!energySource)
+        //     throw cRuntimeError("Cannot find power source");
+        // --------------------------------------------------------------------
+
+        // --------------------------------------------------------------------
+        // INET 4.5 adaptation:
+        // StateBasedEpEnergyConsumer now stores the energy source as
+        // ModuleRefByPar<IEpEnergySource>. The energy source is resolved
+        // via the NED/INI parameter "energySourceModule" instead of being
+        // assigned as a raw cModule pointer.
+        // --------------------------------------------------------------------
         radio = check_and_cast<IRadio *>(radioModule);
-        const char *energySourceModule = par("energySourceModule");
-        energySource = dynamic_cast<IdealEpEnergyStorage *>(getParentModule()->getSubmodule(energySourceModule));
-        if (!energySource)
-            throw cRuntimeError("Cannot find power source");
+        energySource.reference(this, "energySourceModule", true);
+        if (energySource.get() == nullptr)
+            throw cRuntimeError("Cannot find power source (energySourceModule=%s)",
+                                par("energySourceModule").stringValue());
     }
-    else if (stage == INITSTAGE_POWER)
-        energySource->addEnergyConsumer(this);
+    else if (stage == INITSTAGE_POWER) {
+        // --------------------------------------------------------------------
+        // INET 4.3 (legacy):
+        // energySource->addEnergyConsumer(this);
+        //
+        // INET 4.5 adaptation:
+        // Access the resolved energy source through ModuleRefByPar.
+        // --------------------------------------------------------------------
+        energySource.get()->addEnergyConsumer(this);
+    }
 }
 
 void CustomEnergyConsumer::finish()
