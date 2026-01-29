@@ -33,7 +33,7 @@
 
 #include "Global/Utilities/libnorad/cEcef.h"
 #include "Global/Messages/_20_Data_Link/Base_MacFrame_m.h"
-#include "Global/Transceiver/LoRaTransmission.h"
+#include "Global/Transceiver/CustomTransmission.h"
 
 #include "Nodes/_20_Satellite/_60_Mobility/Sat_Mob_SatelliteMobility.h"
 #include "Nodes/_30_Station/_60_Mobility/Sta_Mob_StationMobility.h"
@@ -148,7 +148,7 @@ bool LoRaMedium::isInCommunicationRange(const ITransmission *transmission, const
     // EV << "LoRaMedium::isInCommunicationRange" <<endl;
     m maxCommunicationRange = mediumLimitCache->getMaxCommunicationRange();
 
-    const LoRaTransmission *loRaTransmission = check_and_cast<const LoRaTransmission *>(transmission);
+    const CustomTransmission *loRaTransmission = check_and_cast<const CustomTransmission *>(transmission);
     if( (globalPotentialReceiver != nullptr) && (dynamic_cast<const Sat_Mob_SatelliteMobility *>(globalPotentialReceiver->getAntenna()->getMobility())) &&
             (dynamic_cast<const Sat_Mob_SatelliteMobility *>(loRaTransmission->getTransmitter()->getAntenna()->getMobility()))){
         EV << "Potential receiver is SatMobility" <<endl;
