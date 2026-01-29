@@ -7,6 +7,6 @@ simple Sta_Phy
         @class(station::Sta_Phy);
         @display("i=block/tunnel");
     gates:
-        inout satLink[40] @labels(EtherFrame-conn);
+        inout satLink[60] @labels(EtherFrame-conn);
 		output upperOut;
 }

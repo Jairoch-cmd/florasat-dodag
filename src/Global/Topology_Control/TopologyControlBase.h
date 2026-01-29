@@ -135,7 +135,7 @@ class TopologyControlBase : public ClockUserModuleMixin<cSimpleModule> {
         int numGroundStations            = 0;
         int numLoraDevices               = 0;
         int numGroundStationsTransmitter = 0;
-        int numGroundLinks               = 40;
+        int numGroundLinks               = 60;
 
 
 

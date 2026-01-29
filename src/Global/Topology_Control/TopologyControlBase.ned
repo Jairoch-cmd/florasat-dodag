@@ -36,6 +36,6 @@ simple TopologyControlBase{
         double groundlinkDelay 		    = default(0.0000033356); // speed of light (s/km)
         double groundlinkDatarate 	    = default(10000000); // 10 MBit/s
         double minimumElevation 	= default(5.0);        
-        int numGroundLinks 			    = default(40);
+        int numGroundLinks 			    = default(60);
 
 }

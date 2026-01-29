@@ -45,8 +45,8 @@ module Satellite extends LayerForwarder
         input downIn;
         output downOut;
 
-        input groundLinkIn[40];
-        output groundLinkOut[40];
+        input groundLinkIn[60];
+        output groundLinkOut[60];
 
 
     submodules:
@@ -110,7 +110,7 @@ module Satellite extends LayerForwarder
         ///app.lowerOut --> net.upperIn;
         ///net.upperOut --> app.lowerIn;
 
-        for i=0..39 {
+        for i=0..59 {
             net.groundLinkOut[i] --> groundLinkOut[i];
             groundLinkIn[i] --> net.groundLinkIn[i];
         }

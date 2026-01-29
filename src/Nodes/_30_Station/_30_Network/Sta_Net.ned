@@ -13,7 +13,7 @@ module Sta_Net extends LayerForwarder like INetworkNode
         
         @class(Sta_Net);
         //@display("i=device/receiverdish");
-        int numGroundLinks 		 = default(40);
+        int numGroundLinks 		 = default(60);
         bool hasIpv4 			 = default(true);
         int numUdpApps 			 = default(0);
         bool hasUdp 			 = default(firstAvailableOrEmpty("Udp") != "");

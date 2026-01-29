@@ -7,6 +7,8 @@
 
 
 #include "ConstellationTopologyControl.h"
+#include <sstream>
+#include <iostream>
 
 using namespace inet;
 using namespace omnetpp;
@@ -299,9 +301,15 @@ void ConstellationTopologyControl::updateGroundstationLinks() {
             ASSERT(sat != nullptr);
 
             bool isOldConnection = gs->isConnectedTo(satId);
+            double elevation = sat->getElevation(*gs);
+
+            // Debug: print elevation for GS 5 at first update
+            if (gsId == 5 && simTime() < 10) {
+                std::cerr << "t=" << simTime() << " GS5-Sat" << satId << " elev=" << elevation << std::endl;
+            }
 
             // if is not in range continue with next sat
-            if (sat->getElevation(*gs) < minimumElevation) {
+            if (elevation < minimumElevation) {
                 // if they were previous connected, delete that connection
                 if (isOldConnection) {
                     GsSatConnection &connection = gsSatConnections.at(std::pair<int, int>(gsId, satId));
@@ -331,15 +339,23 @@ void ConstellationTopologyControl::updateGroundstationLinks() {
             // they were not previous connected, create new channel between gs and sat
             else {
                 int freeIndexGs = -1;
+                int connectedCount = 0;
                 for (size_t i = 0; i < numGroundLinks; i++) {
                     cGate *gate = gs->getOutputGate(i);
                     if (!gate->isConnectedOutside()) {
                         freeIndexGs = i;
                         break;
+                    } else {
+                        connectedCount++;
                     }
                 }
                 if (freeIndexGs == -1) {
-                    error("No free gs gate index found.");
+                    std::stringstream ss;
+                    ss << "No free gs gate index found. GS " << gsId
+                       << ": numGroundLinks=" << numGroundLinks
+                       << ", connectedGates=" << connectedCount
+                       << ", trackedSats=" << gs->getSatellites().size();
+                    error("%s", ss.str().c_str());
                 }
 
                 int freeIndexSat = -1;
