@@ -2,7 +2,7 @@ package Nodes._30_Station._30_Network;
 
 import Global.Utilities.LayerForwarder;
 import Nodes._30_Station._60_Mobility.Sta_Mob_StationMobility;
-import inet.node.inet.INetworkNode;
+import inet.node.contract.INetworkNode;
 
 //module Sta_Net extends LayerForwarder
 module Sta_Net extends LayerForwarder like INetworkNode
