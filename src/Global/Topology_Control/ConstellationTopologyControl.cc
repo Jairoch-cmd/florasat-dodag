@@ -30,7 +30,7 @@ void ConstellationTopologyControl::initialize(int stage) {
     }
     
         else if (stage == INITSTAGE_PHYSICAL_LAYER) {
-        EV << "Reserve for " << numSatellites << " sat routing bases" << endl;
+        EV_INFO << "Reserve for " << numSatellites << " sat routing bases" << endl;
         satRoutingBases.reserve(numSatellites);
         for (size_t i = 0; i < numSatellites; i++) {
             satRoutingBases.emplace_back(check_and_cast<routing::Base_Routing *>(getParentModule()->getSubmodule("satellite", i)->getSubmodule("net")->getSubmodule("routing")));
@@ -39,7 +39,7 @@ void ConstellationTopologyControl::initialize(int stage) {
         // If lora device exists
         // try {
         //     if(getSystemModule()->findSubmodule("loRaNodes", 0) != -1){
-        //         EV << "Reserve for " << numLoraDevices << " lora devices " << endl;
+        //         EV_INFO << "Reserve for " << numLoraDevices << " lora devices " << endl;
         //         devicesRoutingBases.reserve(numLoraDevices);
         //         for (size_t i = 0; i < numLoraDevices; i++) {
         //             devicesRoutingBases.emplace_back(check_and_cast<routing::RoutingBaseGs *>(getParentModule()->getSubmodule("terminal", i)->getSubmodule("routing")));
@@ -47,13 +47,13 @@ void ConstellationTopologyControl::initialize(int stage) {
         //     }
 //
 //        } catch (cRuntimeError& e) {
-//            EV << "Error loRaNodes" << endl;
+//            EV_INFO << "Error loRaNodes" << endl;
 //        }
 //
         // if gs receiver exists
 //        try {
 //            if(getSystemModule()->findSubmodule("groundStation", 0) != -1){
-//                EV << "Reserve for " << numGroundStations << " gs routing bases" << endl;
+//                EV_INFO << "Reserve for " << numGroundStations << " gs routing bases" << endl;
 //                gsRoutingBases.reserve(numGroundStations);
 //                for (size_t i = 0; i < numGroundStations; i++) {
 //                    gsRoutingBases.emplace_back(check_and_cast<routing::RoutingBaseGs *>(getParentModule()->getSubmodule("groundStation", i)->getSubmodule("routing")));
@@ -61,7 +61,7 @@ void ConstellationTopologyControl::initialize(int stage) {
 //            }
 //
 //        }catch (cRuntimeError& e) {
-//            EV << "Error Gs" << endl;
+//            EV_INFO << "Error Gs" << endl;
 //        }
 
 
@@ -71,7 +71,7 @@ void ConstellationTopologyControl::initialize(int stage) {
 
 void ConstellationTopologyControl::initTopology() {
     Enter_Method("initTopology");
-    EV << "ConstellationTopologyControl::initTopology()" <<endl;
+    EV_INFO << "ConstellationTopologyControl::initTopology()" <<endl;
 
     topologyChanged = false;
     // create intra-plane and inter-plane ISL links and ground links
@@ -82,7 +82,7 @@ void ConstellationTopologyControl::initTopology() {
     updateLoraDevices();
 
     if (topologyChanged) {
-        EV << "Entre topologyChanged: " << topologyChanged <<endl;
+        EV_INFO << "Entre topologyChanged: " << topologyChanged <<endl;
         trackTopologyChange();
         lastChange = simTime();
     }
@@ -91,7 +91,7 @@ void ConstellationTopologyControl::initTopology() {
 void ConstellationTopologyControl::handleMessage(cMessage *msg) {
     Enter_Method("handleMessage");
     if (msg == timeSliceTimer) {
-        EV << "Handle timeSliceTimer at " << simTime() << endl;
+        EV_INFO << "Handle timeSliceTimer at " << simTime() << endl;
         EV_DEBUG << "Handle timeSliceTimer at " << simTime() << endl;
         topologyChangeByTimeSliceTimer = true;
         trackTopologyChange();
@@ -99,7 +99,7 @@ void ConstellationTopologyControl::handleMessage(cMessage *msg) {
         cancelClockEvent(timeSliceTimer);
         scheduleClockEventAfter(timeSliceInterval, timeSliceTimer);
     } else {
-        EV << "TopologyControlBase::handleMessage(msg)" <<endl;
+        EV_INFO << "TopologyControlBase::handleMessage(msg)" <<endl;
         TopologyControlBase::handleMessage(msg);
     }
 };
@@ -244,11 +244,11 @@ void ConstellationTopologyControl::updateISLInWalkerDelta() {
 
 void ConstellationTopologyControl::updateISLInWalkerStar() {
 
-    EV << "ConstellationTopologyControl::updateISLInWalkerStar "<<endl;
+    EV_INFO << "ConstellationTopologyControl::updateISLInWalkerStar "<<endl;
     for (size_t index = 0; index < numSatellites; index++) {
-        EV << "---------------------"<<endl;
+        EV_INFO << "---------------------"<<endl;
         Sat *curSat = satellites.at(index);
-        EV << "1 -" <<endl;
+        EV_INFO << "1 -" <<endl;
         ASSERT(curSat != nullptr);
         int satPlane = curSat->getPlane();
 
@@ -259,14 +259,14 @@ void ConstellationTopologyControl::updateISLInWalkerStar() {
             break;
         int rightIndex = (index + satsPerPlane) % numSatellites;
         Sat *nextPlaneSat = satellites.at(rightIndex);
-        EV << "2 -" <<endl;
+        EV_INFO << "2 -" <<endl;
         ASSERT(nextPlaneSat != nullptr);
 
         // if inter-plane isl is disabled for any satellite, just check to disconnect them
         bool curSatIsAscending = curSat->isAscending();
         bool nextPlaneSatIsAscending = nextPlaneSat->isAscending();
         if (!curSat->isInterPlaneISLEnabled() || !nextPlaneSat->isInterPlaneISLEnabled() || curSatIsAscending != nextPlaneSatIsAscending) {
-            EV << "3 -" <<endl;
+            EV_INFO << "3 -" <<endl;
             // if we were connected to that satellite on right
             if (curSat->hasRightSat() && curSat->getRightSatId() == nextPlaneSat->getId()) {
                 disconnectSatellites(curSat, nextPlaneSat, isldirection::ISLDirection::RIGHT);
@@ -278,12 +278,12 @@ void ConstellationTopologyControl::updateISLInWalkerStar() {
         }
         // sats are moving up
         else if (curSatIsAscending) {
-            EV << "4 -" <<endl;
+            EV_INFO << "4 -" <<endl;
             connectSatellites(curSat, nextPlaneSat, isldirection::ISLDirection::RIGHT);
         }
         // sats are moving down
         else {
-            EV << "5 -" <<endl;
+            EV_INFO << "5 -" <<endl;
             connectSatellites(curSat, nextPlaneSat, isldirection::ISLDirection::LEFT);
         }
     }
@@ -305,7 +305,7 @@ void ConstellationTopologyControl::updateGroundstationLinks() {
 
             // Debug: print elevation for GS 5 at first update
             if (gsId == 5 && simTime() < 10) {
-                std::cerr << "t=" << simTime() << " GS5-Sat" << satId << " elev=" << elevation << std::endl;
+                EV_DETAIL << "t=" << simTime() << " GS5-Sat" << satId << " elev=" << elevation << endl;
             }
 
             // if is not in range continue with next sat
@@ -424,7 +424,7 @@ void ConstellationTopologyControl::updateLoraDevices(){
                 int freeIndexLora = 1;
                 int freeIndexSat  = 1;
                 deviceSatConnections.emplace(std::pair<int, int>(loraId, satId), GsSatConnection(loraId, satId, freeIndexLora, freeIndexSat));
-                EV << "Previous to  load Satellite satId: " << satId<< endl;
+                EV_INFO << "Previous to  load Satellite satId: " << satId<< endl;
                 ld->addSatellite(satId);
                 topologyChanged = true;
 
@@ -450,10 +450,10 @@ void ConstellationTopologyControl::updateTopology() {
     updateLoraDevices();
     updateGroundstationLinks();
 
-    //EV << "TC: Calculation took " << timer.getTime() / 1000 / 1000 << "ms" << endl;
+    //EV_INFO << "TC: Calculation took " << timer.getTime() / 1000 / 1000 << "ms" << endl;
     // if there was any change to the topology, track current contacts
     if (topologyChanged) {
-        EV << "topologyChanged is true" <<endl;
+        EV_INFO << "topologyChanged is true" <<endl;
         trackTopologyChange();
         lastChange = simTime();
         if (timeSliceInterval > 0) {
@@ -465,12 +465,12 @@ void ConstellationTopologyControl::updateTopology() {
 
 void ConstellationTopologyControl::trackTopologyChange() {
     Enter_Method("trackTopologyChange");
-    EV << "Topology change at " << simTime() << "; Topology changed: " << !topologyChangeByTimeSliceTimer << endl;
+    EV_INFO << "Topology change at " << simTime() << "; Topology changed: " << !topologyChangeByTimeSliceTimer << endl;
 
 
     // update connection matrix
     if (!topologyChangeByTimeSliceTimer) {
-        EV << "Calculates costMatrix"<<endl;
+        EV_INFO << "Calculates costMatrix"<<endl;
         costMatrix = routing::core::dspa::buildShortestPathCostMatrix(numSatellites, satellites);
     }
 
@@ -482,12 +482,12 @@ void ConstellationTopologyControl::trackTopologyChange() {
     for (auto satBase : satRoutingBases) {
         satBase->handleTopologyChange(!topologyChangeByTimeSliceTimer);
     }
-    EV << "Sat TopoChange took " << timer.getTime() / 1000 / 1000 << "ms" << endl;
+    EV_INFO << "Sat TopoChange took " << timer.getTime() / 1000 / 1000 << "ms" << endl;
 
 
     // core::Timer timer3 = core::Timer();
     // for (auto deviceBase : devicesRoutingBases) {
-    //     EV << "auto deviceBase : devicesRoutingBases" <<endl;
+    //     EV_INFO << "auto deviceBase : devicesRoutingBases" <<endl;
     //     deviceBase->handleTopologyChangeDevices(!topologyChangeByTimeSliceTimer);
     // }
 
@@ -495,7 +495,7 @@ void ConstellationTopologyControl::trackTopologyChange() {
 //    for (auto gsBase : gsRoutingBases) {
 //        gsBase->handleTopologyChange(!topologyChangeByTimeSliceTimer);
 //    }
-//    EV << "Gs TopoChange took " << timer2.getTime() / 1000 / 1000 << "ms" << endl;
+//    EV_INFO << "Gs TopoChange took " << timer2.getTime() / 1000 / 1000 << "ms" << endl;
     
 }
 
