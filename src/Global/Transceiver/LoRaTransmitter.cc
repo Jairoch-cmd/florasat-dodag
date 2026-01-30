@@ -66,7 +66,7 @@ const ITransmission *LoRaTransmitter::createTransmission(const IRadio *transmitt
     // W transmissionPower = controlInfo && !std::isnan(controlInfo->getPower().get()) ? controlInfo->getPower() : power;
     const_cast<LoRaTransmitter* >(this)->emit(LoRaTransmissionCreated, true);
     // const LoRaMacFrame *frame = check_and_cast<const LoRaMacFrame *>(macFrame);
-    EV << macFrame->getDetailStringRepresentation(evFlags) << endl;
+    EV_INFO << macFrame->getDetailStringRepresentation(evFlags) << endl;
     const auto &frame = macFrame->peekAtFront<LoRaPhyPreamble>();
 
     int nPreamble = 8;
@@ -116,14 +116,14 @@ const ITransmission *LoRaTransmitter::createTransmission(const IRadio *transmitt
         longLatEndPosition = cCoordGeo(lutMobility->getLatitude(), lutMobility->getLongitude(), 0);
     }else if(Sat_Mob_SatelliteMobility *sgp4Mobility = dynamic_cast<Sat_Mob_SatelliteMobility *>(mobility)){
         // ACHF - SatMobility for routing satellites
-        EV << "ACHF - SatMobility for routing satellites"<<endl;
+        EV_INFO << "ACHF - SatMobility for routing satellites"<<endl;
         longLatStartPosition = cCoordGeo(sgp4Mobility->getLatitude(), sgp4Mobility->getLongitude(), sgp4Mobility->getAltitude());
         longLatEndPosition = cCoordGeo(sgp4Mobility->getLatitude(), sgp4Mobility->getLongitude(), sgp4Mobility->getAltitude());
     }
     // other, should never reach this point
     else
     {
-        EV << "ACHF - other, should never reach this point"<<endl;
+        EV_INFO << "ACHF - other, should never reach this point"<<endl;
         longLatStartPosition = cCoordGeo(0, 0, 0);
         longLatEndPosition = cCoordGeo(0, 0, 0);
     }

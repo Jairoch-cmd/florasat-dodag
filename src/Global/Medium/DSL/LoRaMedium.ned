@@ -16,14 +16,14 @@
 package Global.Medium.DSL;
 
 import inet.physicallayer.wireless.common.medium.RadioMedium;
-import Global.Channel.CustomPHYAnalogModel;
+import Global.Channel.LoRaAnalogModel;
 
 
 module LoRaMedium extends RadioMedium
 {
     parameters:
     propagation.typename = default("DtSIoTPropagation");
-    analogModel.typename = default("CustomPHYAnalogModel");
+    analogModel.typename = default("LoRaAnalogModel");
 
         // 802.15.4-2006, page 266
         //pathLoss.typename = default("LoRaLogNormalShadowing");

@@ -22,6 +22,7 @@
 #include "Global/Transceiver/LoRaTransmission.h"
 #include "Global/Transceiver/LoRaReceiver.h"
 #include "Nodes/_10_Terminal/_10_Physical/Ter_Phy_LoRaRadio.h"
+#include "Global/Channel/CustomBandListening.h"
 
 #include "inet/common/math/PrimitiveFunctions.h" // Interpolated1DFunction
 #include "inet/common/math/Interpolators.h"      // LeftInterpolator
@@ -177,10 +178,10 @@ namespace channel
         double pathLoss = radioMedium->getPathLoss()->computePathLoss(propagationSpeed, centerFrequency, m(distance));
         double obstacleLoss = radioMedium->getObstacleLoss() ? radioMedium->getObstacleLoss()->computeObstacleLoss(narrowbandSignalAnalogModel->getCenterFrequency(), transmission->getStartPosition(), receptionStartPosition) : 1;
         W transmissionPower = scalarSignalAnalogModel->getPower();
-        EV << "Transmission Power is " << transmissionPower << endl;
-        EV << "Free Space Path Loss is " << pathLoss << endl;
-        EV << "Transmitter Antenna Gain is " << transmitterAntennaGain << endl;
-        EV << "Receiver Antenna Gain is " << receiverAntennaGain << endl;
+        EV_INFO << "Transmission Power is " << transmissionPower << endl;
+        EV_INFO << "Free Space Path Loss is " << pathLoss << endl;
+        EV_INFO << "Transmitter Antenna Gain is " << transmitterAntennaGain << endl;
+        EV_INFO << "Receiver Antenna Gain is " << receiverAntennaGain << endl;
         return transmissionPower * std::min(1.0, transmitterAntennaGain * receiverAntennaGain * pathLoss * obstacleLoss);
     }
 
@@ -203,9 +204,22 @@ namespace channel
 
     const INoise *LoRaAnalogModel::computeNoise(const IListening *listening, const IInterference *interference) const
     {
-        const LoRaBandListening *bandListening = check_and_cast<const LoRaBandListening *>(listening);
-        Hz commonCarrierFrequency = bandListening->getLoRaCF();
-        Hz commonBandwidth = bandListening->getLoRaBW();
+        // Handle both LoRaBandListening and CustomBandListening
+        Hz commonCarrierFrequency;
+        Hz commonBandwidth;
+        const LoRaBandListening *loRaBandListening = dynamic_cast<const LoRaBandListening *>(listening);
+        // const CustomBandListening *customBandListening = dynamic_cast<const CustomBandListening *>(listening);
+        
+        if (loRaBandListening) {
+            commonCarrierFrequency = loRaBandListening->getLoRaCF();
+            commonBandwidth = loRaBandListening->getLoRaBW();
+        // } else if (customBandListening) {
+        //     commonCarrierFrequency = customBandListening->getCenterFrequency();
+        //     commonBandwidth = customBandListening->getBandwidth();
+        } else {
+            throw cRuntimeError("LoRaAnalogModel::computeNoise: Unknown listening type");
+        }
+        
         simtime_t noiseStartTime = SimTime::getMaxTime();
         simtime_t noiseEndTime = 0;
         std::map<simtime_t, W> *powerChanges = new std::map<simtime_t, W>();
@@ -245,7 +259,17 @@ namespace channel
         simtime_t startTime = listening->getStartTime();
         simtime_t endTime = listening->getEndTime();
         std::map<simtime_t, W> *backgroundNoisePowerChanges = new std::map<simtime_t, W>();
-        const W noisePower = getBackgroundNoisePower(bandListening);
+        
+        // Get background noise power based on listening type
+        W noisePower;
+        if (loRaBandListening) {
+            noisePower = getBackgroundNoisePower(loRaBandListening);
+        // } else {
+        //     // For CustomBandListening, use a default noise floor
+        //     // Use a typical value for custom receivers (e.g., -110 dBm)
+        //     noisePower = W(math::dBmW2mW(-110) / 1000);
+        }
+        
         backgroundNoisePowerChanges->insert(std::pair<simtime_t, W>(startTime, noisePower));
         backgroundNoisePowerChanges->insert(std::pair<simtime_t, W>(endTime, -noisePower));
 

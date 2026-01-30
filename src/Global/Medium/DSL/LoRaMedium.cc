@@ -33,7 +33,7 @@
 
 #include "Global/Utilities/libnorad/cEcef.h"
 #include "Global/Messages/_20_Data_Link/Base_MacFrame_m.h"
-#include "Global/Transceiver/CustomTransmission.h"
+#include "Global/Transceiver/LoRaTransmission.h"
 
 #include "Nodes/_20_Satellite/_60_Mobility/Sat_Mob_SatelliteMobility.h"
 #include "Nodes/_30_Station/_60_Mobility/Sta_Mob_StationMobility.h"
@@ -120,7 +120,7 @@ bool LoRaMedium::matchesMacAddressFilter(const IRadio *radio, const Packet *pack
 
 bool LoRaMedium::isPotentialReceiver(const IRadio *radio, const ITransmission *transmission) const
 {
-    // EV << "LoRaMedium::isPotentialReceiver" <<endl;
+    // EV_INFO << "LoRaMedium::isPotentialReceiver" <<endl;
     const Radio *receiverRadio = dynamic_cast<const Radio *>(radio);
     if (radioModeFilter && receiverRadio != nullptr && receiverRadio->getRadioMode() != IRadio::RADIO_MODE_RECEIVER && receiverRadio->getRadioMode() != IRadio::RADIO_MODE_TRANSCEIVER)
         return false;
@@ -136,7 +136,7 @@ bool LoRaMedium::isPotentialReceiver(const IRadio *radio, const ITransmission *t
     else if (rangeFilter == RANGE_FILTER_COMMUNICATION_RANGE) {
         const IArrival *arrival = getArrival(radio, transmission);
         globalPotentialReceiver = radio;
-        // EV << "Previous isInCommunicationRange" <<endl;
+        // EV_INFO << "Previous isInCommunicationRange" <<endl;
         return isInCommunicationRange(transmission, arrival->getStartPosition(), arrival->getEndPosition());
     }
     else
@@ -145,27 +145,27 @@ bool LoRaMedium::isPotentialReceiver(const IRadio *radio, const ITransmission *t
 
 bool LoRaMedium::isInCommunicationRange(const ITransmission *transmission, const Coord& startPosition, const Coord& endPosition) const
 {
-    // EV << "LoRaMedium::isInCommunicationRange" <<endl;
+    // EV_INFO << "LoRaMedium::isInCommunicationRange" <<endl;
     m maxCommunicationRange = mediumLimitCache->getMaxCommunicationRange();
 
-    const CustomTransmission *loRaTransmission = check_and_cast<const CustomTransmission *>(transmission);
+    const LoRaTransmission *loRaTransmission = check_and_cast<const LoRaTransmission *>(transmission);
     if( (globalPotentialReceiver != nullptr) && (dynamic_cast<const Sat_Mob_SatelliteMobility *>(globalPotentialReceiver->getAntenna()->getMobility())) &&
             (dynamic_cast<const Sat_Mob_SatelliteMobility *>(loRaTransmission->getTransmitter()->getAntenna()->getMobility()))){
-        EV << "Potential receiver is SatMobility" <<endl;
+        EV_INFO << "Potential receiver is SatMobility" <<endl;
         globalPotentialReceiver = nullptr;
         return false;
     }
 
     if( (globalPotentialReceiver != nullptr) && (dynamic_cast<const Ter_Mob *>(globalPotentialReceiver->getAntenna()->getMobility())) &&
             (dynamic_cast<const Ter_Mob *>(loRaTransmission->getTransmitter()->getAntenna()->getMobility()))){
-        EV << "Transmissions between end devices" <<endl;
+        EV_INFO << "Transmissions between end devices" <<endl;
         globalPotentialReceiver = nullptr;
         return false;
     }
 
     if( (globalPotentialReceiver != nullptr) && (dynamic_cast<const Sat_Mob_SatelliteMobility *>(loRaTransmission->getTransmitter()->getAntenna()->getMobility()))
             && (dynamic_cast<const Sta_Mob_StationMobility *>(globalPotentialReceiver->getAntenna()->getMobility())) ){
-        EV << "Sender is SatMobility and potential receiver is GS" <<endl;
+        EV_INFO << "Sender is SatMobility and potential receiver is GS" <<endl;
         globalPotentialReceiver = nullptr;
         return false;
     }
@@ -173,7 +173,7 @@ bool LoRaMedium::isInCommunicationRange(const ITransmission *transmission, const
 
     // If sender is GS then return false except when potential receiver is GS, if that's the case check if it is the same GS
     if( (globalPotentialReceiver != nullptr) && (dynamic_cast<const Sta_Mob_StationMobility *>(loRaTransmission->getTransmitter()->getAntenna()->getMobility()))){
-        EV << "Transmissions source is Gs" <<endl;
+        EV_INFO << "Transmissions source is Gs" <<endl;
 
         // If potential receiver is GS, check if they are the same
         if(dynamic_cast<const Sta_Mob_StationMobility *>(globalPotentialReceiver->getAntenna()->getMobility())){
@@ -188,11 +188,11 @@ bool LoRaMedium::isInCommunicationRange(const ITransmission *transmission, const
             if ((lat_1 != lat_2) || (log_1 != log_2)){
                 return false;
             }else{
-                EV << "Same groundstations"<<endl;
-                EV << "lat_1: " << lat_1 <<endl;
-                EV << "log_1: " << log_1 <<endl;
-                EV << "lat_2: " << lat_2 <<endl;
-                EV << "log_2: " << log_2 <<endl;
+                EV_INFO << "Same groundstations"<<endl;
+                EV_INFO << "lat_1: " << lat_1 <<endl;
+                EV_INFO << "log_1: " << log_1 <<endl;
+                EV_INFO << "lat_2: " << lat_2 <<endl;
+                EV_INFO << "log_2: " << log_2 <<endl;
             }
 
         }else{
@@ -238,7 +238,7 @@ bool LoRaMedium::isInCommunicationRange(const ITransmission *transmission, const
     if (hasElevationMetric) {
         double elevationDeg = computeTerminalSatelliteElevationDeg(terminalLatDeg, terminalLonDeg, terminalAltKm,
                                                                    satelliteLatDeg, satelliteLonDeg, satelliteAltKm);
-        EV << "Elevation between terminal and satellite is " << elevationDeg << " deg (min " << minimumElevationTermSat << ")" << endl;
+        EV_INFO << "Elevation between terminal and satellite is " << elevationDeg << " deg (min " << minimumElevationTermSat << ")" << endl;
         bool isVisible = elevationDeg >= minimumElevationTermSat;
         globalPotentialReceiver = nullptr;
         return isVisible;
@@ -267,8 +267,8 @@ bool LoRaMedium::isInCommunicationRange(const ITransmission *transmission, const
 
 void LoRaMedium::addTransmission(const IRadio *transmitterRadio, const ITransmission *transmission){
     Enter_Method("addTransmission");
-    EV << "LoRaMedium::addTransmission"<<endl;
-    EV << "transmitterRadio: "<< transmitterRadio<<endl;
+    EV_INFO << "LoRaMedium::addTransmission"<<endl;
+    EV_INFO << "transmitterRadio: "<< transmitterRadio<<endl;
     transmissionCount++;
     communicationCache->addTransmission(transmission);
     simtime_t maxArrivalEndTime = transmission->getEndTime();
@@ -296,7 +296,7 @@ void LoRaMedium::addTransmission(const IRadio *transmitterRadio, const ITransmis
 
 IWirelessSignal *LoRaMedium::createTransmitterSignal(const IRadio *radio, Packet *packet)
 {
-    EV << "LoraMedium::createTransmitterSignal" <<endl;
+    EV_INFO << "LoraMedium::createTransmitterSignal" <<endl;
     if (packet != nullptr)
         take(packet);
     auto transmission = radio->getTransmitter()->createTransmission(radio, packet, simTime());
@@ -332,10 +332,10 @@ void LoRaMedium::addRadio(const IRadio *radio)
     communicationCache->mapTransmissions([&] (const ITransmission *transmission) {
         // Transmiter is satmobility
         if (const SatMobility *senderSatMobility = dynamic_cast<const SatMobility *>(transmission->getTransmitter()->getAntenna()->getMobility())){
-            EV << "Transmiter is satmobility" <<endl;
+            EV_INFO << "Transmiter is satmobility" <<endl;
             // Potential receiver is satmobility
             if(const SatMobility *senderOtherSatMobility = dynamic_cast<const SatMobility *>(radio->getAntenna()->getMobility())){
-                EV << "Potential receiver is satmobility" <<endl;
+                EV_INFO << "Potential receiver is satmobility" <<endl;
             }else{
                 const IArrival *arrival = propagation->computeArrival(transmission, radio->getAntenna()->getMobility());
                 const IListening *listening = radio->getReceiver()->createListening(radio, arrival->getStartTime(), arrival->getEndTime(), arrival->getStartPosition(), arrival->getEndPosition());

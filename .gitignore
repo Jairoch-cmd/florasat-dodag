@@ -28,6 +28,7 @@ src/Makefile
 
 /out
 
+simulations/KiWanGen1/*
 
 .settings/*
 simulations/**/results

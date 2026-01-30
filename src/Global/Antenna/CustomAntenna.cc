@@ -50,18 +50,18 @@ double CustomAntenna::AntennaGain::getMaxGain() const
 
 double CustomAntenna::AntennaGain::computeGain(const Quaternion& direction) const
 {
-    bool debug = true;
     // Convert quaternion to spherical coordinates
     // phi = azimuth angle in xy-plane (-180° to 180°)
     // theta = elevation angle from horizon (-90° to 90°)
+    bool debug = false;
     
     double w = direction.s;
     double x = direction.v.x;
     double y = direction.v.y;
     double z = direction.v.z;
 
-    if (debug) {
-        std::cout << "CustomAntenna::AntennaGain::computeGain - Quaternion (w,x,y,z): (" << w << ", " << x << ", " << y << ", " << z << ")" << std::endl;
+    if (debug) { 
+    std::cout << "CustomAntenna::AntennaGain::computeGain - Quaternion (w,x,y,z): (" << w << ", " << x << ", " << y << ", " << z << ")" << std::endl;
     }
 
     // Convert quaternion to direction vector
@@ -71,7 +71,7 @@ double CustomAntenna::AntennaGain::computeGain(const Quaternion& direction) cons
     double dz = 1.0 - 2.0 * (x * x + y * y);
 
     if (debug) {
-        std::cout << "CustomAntenna::AntennaGain::computeGain - Direction vector (dx,dy,dz): (" << dx << ", " << dy << ", " << dz << ")" << std::endl;
+    std::cout << "CustomAntenna::AntennaGain::computeGain - Direction vector (dx,dy,dz): (" << dx << ", " << dy << ", " << dz << ")" << std::endl;
     }
     
     // Calculate spherical coordinates from direction vector
@@ -83,7 +83,7 @@ double CustomAntenna::AntennaGain::computeGain(const Quaternion& direction) cons
     double theta = atan2(dz, r_xy);  // Returns angle in range [-π/2, π/2]
 
     if (debug) {
-        std::cout << "CustomAntenna::AntennaGain::computeGain - Spherical angles (phi,theta) in radians: (" << phi << ", " << theta << ")" << std::endl;
+    std::cout << "CustomAntenna::AntennaGain::computeGain - Spherical angles (phi,theta) in radians: (" << phi << ", " << theta << ")" << std::endl;
     }
     
     // Convert from radians to degrees
@@ -93,7 +93,6 @@ double CustomAntenna::AntennaGain::computeGain(const Quaternion& direction) cons
     if (debug) {
         std::cout << "CustomAntenna::AntennaGain::computeGain - Spherical angles (phi,theta) in degrees: (" << phi << ", " << theta << ")" << std::endl;
     }
-
 
     // Map phi to [0, 180] range and adjust theta if needed
     // The antenna pattern has phi in [0, 180] and theta in [-165, 165]
@@ -122,7 +121,7 @@ double CustomAntenna::AntennaGain::computeGain(const Quaternion& direction) cons
     if (debug) {
         std::cout << "CustomAntenna::AntennaGain::computeGain - Adjusted gain after subtracting transmission power: " << gain_dBi << " dBi" << std::endl;
     }
-    
+        
     // Convert dBi to linear
     return pow(10.0, gain_dBi / 10.0);
 }
@@ -149,8 +148,8 @@ void CustomAntenna::initialize(int stage)
             try {
                 antennaPattern = CSVReader::loadAntennaPattern(antennaPatternFile);
                 gain = makeShared<AntennaGain>(antennaPattern);
-                EV << "Loaded antenna pattern from: " << antennaPatternFile << endl;
-                EV << "Pattern has " << antennaPattern.points.size() << " points" << endl;
+                EV_INFO << "Loaded antenna pattern from: " << antennaPatternFile << endl;
+                EV_INFO << "Pattern has " << antennaPattern.points.size() << " points" << endl;
             } catch (const std::exception& e) {
                 throw cRuntimeError("Failed to load antenna pattern: %s", e.what());
             }
