@@ -34,6 +34,7 @@ module Satellite extends LayerForwarder
 
         double upperLatitudeBound = default(70.0);
         double lowerLatitudeBound = default(-70.0);
+        int numGroundLinks = default(60);
     gates:
         // ISL gates
         input leftIn;
@@ -45,8 +46,8 @@ module Satellite extends LayerForwarder
         input downIn;
         output downOut;
 
-        input groundLinkIn[60];
-        output groundLinkOut[60];
+        input groundLinkIn[numGroundLinks];
+        output groundLinkOut[numGroundLinks];
 
 
     submodules:
@@ -73,6 +74,7 @@ module Satellite extends LayerForwarder
 
         net: Sat_Net {
             @display("p=170,120"); //is=n
+            numGroundLinks = parent.numGroundLinks;
         }
         app: Sat_App {
             @display("p=170,50");
@@ -110,7 +112,7 @@ module Satellite extends LayerForwarder
         ///app.lowerOut --> net.upperIn;
         ///net.upperOut --> app.lowerIn;
 
-        for i=0..59 {
+        for i=0..numGroundLinks-1 {
             net.groundLinkOut[i] --> groundLinkOut[i];
             groundLinkIn[i] --> net.groundLinkIn[i];
         }
