@@ -2,7 +2,7 @@
 # OMNeT++/OMNEST Makefile for $(LIB_PREFIX)florasat
 #
 # This file was generated with the command:
-#  opp_makemake --make-so -f --deep -o florasat -O out -KINET4_5_PROJ=../../inet4.5 -DINET_IMPORT -I. -I$$\(INET4_5_PROJ\)/src -L/usr/local/opt/openssl/lib -L/home/juanfraire/git/leosatellites -L$$\(INET4_5_PROJ\)/src -lINET$$\(D\)
+#  opp_makemake --make-so -f --deep -o florasat -O out -KINET4_5_PROJ=/home/bct4994/omnetpp-6.3.0/samples/inet4.5 -DINET_IMPORT -I. -I$$\(INET4_5_PROJ\)/src -L/usr/local/opt/openssl/lib -L/home/juanfraire/git/leosatellites -L$$\(INET4_5_PROJ\)/src -lINET$$\(D\)
 #
 
 # Name of target to be created (-o option)
@@ -144,7 +144,7 @@ MSGFILES = \
 SMFILES =
 
 # Other makefile variables (-K)
-INET4_5_PROJ=../../inet4.5
+INET4_5_PROJ=/home/bct4994/omnetpp-6.3.0/samples/inet4.5
 
 #------------------------------------------------------------------------------
 
