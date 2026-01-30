@@ -220,7 +220,7 @@ W CustomPHYAnalogModel::computeReceptionPower(const IRadio *receiverRadio, const
     double rxAntennaGain = pow(10.0, rxAntennaGain_dB / 10.0);
 
     // Account for minor unmodeled effects
-    double adjustment_dB = 2.0;
+    double adjustment_dB = 0.0;
     double adjustment = pow(10.0, adjustment_dB / 10.0);
     
     // Compute received power: Pr = Pt * Gtx * Grx * pathLoss * obstacleLoss * adjustment

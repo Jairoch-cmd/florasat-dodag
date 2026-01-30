@@ -7,8 +7,8 @@
 
 
 #include "ConstellationTopologyControl.h"
-#include <sstream>
-#include <iostream>
+
+#include <algorithm>
 
 using namespace inet;
 using namespace omnetpp;
@@ -158,16 +158,19 @@ void ConstellationTopologyControl::updateIntraSatelliteLinks() {
     
     // iterate over planes
     for (size_t plane = 0; plane < planeCount; plane++) {
-        // iterate over sats in plane
-        for (size_t planeSat = 0; planeSat < satsPerPlane; planeSat++) {
-            int index = planeSat + plane * satsPerPlane;
-            int isLastSatInPlane = index % satsPerPlane == satsPerPlane - 1;
+        int planeStart = static_cast<int>(plane) * satsPerPlane;
+        if (planeStart >= numSatellites) {
+            break;
+        }
+        int planeEndExclusive = allowUnevenPlanes
+                                     ? std::min(planeStart + satsPerPlane, numSatellites)
+                                     : (planeStart + satsPerPlane);
 
-            // get the two satellites we want to connect.
-            // If we have the last in plane, we connect it to the first of the plane
+        for (int index = planeStart; index < planeEndExclusive; index++) {
             Sat *curSat = satellites.at(index);
             ASSERT(curSat != nullptr);
-            int nextId = isLastSatInPlane ? plane * satsPerPlane : index + 1;
+
+            int nextId = (index + 1 >= planeEndExclusive) ? planeStart : index + 1;
             Sat *otherSat = satellites.at(nextId);
             ASSERT(otherSat != nullptr);
 
@@ -206,7 +209,9 @@ void ConstellationTopologyControl::updateISLInWalkerDelta() {
                                              ? findSatByPlaneAndNumberInPlane(satPlane + 1, curSat->getNumberInPlane())
                                              : findSatByPlaneAndNumberInPlane(0, (curSat->getNumberInPlane() + interPlaneSpacing) % satsPerPlane);
         // SatelliteRoutingBase *rightSat = findSatByPlaneAndNumberInPlane((satPlane + 1) % planeCount, curSat->getNumberInPlane());
-        ASSERT(rightSat != nullptr);
+        if (rightSat == nullptr) {
+            continue;
+        }
         connectSatellites(curSat, rightSat, isldirection::ISLDirection::RIGHT);
         // if (curSat->isAscending()) {
         //     // if next plane partner is descending, connection is not possible

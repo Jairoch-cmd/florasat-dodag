@@ -22,7 +22,6 @@
 #include "Global/Transceiver/LoRaTransmission.h"
 #include "Global/Transceiver/LoRaReceiver.h"
 #include "Nodes/_10_Terminal/_10_Physical/Ter_Phy_LoRaRadio.h"
-#include "Global/Channel/CustomBandListening.h"
 
 #include "inet/common/math/PrimitiveFunctions.h" // Interpolated1DFunction
 #include "inet/common/math/Interpolators.h"      // LeftInterpolator
@@ -204,18 +203,13 @@ namespace channel
 
     const INoise *LoRaAnalogModel::computeNoise(const IListening *listening, const IInterference *interference) const
     {
-        // Handle both LoRaBandListening and CustomBandListening
         Hz commonCarrierFrequency;
         Hz commonBandwidth;
         const LoRaBandListening *loRaBandListening = dynamic_cast<const LoRaBandListening *>(listening);
-        // const CustomBandListening *customBandListening = dynamic_cast<const CustomBandListening *>(listening);
         
         if (loRaBandListening) {
             commonCarrierFrequency = loRaBandListening->getLoRaCF();
             commonBandwidth = loRaBandListening->getLoRaBW();
-        // } else if (customBandListening) {
-        //     commonCarrierFrequency = customBandListening->getCenterFrequency();
-        //     commonBandwidth = customBandListening->getBandwidth();
         } else {
             throw cRuntimeError("LoRaAnalogModel::computeNoise: Unknown listening type");
         }
@@ -264,10 +258,6 @@ namespace channel
         W noisePower;
         if (loRaBandListening) {
             noisePower = getBackgroundNoisePower(loRaBandListening);
-        // } else {
-        //     // For CustomBandListening, use a default noise floor
-        //     // Use a typical value for custom receivers (e.g., -110 dBm)
-        //     noisePower = W(math::dBmW2mW(-110) / 1000);
         }
         
         backgroundNoisePowerChanges->insert(std::pair<simtime_t, W>(startTime, noisePower));

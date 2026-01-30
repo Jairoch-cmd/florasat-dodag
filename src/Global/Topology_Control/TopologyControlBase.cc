@@ -7,6 +7,8 @@
 
 
 #include "TopologyControlBase.h"
+
+#include <algorithm>
 //#include "LoRaApp/SimpleLoRaApp.h"
 #include "Nodes/_10_Terminal/Ter.h"
 //#include "LoRa/LoRaGWRadio.h"
@@ -36,6 +38,7 @@ TopologyControlBase::TopologyControlBase() : topologyChanged(false),
                                              islDelay(0.0),
                                              intraPlaneIslDisabled(false),
                                              interPlaneIslDisabled(false),
+                                             allowUnevenPlanes(false),
                                              walkerType(WalkerType::UNINITIALIZED),
                                              updateTimer(nullptr),
                                              updateIntervalParameter(0) {
@@ -61,6 +64,7 @@ void TopologyControlBase::initialize(int stage) {
         minimumElevation  = par("minimumElevation");
         interPlaneSpacing       = par("interPlaneSpacing");
         planeCount              = par("planeCount");
+        allowUnevenPlanes       = par("allowUnevenPlanes");
 
         EV << "TC: Loaded parameters: "
            << "updateInterval: " << updateIntervalParameter << "; "
@@ -102,7 +106,44 @@ void TopologyControlBase::initialize(int stage) {
             resolveConstellationParametersFromNorad();
         }
         // calculated properties
-        satsPerPlane = numSatellites / planeCount;
+        if (allowUnevenPlanes) {
+            auto *noradModule = getNoradModule();
+            if (noradModule != nullptr) {
+                int derivedPlaneCount = noradModule->getNumberOfPlanes();
+                if (derivedPlaneCount > 0 && (planeCount <= 0 || numSatellites % planeCount != 0)) {
+                    planeCount = derivedPlaneCount;
+                    par("planeCount").setIntValue(planeCount);
+                    EV_WARN << "TopologyControlBase: Overriding planeCount to " << planeCount
+                            << " to keep consistency with NoradModule in uneven-plane mode." << endl;
+                }
+
+                int derivedSatsPerPlane = noradModule->getSatellitesPerPlane();
+                if (derivedSatsPerPlane > 0) {
+                    satsPerPlane = derivedSatsPerPlane;
+                }
+            }
+
+            if (planeCount <= 0) {
+                planeCount = 1;
+                par("planeCount").setIntValue(planeCount);
+                EV_WARN << "TopologyControlBase: planeCount was not set; defaulting to 1 in uneven-plane mode." << endl;
+            }
+
+            if (satsPerPlane <= 0) {
+                satsPerPlane = numSatellites / std::max(planeCount, 1);
+            }
+
+            if (interPlaneSpacing < 0 || interPlaneSpacing > planeCount - 1) {
+                int clampedSpacing = std::clamp(interPlaneSpacing, 0, std::max(planeCount - 1, 0));
+                EV_WARN << "TopologyControlBase: interPlaneSpacing=" << interPlaneSpacing
+                        << " out of range for planeCount=" << planeCount
+                        << ", clamping to " << clampedSpacing << " in uneven-plane mode." << endl;
+                interPlaneSpacing = clampedSpacing;
+                par("interPlaneSpacing").setIntValue(interPlaneSpacing);
+            }
+        } else {
+            satsPerPlane = numSatellites / planeCount;
+        }
         raanDelta = (walkerType == WalkerType::DELTA ? 360.0 : 180.0) / planeCount;  // ΔΩ = 2𝜋/𝑃 in [0,2𝜋]
         phaseDiff = 360.0 / satsPerPlane;                                            // ΔΦ = 2𝜋/Q in [0,2𝜋]
         phaseOffset = (360.0 * interPlaneSpacing) / numSatellites;                   // Δ𝑓 = 2𝜋𝐹/𝑃𝑄 in [0,2𝜋[
@@ -115,11 +156,22 @@ void TopologyControlBase::initialize(int stage) {
         VALIDATE(phaseOffset >= 0.0 && phaseOffset < 360.0);
         VALIDATE(walkerType != WalkerType::UNINITIALIZED);
         VALIDATE(numGroundLinks > 0);
+        if (!allowUnevenPlanes) {
         VALIDATE(interPlaneSpacing <= planeCount - 1 && interPlaneSpacing >= 0);
+        } else if (interPlaneSpacing < 0 || interPlaneSpacing > planeCount - 1) {
+            EV_WARN << "TopologyControlBase: interPlaneSpacing still out of range after clamping ("
+                    << interPlaneSpacing << ")." << endl;
+        }
         VALIDATE(numSatellites > 0);
         VALIDATE(planeCount > 0);
         VALIDATE(satsPerPlane > 0);
+        if (!allowUnevenPlanes) {
         VALIDATE(satsPerPlane * planeCount == numSatellites);
+        } else if (satsPerPlane * planeCount != numSatellites) {
+            EV_WARN << "TopologyControlBase: Uneven planes detected (numSatellites=" << numSatellites
+                    << ", planeCount=" << planeCount << ", satsPerPlane=" << satsPerPlane
+                    << "). Missing slots will be ignored." << endl;
+        }
         ////VALIDATE(numGroundStations > 0);
         ///VALIDATE(numLoraDevices > 0);
 
@@ -176,25 +228,11 @@ void TopologyControlBase::scheduleUpdate() {
 }
 
 void TopologyControlBase::resolveConstellationParametersFromNorad() {
-    if (planeCount > 0 && interPlaneSpacing >= 0) {
+    if (planeCount > 0 && interPlaneSpacing >= 0 && (!allowUnevenPlanes || satsPerPlane > 0)) {
         return;
     }
 
-    cModule* systemModule = getSystemModule();
-    if (systemModule == nullptr) {
-        return;
-    }
-
-    if (systemModule->findSubmodule("satellite", 0) == -1) {
-        return;
-    }
-
-    cModule* satelliteModule = systemModule->getSubmodule("satellite", 0);
-    if (satelliteModule == nullptr) {
-        return;
-    }
-
-    auto* noradModule = dynamic_cast<Global::INorad*>(satelliteModule->getSubmodule("NoradModule"));
+    auto* noradModule = getNoradModule();
     if (noradModule == nullptr) {
         EV_WARN << "TopologyControlBase: Unable to locate NoradModule on satellite[0] for constellation auto-configuration." << endl;
         return;
@@ -217,6 +255,32 @@ void TopologyControlBase::resolveConstellationParametersFromNorad() {
             EV_INFO << "TopologyControlBase: Auto-configured interPlaneSpacing = " << interPlaneSpacing << " via NoradModule." << endl;
         }
     }
+
+    if (allowUnevenPlanes && satsPerPlane <= 0) {
+        int derivedSatsPerPlane = noradModule->getSatellitesPerPlane();
+        if (derivedSatsPerPlane > 0) {
+            satsPerPlane = derivedSatsPerPlane;
+            EV_INFO << "TopologyControlBase: Auto-configured satsPerPlane = " << satsPerPlane << " via NoradModule." << endl;
+        }
+    }
+}
+
+Global::INorad *TopologyControlBase::getNoradModule() const {
+    cModule* systemModule = getSystemModule();
+    if (systemModule == nullptr) {
+        return nullptr;
+    }
+
+    if (systemModule->findSubmodule("satellite", 0) == -1) {
+        return nullptr;
+    }
+
+    cModule* satelliteModule = systemModule->getSubmodule("satellite", 0);
+    if (satelliteModule == nullptr) {
+        return nullptr;
+    }
+
+    return dynamic_cast<Global::INorad*>(satelliteModule->getSubmodule("NoradModule"));
 }
 
 Sta *const TopologyControlBase::getGroundstationInfo(int gsId) const {
@@ -256,13 +320,23 @@ int TopologyControlBase::calculateSatelliteId(int plane, int numberInPlane) cons
     ASSERT(numberInPlane >= 0 && numberInPlane < satsPerPlane);
 
     int id = plane * satsPerPlane + numberInPlane;
+    if (allowUnevenPlanes && (id < 0 || id >= numSatellites)) {
+        return -1;
+    }
     ASSERT(id >= 0 && id < numSatellites);
     return id;
 }
 
 Sat *const TopologyControlBase::findSatByPlaneAndNumberInPlane(int plane, int numberInPlane) const {
     int id = calculateSatelliteId(plane, numberInPlane);
-    return satellites.at(id);
+    if (id < 0) {
+        return nullptr;
+    }
+    auto it = satellites.find(id);
+    if (it == satellites.end()) {
+        return nullptr;
+    }
+    return it->second;
 }
 
 void TopologyControlBase::loadGroundstations() {

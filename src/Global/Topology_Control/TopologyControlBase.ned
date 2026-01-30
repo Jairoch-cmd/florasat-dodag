@@ -23,6 +23,7 @@ simple TopologyControlBase{
 
         // must be delta or star
         string walkerType @enum("STAR","DELTA");
+        bool allowUnevenPlanes          = default(true);
         int planeCount = default(0) @mutable;
         int interPlaneSpacing = default(-1) @mutable;
 
@@ -35,7 +36,7 @@ simple TopologyControlBase{
         // GROUNDLINK SETTINGS
         double groundlinkDelay 		    = default(0.0000033356); // speed of light (s/km)
         double groundlinkDatarate 	    = default(10000000); // 10 MBit/s
-        double minimumElevation 	= default(5.0);        
+        double minimumElevation 	    = default(5.0);        
         int numGroundLinks 			    = default(60);
 
 }

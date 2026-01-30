@@ -65,12 +65,12 @@ void CustomReceiver::initialize(int stage)
         if (!relativeMapFile.empty()) {
             try {
                 relativeMapI0 = CSVReader::loadRelativeMap(relativeMapFile);
-                EV_INFO << "Loaded relative interference map from: " << relativeMapFile << endl;
+                EV << "Loaded relative interference map from: " << relativeMapFile << endl;
             } catch (const std::exception& e) {
                 throw cRuntimeError("Failed to load relative interference map: %s", e.what());
             }
         } else {
-            EV_INFO << "No relative interference map file specified, using default behavior" << endl;
+            EV << "No relative interference map file specified, using default behavior" << endl;
         }
         
         // Load C/N0 reception map file if specified
@@ -78,12 +78,12 @@ void CustomReceiver::initialize(int stage)
         if (!cn0MapFile.empty()) {
             try {
                 cn0ReceptionMap = CSVReader::loadCN0ReceptionMap(cn0MapFile);
-                EV_INFO << "Loaded C/N0 reception map from: " << cn0MapFile << endl;
+                EV << "Loaded C/N0 reception map from: " << cn0MapFile << endl;
             } catch (const std::exception& e) {
                 throw cRuntimeError("Failed to load C/N0 map: %s", e.what());
             }
         } else {
-            EV_INFO << "No C/N0 map file specified, using default behavior" << endl;
+            EV << "No C/N0 map file specified, using default behavior" << endl;
         }
         
         receptionCollisionSignal = registerSignal("receptionCollision");
@@ -135,7 +135,7 @@ bool CustomReceiver::computeIsReceptionPossible(const IListening *listening, con
     const CustomReception *customReception = check_and_cast<const CustomReception *>(reception);
     
     // Check frequency compatibility (for non-gateway)
-    EV_INFO << "CustomReceiver::computeIsReceptionPossible - Frequency check: " << (customListening->getCenterFrequency() == customReception->getCenterFrequency() ? "match" : "mismatch") << endl;
+    EV << "CustomReceiver::computeIsReceptionPossible - Frequency check: " << (customListening->getCenterFrequency() == customReception->getCenterFrequency() ? "match" : "mismatch") << endl;
     if (!iAmGateway && customListening->getCenterFrequency() != customReception->getCenterFrequency())
     {
         return false;
@@ -179,7 +179,7 @@ bool CustomReceiver::computeIsReceptionAttempted(const IListening *listening, co
     //             // Collision detected
     //             const_cast<CustomReceiver* >(this)->emit(receptionCollisionSignal, true);
     //             const_cast<CustomReceiver* >(this)->numCollisions++;
-    //             EV_INFO << "Collision detected" << endl;
+    //             EV << "Collision detected" << endl;
     //             return false;
     //         }
     //     }
@@ -192,7 +192,7 @@ bool CustomReceiver::decideCN0Reception(double cn0_dB) const
 {
     if (cn0ReceptionMap.entries.empty()) {
         // No C/N0 map loaded, always succeed
-        EV_ERROR << "No C/N0 map loaded, reception always succeeds." << endl;
+        std::cout << "No C/N0 map loaded, reception always succeeds." << std::endl;
         return true;
     }
     
@@ -207,14 +207,14 @@ bool CustomReceiver::decideCN0Reception(double cn0_dB) const
     double randomValue = dis(gen);
     bool success = (randomValue > failureRate);
     
-    EV_INFO << "C/N0 = " << cn0_dB << " dB, failure_rate = " << failureRate 
+    EV << "C/N0 = " << cn0_dB << " dB, failure_rate = " << failureRate 
        << ", random = " << randomValue << " -> " << (success ? "SUCCESS" : "FAILURE") << endl;
     
     if (!success) {
         const_cast<CustomReceiver* >(this)->numCN0Failures++;
     }
     else {
-        EV_INFO << "Reception succeeded based on C/N0 decision." << endl;
+        EV << "Reception succeeded based on C/N0 decision." << endl;
         receivedCN0Vector->record(cn0_dB);
     }
     
@@ -223,13 +223,13 @@ bool CustomReceiver::decideCN0Reception(double cn0_dB) const
 
 const IReceptionDecision *CustomReceiver::computeReceptionDecision(const IListening *listening, const IReception *reception, IRadioSignal::SignalPart part, const IInterference *interference, const ISnir *snir) const
 {
-    EV_INFO << "CustomReceiver::computeReceptionDecision" << endl;
+    EV << "CustomReceiver::computeReceptionDecision" << endl;
     auto isReceptionPossible = computeIsReceptionPossible(listening, reception, part);
-    EV_INFO << "Computing whether reception is possible: " << (isReceptionPossible ? "possible" : "impossible") << endl;
+    EV << "Computing whether reception is possible: " << (isReceptionPossible ? "possible" : "impossible") << endl;
     auto isReceptionAttempted = isReceptionPossible && computeIsReceptionAttempted(listening, reception, part, interference);
-    EV_INFO << "Computing whether reception is attempted: " << (isReceptionAttempted ? "attempted" : "not attempted") << endl;
+    EV << "Computing whether reception is attempted: " << (isReceptionAttempted ? "attempted" : "not attempted") << endl;
     auto isReceptionSuccessful = isReceptionAttempted && computeIsReceptionSuccessful(listening, reception, part, interference, snir);
-    EV_INFO << "Computing whether reception is successful: " << (isReceptionSuccessful ? "successful" : "failed") << endl;
+    EV << "Computing whether reception is successful: " << (isReceptionSuccessful ? "successful" : "failed") << endl;
     return new ReceptionDecision(reception, part, isReceptionPossible, isReceptionAttempted, isReceptionSuccessful);
 }
 
@@ -298,23 +298,23 @@ bool CustomReceiver::computeIsReceptionSuccessful(const IListening *listening, c
     double satelliteLatDeg = receiverSatMobility->getLatitude();
     double satelliteLonDeg = receiverSatMobility->getLongitude();
 
-    EV_INFO << "CustomReceiver::computeIsReceptionSuccessful - Satellite position (lat, lon): (" << satelliteLatDeg << ", " << satelliteLonDeg << ")" << endl;
+    EV << "CustomReceiver::computeIsReceptionSuccessful - Satellite position (lat, lon): (" << satelliteLatDeg << ", " << satelliteLonDeg << ")" << endl;
     
     // Retrive the received power
     W receivedPower = customReception->getPower();
     double receivedPower_dBm = math::mW2dBmW(receivedPower.get() * 1000);
-    EV_INFO << "Reception Power: " << receivedPower << " (" << receivedPower_dBm << " dBm)" << endl;
+    EV << "Reception Power: " << receivedPower << " (" << receivedPower_dBm << " dBm)" << endl;
 
     // Compute system noise power spectral density N0 = k*T_sys
     double k = 1.38064852e-23; // Boltzmann constant
-    double T_sys = 728.5; // System temperature in Kelvin
+    double T_sys = 578.6; // System temperature in Kelvin
     double noise = k * T_sys;
 
     double noiseAdjustment = 0; // Adjustment factor to match expected noise floor
 
     double relativeInterference_dB = relativeMapI0.getValue(satelliteLonDeg, satelliteLatDeg);
 
-    EV_INFO << "Base Noise Power Spectral Density N0: " << 10 * log10(noise) << " dBm" << endl;
+    EV << "Base Noise Power Spectral Density N0: " << 10 * log10(noise) << " dBm" << endl;
 
     double noise_dBm = 10 * log10(noise) + 30 + relativeInterference_dB + noiseAdjustment; // Convert to dBm
 
@@ -327,13 +327,13 @@ bool CustomReceiver::computeIsReceptionSuccessful(const IListening *listening, c
     double positionEncoded = roundedLatitude * 1000.0 + (roundedLongitude + 180.0);
     positionWhenInterferenceIsComputedVector->record(positionEncoded);
 
-    EV_INFO << "Relative Interference Level: " << relativeInterference_dB << " dB" << endl;
-    EV_INFO << "System Noise and interferences Power: " << noise << " W (" << noise_dBm << " dBm)" << endl;
+    EV << "Relative Interference Level: " << relativeInterference_dB << " dB" << endl;
+    EV << "System Noise and interferences Power: " << noise << " W (" << noise_dBm << " dBm)" << endl;
 
     // Compute C/N0
     double cn0_dB = receivedPower_dBm - noise_dBm;
     
-    EV_INFO << "Reception C/N0: " << cn0_dB << " dB" << endl;
+    EV << "Reception C/N0: " << cn0_dB << " dB" << endl;
 
     expectedCN0Vector->record(cn0_dB);
     

@@ -28,33 +28,6 @@ std::unordered_map<std::string, bool> Sat_Dsl_Dlk_kMac::sharedDuplicateFrames;
 
 Sat_Dsl_Dlk_kMac::~Sat_Dsl_Dlk_kMac() {
     cancelAndDelete(eventStartListening);
-    
-    // Clean up any remaining vector recorders
-    if (allSendingDelayVector) delete allSendingDelayVector;
-    if (allGenerationDelayVector) delete allGenerationDelayVector;
-    if (allRepSendingDelayVector) delete allRepSendingDelayVector;
-    if (allRepGenerationDelayVector) delete allRepGenerationDelayVector;
-    if (repetitionPositionVector) delete repetitionPositionVector;
-    if (duplicationPositionVector) delete duplicationPositionVector;
-
-    for (auto& pair : sendingDelayVectors) {
-        delete pair.second;
-    }
-    for (auto& pair : generationDelayVectors) {
-        delete pair.second;
-    }
-    for (auto& pair : repSendingDelayVectors) {
-        delete pair.second;
-    }
-    for (auto& pair : repGenerationDelayVectors) {
-        delete pair.second;
-    }
-    for (auto& pair : repPositionVectors) {
-        delete pair.second;
-    }
-    for (auto& pair : dupPositionVectors) {
-        delete pair.second;
-    }
 }
 
 void Sat_Dsl_Dlk_kMac::initialize(int stage) {
@@ -114,34 +87,6 @@ void Sat_Dsl_Dlk_kMac::initialize(int stage) {
 }
 
 void Sat_Dsl_Dlk_kMac::finish() {
-    
-    // Clean up vector recorders
-    delete allSendingDelayVector;
-    delete allGenerationDelayVector;
-    delete allRepSendingDelayVector;
-    delete allRepGenerationDelayVector;
-    delete repetitionPositionVector;
-    delete duplicationPositionVector;
-    
-    // Clean up per-node vectors
-    for (auto& pair : sendingDelayVectors) {
-        delete pair.second;
-    }
-    for (auto& pair : generationDelayVectors) {
-        delete pair.second;
-    }
-    for (auto& pair : repSendingDelayVectors) {
-        delete pair.second;
-    }
-    for (auto& pair : repGenerationDelayVectors) {
-        delete pair.second;
-    }
-    for (auto& pair : repPositionVectors) {
-        delete pair.second;
-    }
-    for (auto& pair : dupPositionVectors) {
-        delete pair.second;
-    }
     
     sendingDelayVectors.clear();
     generationDelayVectors.clear();
