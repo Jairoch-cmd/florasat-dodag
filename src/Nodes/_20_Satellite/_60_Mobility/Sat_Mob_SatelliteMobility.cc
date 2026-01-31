@@ -1,3 +1,4 @@
+#include "omnetpp/csimulation.h"
 #include "Sat_Mob_SatelliteMobility.h"
 
 
@@ -11,17 +12,56 @@ Sat_Mob_SatelliteMobility::Sat_Mob_SatelliteMobility() {
 }
 
 void Sat_Mob_SatelliteMobility::initialize(int stage) {
-    if (stage == inet::INITSTAGE_LOCAL) {
-        MobilityBase::initialize(0);
-        norad = check_and_cast<INorad*>(getParentModule()->getSubmodule("NoradModule"));
+    if (stage == 0) { // INITSTAGE_LOCAL
+        MobilityBase::initialize(stage);
+
+        // NoradModule is optional; fall back gracefully if it is missing.
+        cModule *noradSubmodule = getParentModule() ? getParentModule()->getSubmodule("NoradModule") : nullptr;
+        norad = dynamic_cast<INorad *>(noradSubmodule);
+        if (noradSubmodule != nullptr && norad == nullptr) {
+            throw cRuntimeError("NoradModule exists but does not implement Global.Mobility.INorad");
+        }
+        if (norad == nullptr) {
+            EV_WARN << "Sat_Mob_SatelliteMobility: NoradModule not found; mobility will remain static." << endl;
+        }
+
         WATCH(currentPosition);
         WATCH(lastPosition);
         WATCH(currentOrientation);
         WATCH(lastOrientation);
-        mapX = std::atoi(getParentModule()->getParentModule()->getDisplayString().getTagArg("bgb", 0));
-        mapY = std::atoi(getParentModule()->getParentModule()->getDisplayString().getTagArg("bgb", 1));
-    } else if (stage == inet::INITSTAGE_GROUP_MOBILITY) {
-        norad->initializeMobility(SimTime::ZERO);
+
+        // Determine map size (used for lon/lat -> canvas projection).
+        // 1) Prefer explicit parameters if present (works in both Cmdenv and Qtenv).
+        // 2) Optionally fall back to the parent-of-parent display string "bgb" tag (Qtenv only).
+        mapX = (hasPar("mapX") ? (int)par("mapX") : 0);
+        mapY = (hasPar("mapY") ? (int)par("mapY") : 0);
+
+        // Fall back to display string only if we are running with a GUI and parameters are not set.
+        if ((mapX <= 0 || mapY <= 0) && omnetpp::cSimulation::getActiveEnvir()->isGUI()) {
+            const char *bx = nullptr;
+            const char *by = nullptr;
+            try {
+                if (getParentModule() && getParentModule()->getParentModule()) {
+                    auto &ds = getParentModule()->getParentModule()->getDisplayString();
+                    bx = ds.getTagArg("bgb", 0);
+                    by = ds.getTagArg("bgb", 1);
+                }
+                if (mapX <= 0)
+                    mapX = (bx && *bx) ? std::atoi(bx) : 0;
+                if (mapY <= 0)
+                    mapY = (by && *by) ? std::atoi(by) : 0;
+            }
+            catch (...) {
+                // Never crash due to GUI/display-string issues.
+                mapX = (mapX > 0) ? mapX : 0;
+                mapY = (mapY > 0) ? mapY : 0;
+            }
+        }
+        // If we have no NORAD provider, keep the (0,0,0) position and do not schedule NORAD-driven init.
+        // If we have a NORAD provider, initialize it now (avoid relying on INET InitStageRegistry constants).
+        if (norad != nullptr) {
+            norad->initializeMobility(SimTime::ZERO);
+        }
     }
 }
 
@@ -31,21 +71,27 @@ void Sat_Mob_SatelliteMobility::handleSelfMessage(cMessage* message) {
 
 double Sat_Mob_SatelliteMobility::getDistance(const double& refLatitude, const double& refLongitude,
                                       const double& refAltitude) const {
-    return norad->getDistance(refLatitude, refLongitude, refAltitude);
+    return norad ? norad->getDistance(refLatitude, refLongitude, refAltitude) : 0.0;
 }
 double Sat_Mob_SatelliteMobility::getLongitude() const {
-    return norad->getLongitude();
+    return norad ? norad->getLongitude() : 0.0;
 }
 
 double Sat_Mob_SatelliteMobility::getLatitude() const {
-    return norad->getLatitude();
+    return norad ? norad->getLatitude() : 0.0;
 }
 
 double Sat_Mob_SatelliteMobility::getAltitude() const {
-    return norad->getAltitude();
+    return norad ? norad->getAltitude() : 0.0;
 }
 
 void Sat_Mob_SatelliteMobility::updatePosition(SimTime currentTime) {
+    if (norad == nullptr) {
+        // No NORAD provider: keep static state.
+        lastUpdate = currentTime;
+        return;
+    }
+
     norad->updateTime(currentTime);
     lastPosition.x = currentPosition.x;
     lastPosition.y = currentPosition.y;
@@ -78,10 +124,14 @@ void Sat_Mob_SatelliteMobility::orient() {
 double Sat_Mob_SatelliteMobility::getXCanvas(double lon) const {
     // double x = mapX * lon / 360 + (mapX / 2);
     // return static_cast<int>(x) % static_cast<int>(mapX);
+    if (mapX <= 0)
+        return lon;
     return ((mapX * lon) / 360) + (mapX / 2);
 }
 
 double Sat_Mob_SatelliteMobility::getYCanvas(double lat) const {
+    if (mapY <= 0)
+        return lat;
     return ((-mapY * lat) / 180) + (mapY / 2);
 }
 
