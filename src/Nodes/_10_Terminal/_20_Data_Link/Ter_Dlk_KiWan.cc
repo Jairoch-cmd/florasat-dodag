@@ -212,6 +212,16 @@ void Ter_Dlk_KiWan::handleLowerMessage(cMessage *msg) {
 }
 
 void Ter_Dlk_KiWan::scheduleTransmission() {
+    // If a transmission is already in progress (currentTxFrame exists or window events are scheduled),
+    // do nothing - the new packet will be handled after the current transmission completes
+    if (currentTxFrame != nullptr || eventStartTransmission->isScheduled()) {
+        if (debugOutput) {
+            std::cout << "Node " << address << " at time " << simTime() 
+                    << ": transmission already in progress, new packet will wait in queue" << endl;
+        }
+        return;
+    }
+    
     if (this->txQueue->getNumPackets() > 0) {
         // Start transmission procedure - windows are managed from IDLE state
         if (debugOutput) {
@@ -221,16 +231,12 @@ void Ter_Dlk_KiWan::scheduleTransmission() {
         this->currentState = KIWAN_IDLE;
         currentTwCount = 0;
         
-        // Get the packet to transmit from the queue only if no transmission is currently in progress
-        if (this->txQueue->getNumPackets() > 0 && currentTxFrame == nullptr) {
-            this->popTxQueue();
-        }
+        // Get the packet to transmit from the queue
+        this->popTxQueue();
         
-        // Schedule the first transmission window immediately if not already scheduled
-        if (!eventStartTransmission->isScheduled()) {
-            EV << "before first scheduleAt"<<endl;
-            scheduleAt(simTime(), this->eventStartTransmission);
-        }
+        // Schedule the first transmission window immediately
+        EV << "before first scheduleAt"<<endl;
+        scheduleAt(simTime(), this->eventStartTransmission);
     } else {
         // No data to send, remain idle
         this->currentState = KIWAN_IDLE;
