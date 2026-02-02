@@ -61,6 +61,8 @@ void Sat_Mob_SatelliteMobility::initialize(int stage) {
         // If we have a NORAD provider, initialize it now (avoid relying on INET InitStageRegistry constants).
         if (norad != nullptr) {
             norad->initializeMobility(SimTime::ZERO);
+            // Update position immediately 
+            updatePosition(SimTime::ZERO);
         }
     }
 }
