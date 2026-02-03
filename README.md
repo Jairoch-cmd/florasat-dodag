@@ -102,27 +102,27 @@ Currently, we support a single sample scenario comprising 16 satellites in a gri
 
 1. Install OpenSSL with `sudo apt-get install libssl-dev`
 
-2. Install [OMNeT++6.0.3](https://doc.omnetpp.org/omnetpp/InstallGuide.pdf). Tips:
+2. Install [OMNeT++6.3.0](https://doc.omnetpp.org/omnetpp/InstallGuide.pdf). Tips:
 
-    * Set the omnetpp environment permanently with `echo '[ -f "$HOME/omnetpp-6.0.3/setenv" ] && source "$HOME/omnetpp-6.0.3/setenv"' >> ~/.profile`
+    * Set the omnetpp environment permanently with `echo '[ -f "$HOME/omnetpp-6.3.0/setenv" ] && source "$HOME/omnetpp-6.3.0/setenv"' >> ~/.profile`
 
     * Remember to compile with `make -j8` to take advantage of multiple processor cores
 
-    * If **ERROR: /home/diego/omnetpp-6.0.3/bin is not in the path!**, add it by entering `export PATH=$HOME/omnetpp-6.0.3/bin:$PATH`
+    * If **ERROR: /home/diego/omnetpp-6.3.0/bin is not in the path!**, add it by entering `export PATH=$HOME/omnetpp-6.3.0/bin:$PATH`
 
     * If **ERROR: make: xdg-desktop-menu: No such file or directory** do `sudo apt install xdg-utils`
     
-3. Launch omnetpp from the terminal with `omnetpp` and choose a workspace for project (default is `$HOME/omnetpp-6.0.3/samples`)
+3. Launch omnetpp from the terminal with `omnetpp` and choose a workspace for project (default is `$HOME/omnetpp-6.3.0/samples`)
 
-4. Go to **Help >> Install Simulation Models...** menu and install **INETv4.3.x** in the workspace
+4. Go to **Help >> Install Simulation Models...** menu and install **INETv4.5.x** in the workspace
 
 5. Execute `git clone https://gitlab.inria.fr/jfraire/florasat.git` in the workspace
 
-6. Add INETv4.3 to the environment by executing florasat/setinet.sh passing the absolute path to the INET root directory, eg. `sh setinet.sh $HOME/omnetpp-6.0.3/samples/inet4.3`
+6. Add INETv4.3 to the environment by executing florasat/setinet.sh passing the absolute path to the INET root directory, eg. `sh setinet.sh $HOME/omnetpp-6.3.0/samples/inet4.5`
 
 7. In omnetpp go to **File >> Open Projects from File System** and add florasat project to the workspace. If this is not working, you can do **File >> Import... >> General >> Projects from Folder or Archive**
 
-8. Right-click florasat project and go to *Properties*, under *Project References* select inet4.3 (only)
+8. Right-click florasat project and go to *Properties*, under *Project References* select inet4.5 (only)
 
 9. Finally, right-click florasat and Build Project
 
