@@ -16,10 +16,9 @@ Define_Module(Sat);
 void Sat::initialize(int stage) {
     if (stage == inet::INITSTAGE_LOCAL) {
         // Navigate to parent module if this is a submodule, otherwise use this module
-        cModule* satelliteModule = getParentModule() != nullptr && strcmp(getParentModule()->getNedTypeName(), "Nodes._20_Satellite.Satellite") == 0 
-            ? getParentModule() 
+        cModule* satelliteModule = getParentModule() != nullptr && strcmp(getParentModule()->getNedTypeName(), "Nodes._20_Satellite.Satellite") == 0
+            ? getParentModule()
             : this;
-        noradModule = check_and_cast<INorad*>(satelliteModule->getSubmodule("NoradModule"));
         satId = satelliteModule->getIndex();
         lowerLatitudeBound = satelliteModule->par("lowerLatitudeBound");
         upperLatitudeBound = satelliteModule->par("upperLatitudeBound");
@@ -27,6 +26,13 @@ void Sat::initialize(int stage) {
         ASSERT(lowerLatitudeBound >= -90 && lowerLatitudeBound <= 90);
         ASSERT(upperLatitudeBound >= -90 && upperLatitudeBound <= 90);
         ASSERT(upperLatitudeBound >= lowerLatitudeBound);
+    } else if (stage == inet::INITSTAGE_PHYSICAL_ENVIRONMENT) {
+        // Get noradModule in a later stage to ensure ConstellationCreator has
+        // finished replacing the NoradModule submodule
+        cModule* satelliteModule = getParentModule() != nullptr && strcmp(getParentModule()->getNedTypeName(), "Nodes._20_Satellite.Satellite") == 0
+            ? getParentModule()
+            : this;
+        noradModule = check_and_cast<INorad*>(satelliteModule->getSubmodule("NoradModule"));
     } else if (stage == inet::INITSTAGE_PHYSICAL_LAYER) {
         // calculate plane
         int satsPerPlane = noradModule->getSatellitesPerPlane();
@@ -309,8 +315,12 @@ double Sat::getMnAnomaly() const {
     return rad2deg(noradModule->getMnAnomaly());
 }
 
-double Sat::getElevation(const PositionAwareBase& other) const {
-    return ((INorad*)noradModule)->getElevation(other.getLatitude(), other.getLongitude(), other.getAltitude());
+double Sat::getElevation(const PositionAwareBase& other) {
+    // Update satellite position to current simulation time before calculating elevation
+    noradModule->updateTime(simTime());
+    double elev = ((INorad*)noradModule)->getElevation(other.getLatitude(), other.getLongitude(), other.getAltitude());
+    EV_DEBUG << "Sat " << satId << " elevation to (" << other.getLatitude() << ", " << other.getLongitude() << "): " << elev << " deg at t=" << simTime() << endl;
+    return elev;
 }
 
 double Sat::getFutureElevation(const PositionAwareBase& other, simtime_t offset) const {

@@ -5,7 +5,9 @@
  *      Author: root
  */
 
+
 #include "Sat_Mob_Orchestrator.h"
+#include <algorithm>
 
 using namespace mobility;
 using namespace core;
@@ -22,14 +24,23 @@ Sat_Mob_Orchestrator::~Sat_Mob_Orchestrator() {
 }
 
 void Sat_Mob_Orchestrator::initialize(int stage) {
-    if (stage == inet::INITSTAGE_LOCAL) {
+    // NOTE: Avoid using inet::INITSTAGE_* constants here. On some OMNeT++/INET
+    // builds the init-stage registry conversion may crash during dynamic linking.
+    // Stage 0 is always the local initialization stage.
+    if (stage == 0) { // INITSTAGE_LOCAL
         updateIntervalParameter = &par("updateInterval");
         updateTimer = new inet::ClockEvent("UpdateTimer");
-    } else if (stage == inet::INITSTAGE_SINGLE_MOBILITY) {
+    }
+    // Load satellite mobility modules early, but do NOT call updatePosition() during
+    // initialization. Some mobilities are not fully initialized yet at this point.
+    else if (stage == 1) { // early init stage after local
         satMobVector = loadSatMobilities();
-        updatePositions();
-        if (!updateTimer->isScheduled()) {
-            scheduleUpdate();
+    }
+    // Schedule the first update after initialization.
+    else if (stage == 2) {
+        if (updateTimer != nullptr && !updateTimer->isScheduled()) {
+            // Trigger an immediate update at t=0 as a normal event (after init).
+            scheduleClockEventAfter(0.0, updateTimer);
         }
     }
 }
@@ -85,18 +96,35 @@ SatMobVector Sat_Mob_Orchestrator::loadSatMobilities() {
 void Sat_Mob_Orchestrator::handleMessage(cMessage *msg) {
     if (msg == updateTimer) {
         updatePositions();
-        scheduleUpdate();
+        // Re-schedule periodically if the interval is positive.
+        if (updateIntervalParameter != nullptr && updateIntervalParameter->doubleValue() > 0) {
+            scheduleUpdate();
+        }
     } else
         error("SatMobilityOrchestrator: Unknown message.");
 }
 
 void Sat_Mob_Orchestrator::updatePositions() {
-    EV << "Update satellite positions." << endl;
+    // This can be called at t=0 right after initialization. Be defensive.
+    if (numSatellites == 0 || satMobVector.empty()) {
+        EV_WARN << "Sat_Mob_Orchestrator: no satellites/mobilities loaded; skipping update." << endl;
+        return;
+    }
+
+    const size_t n = std::min(static_cast<size_t>(numSatellites), satMobVector.size());
+    EV << "Update satellite positions (n=" << n << ")." << endl;
+
     Timer timer = core::Timer();
     SimTime currentTime = simTime();
-    for (size_t i = 0; i < numSatellites; i++) {
-        satMobVector[i]->updatePosition(currentTime);
+    for (size_t i = 0; i < n; i++) {
+        auto *mob = satMobVector[i];
+        if (mob == nullptr) {
+            EV_WARN << "Sat_Mob_Orchestrator: null mobility for satellite[" << i << "]; skipping." << endl;
+            continue;
+        }
+        mob->updatePosition(currentTime);
     }
+
     EV << "FSM: Calculation took " << timer.getTime() / 1000 / 1000 << "ms" << endl;
 }
 

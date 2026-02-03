@@ -3,6 +3,7 @@
 #define __FLORA_SATELLITE_ISLINTERFACE_H_
 
 #include <omnetpp.h>
+#include <string>
 
 /////////#include "PacketHandlerRouting.h"
 //#include "SatelliteRouting.h"
@@ -45,7 +46,7 @@ class ISLInterface : public ClockUserModuleMixin<queueing::ActivePacketSinkBase>
     virtual void handleCanPullPacketChanged(cGate *gate) override;
     virtual void handlePullPacketProcessed(Packet *packet, cGate *gate, bool successful) override;
 
-    const char *resolveDirective(char directive) const override;
+    std::string resolveDirective(char directive) const override;
 };
 }  // namespace satellite
 

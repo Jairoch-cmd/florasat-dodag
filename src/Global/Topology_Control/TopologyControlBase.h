@@ -118,6 +118,7 @@ class TopologyControlBase : public ClockUserModuleMixin<cSimpleModule> {
         void loadGroundstations();
         void loadLoraDevices();
         void resolveConstellationParametersFromNorad();
+        Global::INorad *getNoradModule() const;
 
 
     protected:
@@ -135,7 +136,7 @@ class TopologyControlBase : public ClockUserModuleMixin<cSimpleModule> {
         int numGroundStations            = 0;
         int numLoraDevices               = 0;
         int numGroundStationsTransmitter = 0;
-        int numGroundLinks               = 40;
+        int numGroundLinks               = 60;
 
 
 
@@ -149,6 +150,8 @@ class TopologyControlBase : public ClockUserModuleMixin<cSimpleModule> {
         bool intraPlaneIslDisabled;
         /** @brief Can be set to true for constellations that do not feature inter-plane ISL*/
         bool interPlaneIslDisabled;
+        /** @brief Allows uneven plane sizes by relaxing validation and skipping missing links. */
+        bool allowUnevenPlanes;
         /** @brief Delay of the isl channel, in microseconds/km. */
         double islDelay;
         /** @brief Datarate of the isl channel, in bit/second. */

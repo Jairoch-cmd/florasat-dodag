@@ -21,7 +21,7 @@ module Station extends LayerForwarder
 	gates:
 		
 		inout ethg @labels(EtherFrame-conn) @allowUnconnected;
-        inout satelliteLink[40] @labels(EtherFrame-conn);
+        inout satelliteLink[60] @labels(EtherFrame-conn);
 	submodules:
 		phy: Sta_Phy {
 			@display("p=100,260");

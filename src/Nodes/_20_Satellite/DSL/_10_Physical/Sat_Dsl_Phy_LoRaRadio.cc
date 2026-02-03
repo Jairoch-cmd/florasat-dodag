@@ -55,7 +55,7 @@ void Sat_Dsl_Phy_LoRaRadio::finish()
 
 void Sat_Dsl_Phy_LoRaRadio::handleSelfMessage(cMessage *message)
 {
-    EV << "Sat_Dsl_Phy_LoRaRadio::handleSelfMessage" << endl;
+    EV_INFO << "Sat_Dsl_Phy_LoRaRadio::handleSelfMessage" << endl;
     if (message == switchTimer){
         handleSwitchTimer(message);
     }
@@ -95,7 +95,7 @@ void Sat_Dsl_Phy_LoRaRadio::handleUpperPacket(Packet *packet)
     //if(frame->getPktType()==ACK){
     emit(packetReceivedFromUpperSignal, packet);
 
-    EV << packet->getDetailStringRepresentation(evFlags) << endl;
+    EV_INFO << packet->getDetailStringRepresentation(evFlags) << endl;
     //const auto &frame = packet->peekAtFront<LoRaMacFrame>();
 
     auto preamble = makeShared<LoRaPhyPreamble>();
@@ -115,7 +115,7 @@ void Sat_Dsl_Phy_LoRaRadio::handleUpperPacket(Packet *packet)
 //
     preamble->setChunkLength(b(16));
     packet->insertAtFront(preamble);
-    EV << "I send " << preamble->getPower() << " with SF " << preamble->getSpreadFactor() << endl;
+    EV_INFO << "I send " << preamble->getPower() << " with SF " << preamble->getSpreadFactor() << endl;
 
     //if (frame->getPktType()==BEACON){
 
@@ -136,13 +136,14 @@ void Sat_Dsl_Phy_LoRaRadio::startTransmission(Packet *macFrame, IRadioSignal::Si
 
         if(macFrame->findTag<inet::TransmissionTimeTag>()){
             // transmission delay
-            EV << "findTag TransmissionTimeTag"<<endl;
+            EV_INFO << "findTag TransmissionTimeTag"<<endl;
             simtime_t transmissionFinishTime = transmission->getEndTime(); //channel->getTransmissionFinishTime();
             simtime_t transmissionTime = transmissionFinishTime - simTime();
             ASSERT(transmissionTime > 0);
 
-            macFrame->getTagForUpdate<inet::TransmissionTimeTag>()->appendTotalTimes(transmissionTime);
-            EV << "transmissionFinishTime: " << transmissionFinishTime<<endl;
+            // INET 4.5: TransmissionTimeTag uses appendBitTotalTimes() instead of appendTotalTimes()
+            macFrame->getTagForUpdate<inet::TransmissionTimeTag>()->appendBitTotalTimes(transmissionTime);
+            EV_INFO << "transmissionFinishTime: " << transmissionFinishTime<<endl;
             // init for propagation delay
             macFrame->addTagIfAbsent<SendAtTag>()->setSendAt(transmissionFinishTime);
         }
@@ -154,7 +155,7 @@ void Sat_Dsl_Phy_LoRaRadio::startTransmission(Packet *macFrame, IRadioSignal::Si
         emit(transmissionStartedSignal, check_and_cast<const cObject *>(transmission));
 
         EV_INFO << "Transmission started 111: " << (IWirelessSignal *)radioFrame << " " << IRadioSignal::getSignalPartName(part) << " as " << transmission << endl;
-        check_and_cast<LoRaMedium *>(medium)->emit(IRadioMedium::signalDepartureStartedSignal, check_and_cast<const cObject *>(transmission));
+        check_and_cast<LoRaMedium *>(medium.get())->emit(IRadioMedium::signalDepartureStartedSignal, check_and_cast<const cObject *>(transmission));
     }
     else delete macFrame;
 }
@@ -181,13 +182,13 @@ void Sat_Dsl_Phy_LoRaRadio::endTransmission(cMessage *timer)
 //    concurrentTransmissions.remove(timer);
     EV_INFO << "Transmission ended: " << (IWirelessSignal *)signal << " " << IRadioSignal::getSignalPartName(part) << " as " << transmission << endl;
     emit(transmissionEndedSignal, check_and_cast<const cObject *>(transmission));
-    check_and_cast<LoRaMedium *>(medium)->emit(IRadioMedium::signalDepartureEndedSignal, check_and_cast<const cObject *>(transmission));
+    check_and_cast<LoRaMedium *>(medium.get())->emit(IRadioMedium::signalDepartureEndedSignal, check_and_cast<const cObject *>(transmission));
     delete(timer);
 }
 
 void Sat_Dsl_Phy_LoRaRadio::handleSignal(WirelessSignal *radioFrame)
 {
-    EV << "Sat_Dsl_Phy_LoRaRadio::handleSignal" <<endl;
+    EV_INFO << "Sat_Dsl_Phy_LoRaRadio::handleSignal" <<endl;
     auto receptionTimer = createReceptionTimer(radioFrame);
     if (separateReceptionParts)
         startReception(receptionTimer, IRadioSignal::SIGNAL_PART_PREAMBLE);
@@ -202,7 +203,7 @@ bool Sat_Dsl_Phy_LoRaRadio::isReceptionTimer(const cMessage *message) const
 
 void Sat_Dsl_Phy_LoRaRadio::startReception(cMessage *timer, IRadioSignal::SignalPart part)
 {
-    EV << "Sat_Dsl_Phy_LoRaRadio::startReception" <<endl;
+    EV_INFO << "Sat_Dsl_Phy_LoRaRadio::startReception" <<endl;
     auto radioFrame = static_cast<WirelessSignal *>(timer->getControlInfo());
     auto arrival    = radioFrame->getArrival();
     auto reception  = radioFrame->getReception();
@@ -214,7 +215,7 @@ void Sat_Dsl_Phy_LoRaRadio::startReception(cMessage *timer, IRadioSignal::Signal
     if (isReceiverMode(radioMode) && arrival->getStartTime(part) == simTime() && iAmTransmiting == false) {
         auto transmission = radioFrame->getTransmission();
         auto isReceptionAttempted = medium->isReceptionAttempted(this, transmission, part);
-        EV << "isReceptionAttempted: " << isReceptionAttempted <<endl;
+        EV_INFO << "isReceptionAttempted: " << isReceptionAttempted <<endl;
         EV_INFO << "Sat_Dsl_Phy_LoRaRadio Reception started: " << (isReceptionAttempted ? "attempting" : "not attempting") << " -- " << (WirelessSignal *)radioFrame << " -- " << IRadioSignal::getSignalPartName(part) << " as " << reception << endl;
 
         if (isReceptionAttempted) {
@@ -225,14 +226,14 @@ void Sat_Dsl_Phy_LoRaRadio::startReception(cMessage *timer, IRadioSignal::Signal
         }
     }
     else
-        EV << "Sat_Dsl_Phy_LoRaRadio Reception started: ignoring " << (WirelessSignal *)radioFrame << " " << IRadioSignal::getSignalPartName(part) << " as " << reception << endl;
+        EV_INFO << "Sat_Dsl_Phy_LoRaRadio Reception started: ignoring " << (WirelessSignal *)radioFrame << " " << IRadioSignal::getSignalPartName(part) << " as " << reception << endl;
     timer->setKind(part);
     scheduleAt(arrival->getEndTime(part), timer);
     //updateTransceiverState();
     //updateTransceiverPart();
     radioMode = RADIO_MODE_TRANSCEIVER;
-    check_and_cast<LoRaMedium *>(medium)->emit(IRadioMedium::signalArrivalStartedSignal, check_and_cast<const cObject *>(reception));
-    if(iAmGateway) EV << "[MSDebug] start reception, size : " << concurrentReceptions.size() << endl;
+    check_and_cast<LoRaMedium *>(medium.get())->emit(IRadioMedium::signalArrivalStartedSignal, check_and_cast<const cObject *>(reception));
+    if(iAmGateway) EV_INFO << "[MSDebug] start reception, size : " << concurrentReceptions.size() << endl;
 }
 
 void Sat_Dsl_Phy_LoRaRadio::continueReception(cMessage *timer)
@@ -276,7 +277,7 @@ void Sat_Dsl_Phy_LoRaRadio::continueReception(cMessage *timer)
 
 void Sat_Dsl_Phy_LoRaRadio::endReception(cMessage *timer)
 {
-    EV << "Sat_Dsl_Phy_LoRaRadio::endReception" <<endl;
+    EV_INFO << "Sat_Dsl_Phy_LoRaRadio::endReception" <<endl;
     auto part       = (IRadioSignal::SignalPart)timer->getKind();
     auto radioFrame = static_cast<WirelessSignal *>(timer->getControlInfo());
     auto arrival    = radioFrame->getArrival();
@@ -301,8 +302,8 @@ void Sat_Dsl_Phy_LoRaRadio::endReception(cMessage *timer)
             //////emit(Sat_Dsl_Phy_LoRaRadioReceptionFinishedCorrect, satIndex);
             if (simTime() >= getSimulation()->getWarmupPeriod())
                 Sat_Dsl_Phy_LoRaRadioReceptionFinishedCorrect_counter++;
-            EV << macFrame->getCompleteStringRepresentation(evFlags) << endl;
-            EV << "Sat_Dsl_Phy_LoRaRadio::endReception" <<endl;
+            EV_INFO << macFrame->getCompleteStringRepresentation(evFlags) << endl;
+            EV_INFO << "Sat_Dsl_Phy_LoRaRadio::endReception" <<endl;
 
             sendUp(macFrame);
         }
@@ -316,7 +317,7 @@ void Sat_Dsl_Phy_LoRaRadio::endReception(cMessage *timer)
     //updateTransceiverState();
     //updateTransceiverPart();
     radioMode = RADIO_MODE_TRANSCEIVER;
-    check_and_cast<LoRaMedium *>(medium)->emit(IRadioMedium::signalArrivalEndedSignal, check_and_cast<const cObject *>(reception));
+    check_and_cast<LoRaMedium *>(medium.get())->emit(IRadioMedium::signalArrivalEndedSignal, check_and_cast<const cObject *>(reception));
     delete timer;
 }
 

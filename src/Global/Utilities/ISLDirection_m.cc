@@ -1,5 +1,5 @@
 //
-// Generated file, do not edit! Created by opp_msgtool 6.0 from Global/Utilities/ISLDirection.msg.
+// Generated file, do not edit! Created by opp_msgtool 6.3 from Global/Utilities/ISLDirection.msg.
 //
 
 // Disable warnings about unused variables, empty switch stmts, etc:

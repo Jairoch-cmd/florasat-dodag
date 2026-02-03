@@ -140,7 +140,7 @@ class Sat : public cSimpleModule, public PositionAwareBase {
     /** @brief Returns the RAAN of this entity. */
     double getRAAN() const;
     /** @brief Returns the elevation from this entity to a reference entity. */
-    double getElevation(const PositionAwareBase &other) const;
+    double getElevation(const PositionAwareBase &other);
     /** @brief Returns the elevation from this entity to a reference entity with offset into future. */
     double getFutureElevation(const PositionAwareBase &other, simtime_t offset) const;
     /** @brief Returns the azimuth from this entity to a reference entity. */

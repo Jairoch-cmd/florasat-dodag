@@ -31,11 +31,16 @@ module Ter_Dlk_KiWan extends MacProtocolBase like IMacProtocol
         double tsdStart_max @unit(s) = default(60s);    // Maximum time before first detection period
         int Ndetect = default(4);                       // Number of detection batches
         int NsdSync = default(2);                       // Number of detection periods per batch
-        double tsdDur @unit(s) = default(3s);          // Duration of each detection period
         double tsyncIdle @unit(s) = default(60s);        // Idle time between detection periods in a batch
         double tsdIdle @unit(s) = default(240s);         // Idle time between detection batches
-        double satelliteDetectionProbability = default(0.5); // Probability of detecting satellite when in view
+        double satelliteDetectionProbability = default(0.9); // Probability of detecting satellite when in view
         double minimumElevation = default(5.0);         // Minimum elevation angle (degrees) for satellite detection
+
+        // Satellite detection listen timings
+        double detectInitialListen @unit(s) = default(0.330s);    // Initial listen duration
+        double detectSuccessExtraMin @unit(s) = default(0.075s);  // Min extra listen when detected
+        double detectSuccessExtraMax @unit(s) = default(1.670s);  // Max extra listen when detected
+        double detectMissExtra @unit(s) = default(1.670s);        // Extra listen when miss in view
         
         // lora parameters
         int LoRaSF = default(10);

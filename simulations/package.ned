@@ -9,7 +9,8 @@ import Global.Topology_Control.TopologyControlBase;
 import Global.Topology_Control.ConstellationTopologyControl;
 import inet.visualizer.common.IntegratedVisualizer;
 import inet.networklayer.configurator.ipv4.Ipv4NetworkConfigurator;
-import Global.Medium.DSL.LoRaMedium;
+import Global.Medium.DSL.CustomMedium;
+import inet.physicallayer.wireless.common.contract.packetlevel.IRadioMedium;
 
 import Nodes._20_Satellite._60_Mobility.Sat_Mob_Orchestrator;
 
@@ -29,7 +30,7 @@ network Florasat
         int numStations = default(1);
 
     submodules:
-        radioMedium: LoRaMedium {
+        radioMedium: <default("LoRaMedium")> like IRadioMedium{
             @display("p=121,1000");
         }
 

@@ -109,29 +109,33 @@ void PacketRecorder::recordPacket(inet::Packet *packet, PacketDropReason reason)
     // Queuing delay
     double queueDelay = 0.0;
     auto queueingTag = packet->getTag<inet::QueueingTimeTag>();
-    for (size_t i = 0; i < queueingTag->getTotalTimesArraySize(); i++) {
-        queueDelay += queueingTag->getTotalTimes(i).dbl();
+    // INET 4.5: TimeTag API renamed TotalTimes -> BitTotalTimes
+    for (size_t i = 0; i < queueingTag->getBitTotalTimesArraySize(); i++) {
+        queueDelay += queueingTag->getBitTotalTimes(i).dbl();
     }
 
     // Processing delay
     double procDelay = 0.0;
     auto procTag = packet->getTag<inet::ProcessingTimeTag>();
-    for (size_t i = 0; i < procTag->getTotalTimesArraySize(); i++) {
-        procDelay += procTag->getTotalTimes(i).dbl();
+    // INET 4.5: TimeTag API renamed TotalTimes -> BitTotalTimes
+    for (size_t i = 0; i < procTag->getBitTotalTimesArraySize(); i++) {
+        procDelay += procTag->getBitTotalTimes(i).dbl();
     }
 
     // Transmission delay
     double transDelay = 0.0;
     auto transTag = packet->getTag<inet::TransmissionTimeTag>();
-    for (size_t i = 0; i < transTag->getTotalTimesArraySize(); i++) {
-        transDelay += transTag->getTotalTimes(i).dbl();
+    // INET 4.5: TimeTag API renamed TotalTimes -> BitTotalTimes
+    for (size_t i = 0; i < transTag->getBitTotalTimesArraySize(); i++) {
+        transDelay += transTag->getBitTotalTimes(i).dbl();
     }
 
     // Propagation delay
     double propDelay = 0.0;
     auto propTag = packet->getTag<inet::PropagationTimeTag>();
-    for (size_t i = 0; i < propTag->getTotalTimesArraySize(); i++) {
-        propDelay += propTag->getTotalTimes(i).dbl();
+    // INET 4.5: TimeTag API renamed TotalTimes -> BitTotalTimes
+    for (size_t i = 0; i < propTag->getBitTotalTimesArraySize(); i++) {
+        propDelay += propTag->getBitTotalTimes(i).dbl();
     }
 
     // write statistics

@@ -33,7 +33,7 @@ simple Ter_App extends LayerForwarder
         
         
         // ACHF
-        int numGroundLinks 						   = default(40);
+        int numGroundLinks 						   = default(60);
         int maxHops 	   						   = default(50);    
         int nroMaxAttempts						   = default(0);
         

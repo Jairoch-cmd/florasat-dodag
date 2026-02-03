@@ -25,5 +25,5 @@ module CustomAntenna extends AntennaBase
 {
     parameters:
         @class(antenna::CustomAntenna);
-        string antennaPatternFile;  // Path to antenna pattern CSV file
+        string antennaPatternFile = default("");  // Path to antenna pattern CSV file
 }

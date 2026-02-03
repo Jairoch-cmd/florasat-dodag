@@ -28,7 +28,7 @@ simple Sat_Net_PacketHandler {
         @class(satellite::Sat_Net_PacketHandler);
         @display("i=block/switch");
         
-        int numGroundLinks = default(40);
+        int numGroundLinks = default(60);
         
         @signal[packetReceived](type=inet::Packet);
         @signal[packetSent](type=inet::Packet);

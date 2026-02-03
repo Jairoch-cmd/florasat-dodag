@@ -38,6 +38,7 @@ Ter_Dlk_KiWan::~Ter_Dlk_KiWan() {
     cancelAndDelete(eventStartDetection);
     cancelAndDelete(eventDetectionPeriod);
     cancelAndDelete(eventDetectionBatchEnd);
+    cancelAndDelete(eventDetectionListenEnd);
 }
 
 void Ter_Dlk_KiWan::initialize(int stage) {
@@ -80,11 +81,15 @@ void Ter_Dlk_KiWan::initialize(int stage) {
         tsdStart_max = par("tsdStart_max");
         Ndetect = par("Ndetect");
         NsdSync = par("NsdSync");
-        tsdDur = par("tsdDur");
         tsyncIdle = par("tsyncIdle");
         tsdIdle = par("tsdIdle");
         satelliteDetectionProbability = par("satelliteDetectionProbability");
         minimumElevation = par("minimumElevation");
+
+        detectInitialListen = par("detectInitialListen");
+        detectSuccessExtraMin = par("detectSuccessExtraMin");
+        detectSuccessExtraMax = par("detectSuccessExtraMax");
+        detectMissExtra = par("detectMissExtra");
 
         currentTwCount = 0;
         currentTxCount = 0;
@@ -168,6 +173,9 @@ void Ter_Dlk_KiWan::handleSelfMessage(cMessage *msg) {
             else if (msg == this->eventDetectionPeriod) {
                 performDetection();
             }
+            else if (msg == this->eventDetectionListenEnd) {
+                handleDetectionListenEnd();
+            }
             else if (msg == this->eventDetectionBatchEnd) {
                 handleDetectionBatchEnd();
             }
@@ -204,6 +212,16 @@ void Ter_Dlk_KiWan::handleLowerMessage(cMessage *msg) {
 }
 
 void Ter_Dlk_KiWan::scheduleTransmission() {
+    // If a transmission is already in progress (currentTxFrame exists or window events are scheduled),
+    // do nothing - the new packet will be handled after the current transmission completes
+    if (currentTxFrame != nullptr || eventStartTransmission->isScheduled()) {
+        if (debugOutput) {
+            std::cout << "Node " << address << " at time " << simTime() 
+                    << ": transmission already in progress, new packet will wait in queue" << endl;
+        }
+        return;
+    }
+    
     if (this->txQueue->getNumPackets() > 0) {
         // Start transmission procedure - windows are managed from IDLE state
         if (debugOutput) {
@@ -214,9 +232,7 @@ void Ter_Dlk_KiWan::scheduleTransmission() {
         currentTwCount = 0;
         
         // Get the packet to transmit from the queue
-        if (this->txQueue->getNumPackets() > 0) {
-            this->popTxQueue();
-        }
+        this->popTxQueue();
         
         // Schedule the first transmission window immediately
         EV << "before first scheduleAt"<<endl;
@@ -506,14 +522,6 @@ void Ter_Dlk_KiWan::startDetectionBatch() {
         
         // Schedule first detection period in this batch
         scheduleAt(simTime(), this->eventDetectionPeriod);
-        
-        // Schedule end of detection batch
-        double batchDuration = (NsdSync * tsdDur) + ((NsdSync - 1) * tsyncIdle);
-        if (debugOutput) {
-            std::cout << "Node " << address << " at time " << simTime() << ": scheduling end of detection batch #" << currentDetectCount 
-                      << " after " << batchDuration << " seconds" << endl;
-        }
-        scheduleAt(simTime() + batchDuration, this->eventDetectionBatchEnd);
     } else {
         // Detection complete - only proceed if satellite was detected
         if (satelliteDetected) {
@@ -547,50 +555,80 @@ void Ter_Dlk_KiWan::performDetection() {
         
         // Check if satellite is in view
         bool satelliteInView = isSatelliteInView();
-        
+
+        const double initialListen = detectInitialListen;
+        const double successExtraMin = detectSuccessExtraMin;
+        const double successExtraMax = detectSuccessExtraMax;
+        const double missExtra = detectMissExtra;
+
+        pendingSatelliteInView = satelliteInView;
+        pendingDetectionSuccess = false;
+        pendingExtraListen = 0.0;
+        pendingTotalListen = initialListen;
+        pendingRandValue = 0.0;
+
         if (satelliteInView) {
-            // Probabilistic detection
+            // Probabilistic detection after initial listen
             double randValue = uniform(0.0, 1.0);
+            pendingRandValue = randValue;
             if (randValue < satelliteDetectionProbability) {
-                satelliteDetected = true;
-                numSuccessfulDetections++;
-                
-                if (debugOutput) {
-                    std::cout << "Node " << address << " at time " << simTime() << ": satellite DETECTED (elevation check passed, prob: " 
-                            << satelliteDetectionProbability << ", rand: " << randValue << ")" << endl;
-                }
-                
-                // Cancel remaining detection events
-                cancelEvent(this->eventDetectionPeriod);
-                cancelEvent(this->eventDetectionBatchEnd);
-                
-                // Turn off radio and proceed to transmissions in current window
-                this->radio->setRadioMode(IRadio::RADIO_MODE_SLEEP);
-                currentState = KIWAN_TRANSMIT;
-                startTransmissionsInWindow();
-                return;
+                pendingDetectionSuccess = true;
+                pendingExtraListen = uniform(successExtraMin, successExtraMax);
             } else {
-                if (debugOutput) {
-                    std::cout << "Node " << address << " at time " << simTime() << ": satellite in view but not detected (prob: " 
-                            << satelliteDetectionProbability << ", rand: " << randValue << ")" << endl;
-                }
+                pendingExtraListen = missExtra;
             }
-        } else {
-            if (debugOutput) {
-                std::cout << "Node " << address << " at time " << simTime() << ": no satellite in view (elevation < " << minimumElevation << " deg)" << endl;
-            }
+            pendingTotalListen = initialListen + pendingExtraListen;
         }
-        
-        // Turn off radio after detection period (schedule it)
-        auto endDetectionMsg = new cMessage("EndDetectionPeriod");
-        scheduleAt(simTime() + tsdDur, endDetectionMsg);
-        
+
+        if (debugOutput) {
+            std::cout << "Node " << address << " at time " << simTime() << ": detection listen for "
+                      << pendingTotalListen << " seconds (satelliteInView=" << pendingSatelliteInView
+                      << ", rand=" << pendingRandValue << ", success=" << pendingDetectionSuccess << ")" << endl;
+        }
+
         currentSyncCount++;
-        
-        // Schedule next detection period in this batch
-        if (currentSyncCount < NsdSync) {
-            scheduleAt(simTime() + tsdDur + tsyncIdle, this->eventDetectionPeriod);
+
+        // Schedule end of listening for this detection period
+        scheduleAt(simTime() + pendingTotalListen, this->eventDetectionListenEnd);
+    }
+}
+
+void Ter_Dlk_KiWan::handleDetectionListenEnd() {
+    // End of listening period for this detection attempt
+    this->radio->setRadioMode(IRadio::RADIO_MODE_SLEEP);
+
+    if (pendingSatelliteInView && pendingDetectionSuccess) {
+        satelliteDetected = true;
+        numSuccessfulDetections++;
+
+        if (debugOutput) {
+            std::cout << "Node " << address << " at time " << simTime() << ": satellite DETECTED (prob: "
+                      << satelliteDetectionProbability << ", rand: " << pendingRandValue << ")" << endl;
         }
+
+        // Cancel any pending detection events
+        cancelEvent(this->eventDetectionPeriod);
+        cancelEvent(this->eventDetectionBatchEnd);
+
+        currentState = KIWAN_TRANSMIT;
+        startTransmissionsInWindow();
+        return;
+    }
+
+    if (pendingSatelliteInView && !pendingDetectionSuccess && debugOutput) {
+        std::cout << "Node " << address << " at time " << simTime() << ": satellite in view but not detected (prob: "
+                  << satelliteDetectionProbability << ", rand: " << pendingRandValue << ")" << endl;
+    }
+    if (!pendingSatelliteInView && debugOutput) {
+        std::cout << "Node " << address << " at time " << simTime() << ": no satellite in view (elevation < "
+                  << minimumElevation << " deg)" << endl;
+    }
+
+    // Schedule next detection period or end batch
+    if (currentSyncCount < NsdSync) {
+        scheduleAt(simTime() + tsyncIdle, this->eventDetectionPeriod);
+    } else {
+        handleDetectionBatchEnd();
     }
 }
 

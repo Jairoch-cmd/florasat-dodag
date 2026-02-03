@@ -10,7 +10,7 @@ module Sat_Gsl_Phy extends LayerForwarder
         layerName = default("Sat_Gsl_Phy");
         @display("i=block/tunnel");
         
-        int numGroundLinks = default(40);
+        int numGroundLinks = default(60);
         
 	gates:
 		input groundLinkIn[numGroundLinks];

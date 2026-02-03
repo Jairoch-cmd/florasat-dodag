@@ -49,6 +49,7 @@ class Ter_Dlk_KiWan : public Base_MacProtocol {
         cMessage *eventStartDetection = new cMessage("Start_Detection");
         cMessage *eventDetectionPeriod = new cMessage("Detection_Period");
         cMessage *eventDetectionBatchEnd = new cMessage("Detection_Batch_End");
+        cMessage *eventDetectionListenEnd = new cMessage("Detection_Listen_End");
 
         // LoRa parameters
         int LoRaSF;
@@ -74,11 +75,16 @@ class Ter_Dlk_KiWan : public Base_MacProtocol {
         double tsdStart_max;    // Maximum time before first detection period
         int Ndetect;            // Number of detection batches
         int NsdSync;            // Number of detection periods per batch
-        double tsdDur;          // Duration of each detection period
         double tsyncIdle;       // Idle time between detection periods in a batch
         double tsdIdle;         // Idle time between detection batches
         double satelliteDetectionProbability; // Probability of detecting satellite when in view
         double minimumElevation; // Minimum elevation angle for satellite detection
+
+        // Satellite detection listen timings
+        double detectInitialListen;      // Initial listen duration
+        double detectSuccessExtraMin;    // Min extra listen when detected
+        double detectSuccessExtraMax;    // Max extra listen when detected
+        double detectMissExtra;          // Extra listen when miss in view
 
         MacAddress address;
 
@@ -98,6 +104,7 @@ class Ter_Dlk_KiWan : public Base_MacProtocol {
         virtual void startDetection();
         virtual void startDetectionBatch();
         virtual void performDetection();
+        virtual void handleDetectionListenEnd();
         virtual void handleDetectionBatchEnd();
         virtual bool isSatelliteInView();
 
@@ -117,6 +124,11 @@ class Ter_Dlk_KiWan : public Base_MacProtocol {
         int currentDetectCount;     // Current detection batch count
         int currentSyncCount;       // Current detection period count in batch
         bool satelliteDetected;     // Flag indicating if satellite was detected
+        bool pendingSatelliteInView = false;
+        bool pendingDetectionSuccess = false;
+        double pendingExtraListen = 0.0;
+        double pendingTotalListen = 0.0;
+        double pendingRandValue = 0.0;
 
         bool debugOutput = false;           // Debug output flag
 

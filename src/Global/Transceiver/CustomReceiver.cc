@@ -307,7 +307,7 @@ bool CustomReceiver::computeIsReceptionSuccessful(const IListening *listening, c
 
     // Compute system noise power spectral density N0 = k*T_sys
     double k = 1.38064852e-23; // Boltzmann constant
-    double T_sys = 728.5; // System temperature in Kelvin
+    double T_sys = 578.6; // System temperature in Kelvin
     double noise = k * T_sys;
 
     double noiseAdjustment = 0; // Adjustment factor to match expected noise floor

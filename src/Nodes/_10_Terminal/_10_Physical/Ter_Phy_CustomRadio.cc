@@ -227,7 +227,8 @@ void Ter_Phy_CustomRadio::startTransmission(Packet *macFrame, IRadioSignal::Sign
         const simtime_t duration = finishTime - simTime();
         ASSERT(duration > 0);
 
-        macFrame->getTagForUpdate<inet::TransmissionTimeTag>()->appendTotalTimes(duration);
+        // INET 4.5: TransmissionTimeTag uses appendBitTotalTimes() instead of appendTotalTimes()
+        macFrame->getTagForUpdate<inet::TransmissionTimeTag>()->appendBitTotalTimes(duration);
         macFrame->addTagIfAbsent<SendAtTag>()->setSendAt(finishTime);
     }
 
@@ -239,7 +240,7 @@ void Ter_Phy_CustomRadio::startTransmission(Packet *macFrame, IRadioSignal::Sign
     updateTransceiverState();
     updateTransceiverPart();
     emit(transmissionStartedSignal, check_and_cast<const cObject *>(transmission));
-    check_and_cast<RadioMedium *>(medium)->emit(IRadioMedium::signalDepartureStartedSignal, check_and_cast<const cObject *>(transmission));
+    check_and_cast<RadioMedium *>(medium.get())->emit(IRadioMedium::signalDepartureStartedSignal, check_and_cast<const cObject *>(transmission));
 }
 
 void Ter_Phy_CustomRadio::continueTransmission()
@@ -292,7 +293,7 @@ void Ter_Phy_CustomRadio::startReception(cMessage *timer, IRadioSignal::SignalPa
     scheduleAt(arrival->getEndTime(part), timer);
     updateTransceiverState();
     updateTransceiverPart();
-    check_and_cast<CustomMedium *>(medium)->emit(IRadioMedium::signalArrivalStartedSignal, check_and_cast<const cObject *>(reception));
+    check_and_cast<CustomMedium *>(medium.get())->emit(IRadioMedium::signalArrivalStartedSignal, check_and_cast<const cObject *>(reception));
 }
 
 void Ter_Phy_CustomRadio::continueReception(cMessage *timer)
@@ -340,7 +341,7 @@ void Ter_Phy_CustomRadio::endReception(cMessage *timer)
     updateTransceiverState();
     updateTransceiverPart();
     delete timer;
-    check_and_cast<RadioMedium *>(medium)->emit(IRadioMedium::signalArrivalEndedSignal, check_and_cast<const cObject *>(reception));
+    check_and_cast<RadioMedium *>(medium.get())->emit(IRadioMedium::signalArrivalEndedSignal, check_and_cast<const cObject *>(reception));
 }
 
 void Ter_Phy_CustomRadio::abortReception(cMessage *timer)
