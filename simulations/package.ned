@@ -38,11 +38,12 @@ network Florasat
             @display("p=662,777");
         }
 
-        satellite[numSatellites]: Satellite {
-            @display("p=953,363");
-        }
         constellationCreator: ConstellationCreator {
             @display("p=121,417;i=block/cogwheel");
+        }
+
+        satellite[numSatellites]: Satellite {
+            @display("p=953,363");
         }
 
         station[numStations]: Station {

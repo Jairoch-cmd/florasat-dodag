@@ -32,6 +32,12 @@ void Sat_Mob_NoradA::updateTime(const simtime_t& targetTime) {
 }
 
 void Sat_Mob_NoradA::initializeMobility(const simtime_t& targetTime) {
+    // If already initialized (e.g. ConstellationCreator called this before SatelliteMobility does),
+    // just advance to the requested time rather than re-creating the orbit and leaking the old one.
+    if (orbit != nullptr) {
+        updateTime(targetTime);
+        return;
+    }
     // Instead of reading a TLE file and obtaining the Keplerian elements, the parameters are obtained
     // from the default NED file parameters or the parameters specified within the INI file of the simulation.
     int satIndex = par("satIndex");
