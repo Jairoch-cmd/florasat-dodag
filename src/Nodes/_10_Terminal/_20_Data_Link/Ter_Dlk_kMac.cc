@@ -264,8 +264,6 @@ void Ter_Dlk_kMac::sendData() {
 
         EV << "Ter_Dlk_kMac::sendData" <<endl;
 
-
-
         EV << "newFrame->getRepetition(): " << newFrame->getRepetition() <<endl;
         EV << "newFrame->getId(): " << newFrame->getId()<< endl;
 
@@ -279,6 +277,16 @@ void Ter_Dlk_kMac::sendData() {
             index = index +1;
         }
         EV << "-------"<<endl;
+
+        /*
+        auto routingTag = frameCopy->getTag<routing::CstRoutingTag>();
+        EV<<routingTag->getSrcId()<<endl;
+        EV<<routingTag->getDstId()<<endl;
+        EV<<routingTag->getMaxHops()<<endl;
+        EV<<routingTag->getSrcGsOrDev()<<endl;
+        EV<<routingTag->getDstGsOrDev()<<endl;
+        EV << "-------"<<endl;
+        */
 
         sendDown(frameCopy);
 

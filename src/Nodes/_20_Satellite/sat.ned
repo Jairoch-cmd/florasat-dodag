@@ -31,6 +31,9 @@ module Satellite extends LayerForwarder
 
         double upperLatitudeBound = default(70.0);
         double lowerLatitudeBound = default(-70.0);
+        
+		// Mobility selection
+        string mobilityType = default("Sat_Mob_SatelliteMobility");
     gates:
         // ISL gates
         input leftIn;
@@ -77,9 +80,12 @@ module Satellite extends LayerForwarder
         energy: Sat_Ene {
             @display("p=355,167");
         }
-        mobility: Sat_Mob_SatelliteMobility {
+        //mobility: Sat_Mob_SatelliteMobility {
+        //    @display("p=355,89");
+        //}        
+        mobility: <mobilityType> like Global.Mobility.Base_IMobility {
             @display("p=355,89");
-        }
+        }        
         NoradModule: Sat_Mob_NoradA {
             @display("p=354,241");
         }
@@ -106,9 +112,20 @@ module Satellite extends LayerForwarder
 
         ///app.lowerOut --> net.upperIn;
         ///net.upperOut --> app.lowerIn;
+        
+        net.leftOut --> leftOut;
+        net.upOut --> upOut;
+        net.downOut --> downOut;
+        net.rightOut --> rightOut;
+        
+        leftIn --> net.leftIn;
+        upIn --> net.upIn;
+        downIn --> net.downIn;
+        rightIn --> net.rightIn;
 
         for i=0..39 {
-            net.groundLinkOut[i] --> groundLinkOut[i];
             groundLinkIn[i] --> net.groundLinkIn[i];
+            net.groundLinkOut[i] --> groundLinkOut[i];           
         }
+                
 }

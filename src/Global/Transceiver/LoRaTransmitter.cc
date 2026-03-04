@@ -84,8 +84,8 @@ const ITransmission *LoRaTransmitter::createTransmission(const IRadio *transmitt
     /*
      * TO DO: We can set duration = 0, to do the downlink process fast without delay.
      * */
-    //const simtime_t duration = Tpreamble + Theader + Tpayload;
-    const simtime_t duration = 0.005;
+    const simtime_t duration = Tpreamble + Theader + Tpayload;
+    //const simtime_t duration = 0.005;
     const simtime_t endTime = startTime + duration;
     IMobility *mobility = transmitter->getAntenna()->getMobility();
     const Coord startPosition = mobility->getCurrentPosition();

@@ -170,6 +170,13 @@ class Sat : public cSimpleModule, public PositionAwareBase {
 
     void setISLState(isldirection::ISLDirection direction, bool send, ISLState state);
 
+    void handleMessage(cMessage *msg) override;
+
+   public:
+    void printConnectedSatellites();
+
+
+
 #ifndef NDEBUG
     virtual void refreshDisplay() const override;
 #endif

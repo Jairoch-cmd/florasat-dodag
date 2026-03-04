@@ -26,6 +26,10 @@
 #include "inet/networklayer/contract/INetfilter.h"
 #include "inet/networklayer/ipv4/Ipv4Header_m.h"
 #include "inet/queueing/base/ActivePacketSinkBase.h"
+
+#include "Global/Messages/_30_Network/Net_CstRoutingTag_m.h"
+#include "Global/Statistics/TransmissionStatistics/TransmissionStatistics.h"
+#include "Nodes/_10_Terminal/Ter.h"
 //#include "networklayer/ConstellationRoutingTable.h"
 //#include "statistics/PacketRecorder.h"
 //#include "routing/CstRoutingTag_m.h"
@@ -44,12 +48,15 @@
 
 using namespace omnetpp;
 using namespace inet;
-
+using namespace routing;
+using namespace terminal;
 
 class Ter_App : public cSimpleModule, public ILifecycle {
     private:
         std::set<int> satellites;
         //int attempts;
+        int loraNodeId;
+        int maxHops;
 
     protected:
         void initialize(int stage) override;
@@ -106,6 +113,7 @@ class Ter_App : public cSimpleModule, public ILifecycle {
 
 
         int receivedPackets;
+        Ter *ter = nullptr;
 
 
     public:

@@ -25,6 +25,7 @@
 #include "inet/physicallayer/wireless/common//medium/RadioMedium.h"
 #include "Global/Medium/DSL/LoRaMedium.h"
 #include "inet/common/LayeredProtocolBase.h"
+#include "Global/Statistics/TransmissionStatistics/TransmissionStatistics.h"
 
 namespace radio {
 
@@ -65,7 +66,9 @@ public:
     simsignal_t Sat_Dsl_Phy_LoRaRadioReceptionStarted;
     simsignal_t Sat_Dsl_Phy_LoRaRadioReceptionFinishedCorrect;
     simsignal_t Sat_Dsl_Phy_LoRaRadioReceptionFinishedIgnoring;
-
+    //ACHF
+    simsignal_t Sat_Dsl_Phy_TranmissionStatisticsCorrect;
+    simsignal_t Sat_Dsl_Phy_TranmissionStatisticsIgnoring;
     int countReceptionsFinishedIncorrect = 0;
 };
 

@@ -152,7 +152,7 @@ std::pair<std::vector<DijkstraNode>, int> runDijkstra(const std::vector<std::vec
         nodes[nearest].visited = true;
 
         // EARLY ABORT
-        if (set::contains(dsts, nearest)) {
+        if (base::set::contains(dsts, nearest)) {
             dst = nearest;
             break;
         }

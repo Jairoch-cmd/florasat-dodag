@@ -45,7 +45,11 @@ module Sat_Dsl_Phy_LoRaRadio extends FlatRadioBase
         @signal[bitErrorRate];
         @signal[symbolErrorRate];
         @signal[droppedPacket];
-
+        
+        // ACHF
+        @signal[Sat_Dsl_Phy_TranmissionStatisticsCorrect](type=cMessage);
+        @signal[Sat_Dsl_Phy_TranmissionStatisticsIgnoring](type=cMessage);
+				        
         @statistic[radioMode](title="Radio mode"; source=radioModeChanged; record=count,vector; interpolationmode=sample-hold);
         @statistic[receptionState](title="Radio reception state"; source=receptionStateChanged; record=count,vector; interpolationmode=sample-hold);
         @statistic[transmissionState](title="Radio transmission state"; source=transmissionStateChanged; record=count,vector; interpolationmode=sample-hold);

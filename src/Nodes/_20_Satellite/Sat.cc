@@ -148,18 +148,22 @@ bool Sat::hasDownSat() const {
 }
 
 void Sat::setLeftSat(Sat* newSat) {
+    EV << "satId: "<< satId <<endl;
     ASSERT(newSat != nullptr);
     leftSatellite = newSat;
 }
 void Sat::setUpSat(Sat* newSat) {
+    EV << "satId: "<< satId <<endl;
     ASSERT(newSat != nullptr);
     upSatellite = newSat;
 }
 void Sat::setRightSat(Sat* newSat) {
+    EV << "satId: "<< satId <<endl;
     ASSERT(newSat != nullptr);
     rightSatellite = newSat;
 }
 void Sat::setDownSat(Sat* newSat) {
+    EV << "satId: "<< satId <<endl;
     ASSERT(newSat != nullptr);
     downSatellite = newSat;
 }
@@ -290,6 +294,8 @@ double Sat::getLongitude() const {
 }
 double Sat::getLatitude() const {
     return noradModule->getLatitude();
+
+
 }
 double Sat::getAltitude() const {
     return noradModule->getAltitude();
@@ -338,6 +344,25 @@ std::string to_string(const Sat& satRoutingBase) {
     std::ostringstream ss;
     ss << satRoutingBase;
     return ss.str();
+}
+
+
+void Sat::printConnectedSatellites(){
+    EV << "Sat::printConnectedSatellites"<<endl;
+    EV << "Current Sat: " << satId <<endl;
+
+    EV << "leftSatellite: " << leftSatellite->getId() << endl;
+    EV << "rightSatellite: " << rightSatellite->getId()<< endl;
+    EV << "upSatellite: " << upSatellite->getId()<< endl;
+    EV << "downSatellite: " << downSatellite->getId() <<  endl;
+}
+
+
+void Sat::handleMessage(cMessage *msg){
+    EV << "Sat::handleMessage" <<endl;
+    Packet *pkt = check_and_cast<Packet *>(msg);
+    EV << "Arrival gate: " << msg->getArrivalGate()->getName() <<endl;
+    EV << "index gate: " << msg->getArrivalGate()-> getIndex() <<endl;
 }
 
 }  // namespace satellite
