@@ -8,7 +8,7 @@
 #include "Ter.h"
 using namespace terminal;
 using namespace omnetpp;
-using namespace core;
+using namespace base;
 using namespace mobility;
 using namespace inet;
 

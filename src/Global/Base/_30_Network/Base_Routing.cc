@@ -7,31 +7,38 @@
 
 #include "Base_Routing.h"
 
-using namespace core::set;
+using namespace base::set;
+using namespace base;
 
 namespace routing {
+Define_Module(Base_Routing);
 
-void Base_Routing::initialize(int stage) {
+void Base_Routing::initialize(int stage){
 
     if (stage == inet::INITSTAGE_LOCAL) {
         topologyControl = check_and_cast<topologycontrol::TopologyControlBase*>(getSystemModule()->getSubmodule("topologyControl"));
-        sat = check_and_cast<Sat_Net_SatelliteRouting*>(getParentModule());
-        
-        // Get the packet handler from the parent module (Sat_Net compound module)
-        sender = check_and_cast<Sat_Net_PacketSender*>(getParentModule()->getSubmodule("packetHandler"));
+        sat = check_and_cast<Sat*>(getParentModule()->getParentModule());
+        //Sat_Net_PacketHandler
+        sender = check_and_cast<Sat_Net_PacketHandler*>(getParentModule()->getSubmodule("packetHandler"));
 
         satId = sat->getId();
     }
 
 }
 
-void Base_Routing::handleMaxHopsReached(inet::Packet* pkt) {
+void Base_Routing::handlePacket(inet::Packet *pkt) {
+    // Implementación base (puede estar vacía o lanzar un error)
+    EV_DEBUG << "Base_Routing: not implemeted." << std::endl;
+}
+
+void Base_Routing::handleMaxHopsReached(inet::Packet *pkt) {
     EV_DEBUG << "Dropping: " << pkt << " has reached max hops." << endl;
     sender->dropPacket(pkt, PacketDropReason::HOP_LIMIT_REACHED, false);
+
 }
 
 int Base_Routing::getGroundlinkIndex(int satelliteId, int groundstationId, int dstGsOrDev) {
-    // EV << "Base_Routing::getGroundlinkIndex" <<endl;
+    // EV << "RoutingBase::getGroundlinkIndex" <<endl;
     //EV << "dstGsOrDev: " << dstGsOrDev <<endl;
     //EV << "satelliteId: " << satelliteId << " groundstationId: "<< groundstationId <<endl;
     std::set<int> gsSatellites = getConnectedSatellites(groundstationId, dstGsOrDev);
@@ -51,7 +58,7 @@ int Base_Routing::getGroundlinkIndex(int satelliteId, int groundstationId, int d
     return -1;
 }
 
-inet::Packet* Base_Routing::createControlPacketBase(const char* name, int dstSat, int dstGs, int ttl) {
+inet::Packet* Base_Routing::createControlPacketBase(const char *name, int dstSat, int dstGs, int ttl) {
     auto pkt = new Packet(name);
 
     pkt->addTagIfAbsent<inet::CreationTimeTag>();
@@ -70,7 +77,7 @@ inet::Packet* Base_Routing::createControlPacketBase(const char* name, int dstSat
     routingTag->setDstSat(dstSat);
     routingTag->setDstGs(dstGs);
     routingTag->setMaxHops(ttl);
-    Hop hop = routing::Hop();
+    routing::Hop hop = routing::Hop();
     hop.type = routing::HopType::SAT;
     hop.id = satId;
     hop.lat = sat->getLatitude();
@@ -80,8 +87,8 @@ inet::Packet* Base_Routing::createControlPacketBase(const char* name, int dstSat
     return pkt;
 }
 
-std::set<int> const& Base_Routing::getConnectedSatellites(int groundStationId, int dstGsOrDev) const {
-    if (topologyControl == nullptr) error("Error in Base_Routing::GetGroundStationConnections(): topologyControl is nullptr. Did you call initialize on Base_Routing?");
+const std::set<int>& Base_Routing::getConnectedSatellites(int groundStationId, int dstGsOrDev) const {
+    if (topologyControl == nullptr) error("Error in RoutingBase::GetGroundStationConnections(): topologyControl is nullptr. Did you call initialize on RoutingBase?");
 
     if( dstGsOrDev == 1){
         // EV << "Prepare to get sats connected to device: " << groundStationId<<endl;
@@ -93,5 +100,6 @@ std::set<int> const& Base_Routing::getConnectedSatellites(int groundStationId, i
         EV << "Should not reach this point." <<endl;
     }
 }
+
 
 }  // namespace routing

@@ -364,7 +364,7 @@ void TopologyControlBase::loadLoraDevices() {
     loraDevices.clear();
     for (size_t i = 0; i < numLoraDevices; i++) {
         Ter *ld = check_and_cast<Ter *>(getSystemModule()->getSubmodule("terminal", i));
-        EV << "TC: Loaded Lora Device Transmitter" << i << endl;
+        EV << "TC: Loaded Lora Device Transmitter " << i << endl;
         loraDevices.emplace(i, ld);
     }
 }
@@ -388,6 +388,8 @@ void TopologyControlBase::connectSatellites(Sat *first, Sat *second, isldirectio
 
 #ifndef NDEBUG
     EV << "<><><><><><><><><><><><>" << endl;
+    if(first->getId() == 15)
+        EV << "Satellite 1555"<<endl;
     EV << "Connect/Update " << first->getId() << " and " << second->getId() << " on " << to_string(direction) << endl;
 #endif
 

@@ -16,8 +16,10 @@
 #include "Nodes/_10_Terminal/Ter.h"
 //#include "routing/core/DijkstraShortestPath.h"
 #include "Global/Utilities/Routing_Core/DijkstraShortestPath.h"
+//#include "Nodes/_20_Satellite/_30_Network/Sat_Net_RoutingBase.h"
 //#include "core/Timer.h"
 #include "Global/Base/_30_Network/Base_Routing.h"
+#include "Global/Base/_30_Network/Ter_Base_Routing.h"
 //#include "routing/RoutingBaseGs.h"
 
 using namespace routing;
@@ -45,6 +47,8 @@ class ConstellationTopologyControl : public TopologyControlBase{
         std::vector<std::vector<int>> costMatrix;
 
         std::vector<routing::Base_Routing*> satRoutingBases;
+        std::vector<routing::Ter_Base_Routing *>devicesRoutingBases;
+        std::vector<routing::Ter_Base_Routing *>gsRoutingBases;
 
     private:
 

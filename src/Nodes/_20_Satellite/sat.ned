@@ -24,8 +24,8 @@ module Satellite extends LayerForwarder
         @class(satellite::Sat);
         layerName = default("Satellite");
 
-    string satelliteName = default("");
-    string noradModuleType = default("");
+        string satelliteName = default("");
+        string noradModuleType = default("");
 
         //*.interfaceTableModule = default(absPath(".interfaceTable"));
         //*.net.nic.interfaceTableModule = default(absPath("^.interfaceTable"));
@@ -34,6 +34,10 @@ module Satellite extends LayerForwarder
 
         double upperLatitudeBound = default(70.0);
         double lowerLatitudeBound = default(-70.0);
+        
+		// Mobility selection
+        string mobilityType = default("Sat_Mob_SatelliteMobility");
+
         int numGroundLinks = default(60);
     gates:
         // ISL gates
@@ -82,7 +86,10 @@ module Satellite extends LayerForwarder
         energy: Sat_Ene {
             @display("p=355,167");
         }
-        mobility: Sat_Mob_SatelliteMobility {
+        //mobility: Sat_Mob_SatelliteMobility {
+        //    @display("p=355,89");
+        //}        
+        mobility: <mobilityType> like Global.Mobility.Base_IMobility {
             @display("p=355,89");
         }
         NoradModule: <noradModuleType> like Global.Mobility.INorad if noradModuleType != "" {
@@ -111,9 +118,20 @@ module Satellite extends LayerForwarder
 
         ///app.lowerOut --> net.upperIn;
         ///net.upperOut --> app.lowerIn;
+        
+        net.leftOut --> leftOut;
+        net.upOut --> upOut;
+        net.downOut --> downOut;
+        net.rightOut --> rightOut;
+        
+        leftIn --> net.leftIn;
+        upIn --> net.upIn;
+        downIn --> net.downIn;
+        rightIn --> net.rightIn;
 
         for i=0..numGroundLinks-1 {
             net.groundLinkOut[i] --> groundLinkOut[i];
-            groundLinkIn[i] --> net.groundLinkIn[i];
+            groundLinkIn[i] --> net.groundLinkIn[i];        
         }
+                
 }

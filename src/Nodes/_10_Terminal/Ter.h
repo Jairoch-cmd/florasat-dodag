@@ -38,7 +38,7 @@ class Ter : public cSimpleModule , public PositionAwareBase{
        int maxHops = 25;
        int numGroundStations;
        int numLoraNodes;
-       int dstGsOrDev;
+       int dstGsOrDev = 0;
 
     public:
         const std::set<int> &getSatellites() const;

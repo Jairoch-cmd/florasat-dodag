@@ -135,10 +135,22 @@ namespace channel
                 distance = receiverGroundMobility->getDistance(transmitterGroundMobility->getLatitude(), transmitterGroundMobility->getLongitude(), 0);
         }
 
-        // if receiver is a satellite
-        if (const Sat_Mob_SatelliteMobility *receiverSatMobility = dynamic_cast<const Sat_Mob_SatelliteMobility *>(receiverMobility))
+        // if receiver is a satellite standalone
+        if (const Sat_Mob_SatelliteMobility_Standalone *receiverSatMobility = dynamic_cast<const Sat_Mob_SatelliteMobility_Standalone*>(receiverMobility))
         {
-            if (const Sat_Mob_SatelliteMobility *transmitterSatMobility = dynamic_cast<const Sat_Mob_SatelliteMobility *>(transmitterMobility))
+            EV << "SatelliteMobility_Standalone" <<endl;
+            if (const Sat_Mob_SatelliteMobility_Standalone *transmitterSatMobility = dynamic_cast<const Sat_Mob_SatelliteMobility_Standalone*>(transmitterMobility))
+                distance = receiverSatMobility->getDistance(transmitterSatMobility->getLatitude(), transmitterSatMobility->getLongitude(), transmitterSatMobility->getAltitude());
+
+            if (const Ter_Mob *transmitterGroundMobility = dynamic_cast<const Ter_Mob*>(transmitterMobility))
+                distance = receiverSatMobility->getDistance(transmitterGroundMobility->getLatitude(), transmitterGroundMobility->getLongitude(), 0);
+
+            distance = distance*1000; // SatelliteMobility->getDistance() method returns distance in km
+        }
+
+        if (const Sat_Mob_SatelliteMobility *receiverSatMobility = dynamic_cast<const Sat_Mob_SatelliteMobility*>(receiverMobility))
+        {
+            if (const Sat_Mob_SatelliteMobility *transmitterSatMobility = dynamic_cast<const Sat_Mob_SatelliteMobility*>(transmitterMobility))
                 distance = receiverSatMobility->getDistance(transmitterSatMobility->getLatitude(), transmitterSatMobility->getLongitude(), transmitterSatMobility->getAltitude());
 
             if (const Ter_Mob *transmitterGroundMobility = dynamic_cast<const Ter_Mob *>(transmitterMobility))

@@ -53,6 +53,16 @@ void Sat_Net_SatelliteRouting::initialize(int stage) {
         droppedNoRouteCountStats.setName("dropped unroutable");
         
         queueSize = 0;
+
+        /*
+        satRoutingTable = check_and_cast<ForwardingTable *>(getSubmodule("satRoutingTable"));
+        groundRoutingTable = check_and_cast<GroundForwardingTable *>(getSubmodule("groundRoutingTable"));
+
+        EV <<"After initialization Routing Tables" <<endl;
+        satRoutingTable->printForwardingTable();
+        EV <<"=============================================="<<endl;
+        groundRoutingTable->printForwardingTable();
+        */
     }
 }
 
@@ -60,7 +70,35 @@ void Sat_Net_SatelliteRouting::handleMessage(cMessage *msg) {
     // This module is a compound module with @class annotation for statistics collection.
     // All messages should be routed through NED connections to the packetHandler submodule.
     // If we receive a message here, it means there's a missing connection in the NED file.
-    error("Received message at compound module level. This should not happen - check NED connections. Message: %s", msg->getName());
+    /*
+    cGate *arrivalGate = msg->getArrivalGate();
+    const char *gateName = arrivalGate->getName();
+    int gateIndex = arrivalGate->getIndex();
+    EV << "gateName: " << arrivalGate->getName() <<endl;
+    // Si la puerta es un vector (ej. in[5]), mostramos el índice; si no, solo el nombre.
+    if (arrivalGate->isVector()) {
+        error("Mensaje recibido en el módulo compuesto por la puerta: %s[%d]. Mensaje: %s",
+              gateName, gateIndex, msg->getName());
+    } else {
+        error("Mensaje recibido en el módulo compuesto por la puerta: %s. Mensaje: %s",
+              gateName, msg->getName());
+    }
+    */
+    //getName
+    EV << "handleMEssage" <<endl;
+    EV << msg->getName() <<endl;
+    EV << msg->getArrivalGate()->getFullName() <<endl;
+    EV << msg->getSenderModule()->getFullPath()  <<endl;
+    ////error("Received message at compound module level. This should not happen - check NED connections. Message: %s", msg->getName());
+}
+
+void Sat_Net_SatelliteRouting::printRoutingTables(){
+    /*
+    EV<<"Sat_Net_SatelliteRuting::printRoutingTables"<<endl;
+    satRoutingTable->printForwardingTable();
+    EV <<"=============================================="<<endl;
+    groundRoutingTable->printForwardingTable();
+    */
 }
 
 void Sat_Net_SatelliteRouting::finish() {

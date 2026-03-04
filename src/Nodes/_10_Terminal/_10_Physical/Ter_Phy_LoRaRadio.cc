@@ -206,7 +206,12 @@ void Ter_Phy_LoRaRadio::handleUpperPacket(Packet *packet)
     preamble->setBandwidth(frame->getLoRaBW());
     preamble->setCenterFrequency(frame->getLoRaCF());
     preamble->setCodeRendundance(frame->getLoRaCR());
-    preamble->setPower(mW(frame->getLoRaTP()));
+
+    // ACHF
+    //loraTag->setPower(W(math::dBmW2mW(loRaTP)));
+    preamble->setPower(mW(frame->getLoRaTP())); // Esto estaba en la migracion de Benoit
+    //preamble->setPower(W(math::dBmW2mW(frame->getLoRaTP())));
+
     preamble->setSpreadFactor(frame->getLoRaSF());
     preamble->setUseHeader(frame->getLoRaUseHeader());
     preamble->setReceiverAddress(frame->getReceiverAddress());
