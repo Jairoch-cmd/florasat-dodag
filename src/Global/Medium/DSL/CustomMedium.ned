@@ -26,7 +26,7 @@ module CustomMedium extends RadioMedium
     parameters:
         @class(medium::CustomMedium);
         double minimumElevationTermSat = default(5.0);  // Minimum elevation angle in degrees
-        
+
         // Default medium parameters
         propagation.typename = default("ConstantSpeedPropagation");
         pathLoss.typename = default("CustomPHYPathLoss");
@@ -34,5 +34,6 @@ module CustomMedium extends RadioMedium
 
         rangeFilter = "communicationRange";
         radioModeFilter = true;
-        bool ignoreInterference = default(true);
+        bool enableCollisions = default(true);
+        bool enableCollisionOverlap = default(false);
 }

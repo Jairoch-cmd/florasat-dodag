@@ -163,12 +163,6 @@ CN0ReceptionMap CSVReader::loadCN0ReceptionMap(const std::string& filename) {
 }
 
 
-
-double CSVReader::loadNoiseFloor(double noiseFloor_dBm) {
-    // Convert dBm to Watts
-    return math::dBmW2mW(noiseFloor_dBm) / 1000.0;
-}
-
 double AntennaPattern::getGain(double phi, double theta) const {
     if (points.empty())
         return 0.0;
@@ -379,6 +373,82 @@ RelativeMap CSVReader::loadRelativeMap(const std::string& filename) {
     return map;
 }
 
+LoadCn0PerMap CSVReader::loadLoadCn0PerMap(const std::string& filename) {
+    LoadCn0PerMap map;
+    std::ifstream file(filename);
+
+    if (!file.is_open()) {
+        throw std::runtime_error("Cannot open load/CN0 PER map file: " + filename);
+    }
+
+    std::string line;
+    bool firstLine = true;
+    int lineNumber = 0;
+
+    while (std::getline(file, line)) {
+        lineNumber++;
+        line = trim(line);
+
+        if (line.empty())
+            continue;
+
+        std::vector<std::string> fields = parseLine(line);
+
+        if (firstLine) {
+            firstLine = false;
+            if (fields.size() < 2) {
+                throw std::runtime_error("Invalid load/CN0 PER CSV format: first row must contain C/N0 values");
+            }
+
+            for (size_t i = 1; i < fields.size(); i++) {
+                try {
+                    map.cn0Values.push_back(std::stod(fields[i]));
+                }
+                catch (const std::exception& e) {
+                    throw std::runtime_error("Error parsing C/N0 header at position " + std::to_string(i) +
+                                             " in first row: " + e.what());
+                }
+            }
+            continue;
+        }
+
+        if (fields.size() != map.cn0Values.size() + 1) {
+            throw std::runtime_error("Invalid load/CN0 PER CSV format at line " +
+                                     std::to_string(lineNumber) + ": expected " +
+                                     std::to_string(map.cn0Values.size() + 1) + " columns, got " +
+                                     std::to_string(fields.size()));
+        }
+
+        try {
+            double load = std::stod(fields[0]);
+            map.loads.push_back(load);
+
+            std::vector<double> row;
+            row.reserve(map.cn0Values.size());
+            for (size_t i = 1; i < fields.size(); i++) {
+                double per = std::stod(fields[i]);
+                if (per < 0.0 || per > 1.0) {
+                    throw std::runtime_error("PER must be in range [0,1]");
+                }
+                row.push_back(per);
+            }
+            map.perGrid.push_back(row);
+        }
+        catch (const std::exception& e) {
+            throw std::runtime_error("Error parsing load/CN0 PER map at line " +
+                                     std::to_string(lineNumber) + ": " + e.what());
+        }
+    }
+
+    file.close();
+
+    if (map.loads.empty() || map.cn0Values.empty() || map.perGrid.empty()) {
+        throw std::runtime_error("No data points found in load/CN0 PER map file: " + filename);
+    }
+
+    return map;
+}
+
 double RelativeMap::getValue(double lon, double lat) const {
     if (grid.empty() || longitudes.empty() || latitudes.empty())
         return 0.0;
@@ -422,6 +492,56 @@ double RelativeMap::getValue(double lon, double lat) const {
     }
     
     return 0.0;
+}
+
+double LoadCn0PerMap::getPer(double normalizedLoad, double cn0_dB) const {
+    if (loads.empty() || cn0Values.empty() || perGrid.empty())
+        return 1.0;
+
+    auto clamp = [](double x, double lo, double hi) {
+        return std::max(lo, std::min(x, hi));
+    };
+
+    normalizedLoad = clamp(normalizedLoad, loads.front(), loads.back());
+    cn0_dB = clamp(cn0_dB, cn0Values.front(), cn0Values.back());
+
+    auto lowerLoadIt = std::lower_bound(loads.begin(), loads.end(), normalizedLoad);
+    size_t loadUpperIdx = (lowerLoadIt == loads.end()) ? loads.size() - 1 : std::distance(loads.begin(), lowerLoadIt);
+    size_t loadLowerIdx = (loadUpperIdx == 0) ? 0 : loadUpperIdx - 1;
+
+    auto lowerCn0It = std::lower_bound(cn0Values.begin(), cn0Values.end(), cn0_dB);
+    size_t cn0UpperIdx = (lowerCn0It == cn0Values.end()) ? cn0Values.size() - 1 : std::distance(cn0Values.begin(), lowerCn0It);
+    size_t cn0LowerIdx = (cn0UpperIdx == 0) ? 0 : cn0UpperIdx - 1;
+
+    double x1 = loads[loadLowerIdx];
+    double x2 = loads[loadUpperIdx];
+    double y1 = cn0Values[cn0LowerIdx];
+    double y2 = cn0Values[cn0UpperIdx];
+
+    double q11 = perGrid[loadLowerIdx][cn0LowerIdx];
+    double q12 = perGrid[loadLowerIdx][cn0UpperIdx];
+    double q21 = perGrid[loadUpperIdx][cn0LowerIdx];
+    double q22 = perGrid[loadUpperIdx][cn0UpperIdx];
+
+    if (std::abs(x2 - x1) < 1e-12 && std::abs(y2 - y1) < 1e-12)
+        return q11;
+
+    if (std::abs(x2 - x1) < 1e-12) {
+        double t = (std::abs(y2 - y1) < 1e-12) ? 0.0 : (cn0_dB - y1) / (y2 - y1);
+        return q11 * (1.0 - t) + q12 * t;
+    }
+
+    if (std::abs(y2 - y1) < 1e-12) {
+        double s = (normalizedLoad - x1) / (x2 - x1);
+        return q11 * (1.0 - s) + q21 * s;
+    }
+
+    double s = (normalizedLoad - x1) / (x2 - x1);
+    double t = (cn0_dB - y1) / (y2 - y1);
+    return q11 * (1.0 - s) * (1.0 - t) +
+           q21 * s * (1.0 - t) +
+           q12 * (1.0 - s) * t +
+           q22 * s * t;
 }
 
 

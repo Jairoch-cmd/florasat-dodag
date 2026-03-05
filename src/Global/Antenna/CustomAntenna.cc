@@ -15,6 +15,7 @@
 
 #include "CustomAntenna.h"
 #include "inet/common/ModuleAccess.h"
+#include "inet/common/INETMath.h"
 #include <cmath>
 #include <omnetpp.h>
 
@@ -39,13 +40,13 @@ CustomAntenna::AntennaGain::AntennaGain(const AntennaPattern& pattern) :
 double CustomAntenna::AntennaGain::getMinGain() const
 {
     // Convert dBi to linear
-    return pow(10.0, minGain_dBi / 10.0);
+    return math::dB2fraction(minGain_dBi);
 }
 
 double CustomAntenna::AntennaGain::getMaxGain() const
 {
     // Convert dBi to linear
-    return pow(10.0, maxGain_dBi / 10.0);
+    return math::dB2fraction(maxGain_dBi);
 }
 
 double CustomAntenna::AntennaGain::computeGain(const Quaternion& direction) const
@@ -123,7 +124,49 @@ double CustomAntenna::AntennaGain::computeGain(const Quaternion& direction) cons
     }
         
     // Convert dBi to linear
-    return pow(10.0, gain_dBi / 10.0);
+    return math::dB2fraction(gain_dBi);
+}
+
+double CustomAntenna::AntennaGain::computeGainFromAngles(double theta_rad, double phi_rad) const
+{
+    bool debug = false;
+
+    // Convert radians to degrees
+    double theta = theta_rad * 180.0 / M_PI;
+    double phi   = phi_rad   * 180.0 / M_PI;
+
+    if (debug) {
+        std::cout << "CustomAntenna::AntennaGain::computeGainFromAngles - Input (phi,theta) in degrees: ("
+                  << phi << ", " << theta << ")" << std::endl;
+    }
+
+    // Convert elevation-from-horizon to co-elevation
+    theta = 90.0 - theta;
+
+    // Map phi to [0, 180] range
+    if (phi < 0.0) {
+        phi = phi + 180;
+        theta = -theta;
+    }
+
+    if (debug) {
+        std::cout << "CustomAntenna::AntennaGain::computeGainFromAngles - Mapped (phi,theta) in degrees: ("
+                  << phi << ", " << theta << ")" << std::endl;
+    }
+
+    // Get gain from pattern (in dBi)
+    double gain_dBi = pattern.getGain(phi, theta);
+
+    if (debug) {
+        std::cout << "CustomAntenna::AntennaGain::computeGainFromAngles - Pattern gain: "
+                  << gain_dBi << " dBi" << std::endl;
+    }
+
+    // Subtract 27 dBm transmission power that was included in the CSV antenna gain values
+    gain_dBi -= 27.0;
+
+    // Convert dBi to linear
+    return math::dB2fraction(gain_dBi);
 }
 
 std::ostream& CustomAntenna::AntennaGain::printToStream(std::ostream& stream, int level, int evFlags) const
@@ -155,6 +198,11 @@ void CustomAntenna::initialize(int stage)
             }
         }
     }
+}
+
+double CustomAntenna::computeGainFromAngles(double theta_rad, double phi_rad) const
+{
+    return gain->computeGainFromAngles(theta_rad, phi_rad);
 }
 
 std::ostream& CustomAntenna::printToStream(std::ostream& stream, int level, int evFlags) const

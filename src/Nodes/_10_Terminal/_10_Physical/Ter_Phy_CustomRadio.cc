@@ -271,7 +271,7 @@ void Ter_Phy_CustomRadio::startReception(cMessage *timer, IRadioSignal::SignalPa
     if (isReceiverMode(radioMode) && arrival->getStartTime(part) == simTime()) {
         auto transmission = signal->getTransmission();
         auto decision = medium->getReceptionDecision(this, signal->getListening(), transmission, part);
-        const bool success = decision->isReceptionSuccessful();
+        const bool success = decision->isReceptionAttempted();
 
         if (success) {
             receptionTimer = timer;

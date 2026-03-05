@@ -33,6 +33,11 @@ protected:
     const Hz centerFrequency;           // Center frequency
     const Hz bandwidth;                 // Bandwidth
     const W receivedPower;              // Received power
+    Hz dopplerShiftedFrequency;         // Frequency after doppler shift
+    int interferingPacketCount;
+    double normalizedLoad;
+    double perFromLoad;
+    double cn0_dB;                        // C/N0 computed at reception attempt time (dB-Hz)
     
 public:
     CustomReception(
@@ -50,6 +55,19 @@ public:
 
     Hz getCenterFrequency() const { return centerFrequency; }
     Hz getBandwidth() const { return bandwidth; }
+    Hz getDopplerShiftedFrequency() const { return dopplerShiftedFrequency; }
+    void setDopplerShiftedFrequency(Hz freq) { const_cast<Hz&>(dopplerShiftedFrequency) = freq; }
+
+    int getInterferingPacketCount() const { return interferingPacketCount; }
+    double getNormalizedLoad() const { return normalizedLoad; }
+    double getPerFromLoad() const { return perFromLoad; }
+
+    void setInterferingPacketCount(int count) { interferingPacketCount = count; }
+    void setNormalizedLoad(double load) { normalizedLoad = load; }
+    void setPerFromLoad(double per) { perFromLoad = per; }
+
+    double getCn0_dB() const { return cn0_dB; }
+    void setCn0_dB(double value) { cn0_dB = value; }
 
     virtual W getPower() const override { return receivedPower; }
     virtual W computeMinPower(simtime_t startTime, simtime_t endTime) const override;
