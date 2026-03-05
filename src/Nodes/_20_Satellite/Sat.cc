@@ -32,7 +32,8 @@ void Sat::initialize(int stage) {
         cModule* satelliteModule = getParentModule() != nullptr && strcmp(getParentModule()->getNedTypeName(), "Nodes._20_Satellite.Satellite") == 0
             ? getParentModule()
             : this;
-        noradModule = check_and_cast<INorad*>(satelliteModule->getSubmodule("NoradModule"));
+        //noradModule = check_and_cast<INorad*>(satelliteModule->getSubmodule("NoradModule"));
+        noradModule = check_and_cast<Sat_Mob_NoradA*>(satelliteModule->getSubmodule("NoradModule"));
     } else if (stage == inet::INITSTAGE_PHYSICAL_LAYER) {
         // calculate plane
         int satsPerPlane = noradModule->getSatellitesPerPlane();

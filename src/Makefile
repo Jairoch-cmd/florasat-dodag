@@ -2,7 +2,7 @@
 # OMNeT++/OMNEST Makefile for $(LIB_PREFIX)florasat
 #
 # This file was generated with the command:
-#  opp_makemake --make-so -f --deep -o florasat -O out -KINET4_5_PROJ=/home/ylnner/Documents/omnet++/omnetpp-6.3.0/samples/inet4.5 -DINET_IMPORT -I. -I$$\(INET4_5_PROJ\)/src -L$$\(INET4_5_PROJ\)/src -lINET$$\(D\)
+#  opp_makemake --make-so -f --deep -o florasat -O out -KINET4_5_PROJ=/home/ylnner/Documents/omnet++/omnetpp-6.3.0/samples/inet4.5 -DINET_IMPORT -I. -I$$\(INET4_5_PROJ\)/src -L/usr/local/opt/openssl/lib -L/home/juanfraire/git/leosatellites -L$$\(INET4_5_PROJ\)/src -lINET$$\(D\)
 #
 
 # Name of target to be created (-o option)
@@ -18,7 +18,7 @@ INCLUDE_PATH = -I. -I$(INET4_5_PROJ)/src
 EXTRA_OBJS =
 
 # Additional libraries (-L, -l options)
-LIBS = $(LDFLAG_LIBPATH)$(INET4_5_PROJ)/src  -lINET$(D)
+LIBS = $(LDFLAG_LIBPATH)/usr/local/opt/openssl/lib $(LDFLAG_LIBPATH)/home/juanfraire/git/leosatellites $(LDFLAG_LIBPATH)$(INET4_5_PROJ)/src  -lINET$(D)
 
 # Output directory
 PROJECT_OUTPUT_DIR = ../out
@@ -95,7 +95,6 @@ OBJS = \
     $O/Nodes/_10_Terminal/_10_Physical/Ter_Phy_CustomRadio.o \
     $O/Nodes/_10_Terminal/_10_Physical/Ter_Phy_LoRaRadio.o \
     $O/Nodes/_10_Terminal/_20_Data_Link/Ter_Dlk_KiWan.o \
-    $O/Nodes/_10_Terminal/_20_Data_Link/Ter_Dlk_kMac.o \
     $O/Nodes/_10_Terminal/_30_Network/GroundForwardingTable.o \
     $O/Nodes/_10_Terminal/_30_Network/Ter_Net_TerminalRouting.o \
     $O/Nodes/_10_Terminal/_30_Network/routing/ddra/Ter_Net_DDRARouting.o \
@@ -185,7 +184,7 @@ include $(CONFIGFILE)
 # Simulation kernel and user interface libraries
 OMNETPP_LIBS = -loppenvir$D $(KERNEL_LIBS) $(SYS_LIBS)
 ifneq ($(PLATFORM),win32)
-LIBS += -Wl,-rpath,$(abspath $(INET4_5_PROJ)/src)
+LIBS += -Wl,-rpath,$(abspath /usr/local/opt/openssl/lib) -Wl,-rpath,$(abspath /home/juanfraire/git/leosatellites) -Wl,-rpath,$(abspath $(INET4_5_PROJ)/src)
 endif
 
 COPTS = $(CFLAGS) $(IMPORT_DEFINES) -DINET_IMPORT $(INCLUDE_PATH) -I$(OMNETPP_INCL_DIR)

@@ -146,8 +146,6 @@ void Ter_App::handleMessage(cMessage *msg)
         // New packet to send
         if ((msg == sendUplink))
         {
-            // Activate reception in satellites
-            EV << "reactivate reception at sats from ground" <<endl;
             EV << "(msg == sendUplink)"<<endl;
             delete msg;
 

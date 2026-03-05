@@ -249,12 +249,16 @@ void ConstellationTopologyControl::updateISLInWalkerDelta() {
 void ConstellationTopologyControl::updateISLInWalkerStar() {
 
     EV_INFO << "ConstellationTopologyControl::updateISLInWalkerStar "<<endl;
+    EV << "numSatellites: " << numSatellites <<endl;
+    EV << "planeCount: "<< planeCount <<endl;
     for (size_t index = 0; index < numSatellites; index++) {
         EV_INFO << "---------------------"<<endl;
         Sat *curSat = satellites.at(index);
+        EV << "curSat: " << curSat->getId() << " - "<< index <<endl;
         EV_INFO << "1 -" <<endl;
         ASSERT(curSat != nullptr);
         int satPlane = curSat->getPlane();
+        EV << "satPlane: "<< satPlane <<endl;
 
         bool isLastPlane = satPlane == planeCount - 1;
 
@@ -263,6 +267,7 @@ void ConstellationTopologyControl::updateISLInWalkerStar() {
             break;
         int rightIndex = (index + satsPerPlane) % numSatellites;
         Sat *nextPlaneSat = satellites.at(rightIndex);
+        EV << "nextPlaneSat: " << nextPlaneSat->getId() << " - "<< rightIndex <<endl;
         EV_INFO << "2 -" <<endl;
         ASSERT(nextPlaneSat != nullptr);
 
@@ -291,6 +296,7 @@ void ConstellationTopologyControl::updateISLInWalkerStar() {
             connectSatellites(curSat, nextPlaneSat, isldirection::ISLDirection::LEFT);
         }
     }
+    EV_INFO << "End ConstellationTopologyControl::updateISLInWalkerStar" <<endl;
 }
 
 void ConstellationTopologyControl::updateGroundstationLinks() {
