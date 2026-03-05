@@ -14,13 +14,20 @@
 //
 
 #include "CustomPHYAnalogModel.h"
+#include "Global/Antenna/CustomAntenna.h"
 #include "inet/physicallayer/wireless/common/contract/packetlevel/IRadioMedium.h"
 #include "inet/physicallayer/wireless/common/analogmodel/packetlevel/ScalarAnalogModel.h"
 #include "inet/physicallayer/wireless/common/analogmodel/packetlevel/ScalarReception.h"
 #include "Global/Transceiver/CustomReception.h"
 #include "Global/Transceiver/CustomTransmission.h"
 #include "Global/Transceiver/CustomReceiver.h"
+#include "Nodes/_20_Satellite/_60_Mobility/Sat_Mob_SatelliteMobility.h"
+#include "Nodes/_10_Terminal/_60_Mobility/Ter_Mob.h"
+#include "Global/Antenna/Mobility/TerminalSatelliteGeometry.h"
 #include "Global/Utilities/libnorad/cEcef.h"
+#include "inet/common/INETMath.h"
+
+
 
 using namespace mobility;
 using namespace transceiver;
@@ -34,26 +41,18 @@ void CustomPHYAnalogModel::initialize(int stage)
     ScalarAnalogModelBase::initialize(stage);
     
     if (stage == INITSTAGE_LOCAL) {
-        // Load antenna pattern if specified
-        std::string antennaPatternFile = par("antennaPatternFile").stdstringValue();
-        if (antennaPatternFile.empty()) {
-            // Use default isotropic pattern (0 dBi gain in all directions)
-            EV_WARN << "CustomPHYAnalogModel: No antennaPatternFile specified, using default isotropic pattern (0 dBi)" << endl;
-            transmitterAntennaPattern = AntennaPattern();  // Empty pattern defaults to isotropic
-        } else {
-            try {
-                transmitterAntennaPattern = CSVReader::loadAntennaPattern(antennaPatternFile);
-                EV << "  Loaded antenna pattern from: " << antennaPatternFile << endl;
-                EV << "  Pattern has " << transmitterAntennaPattern.points.size() << " points" << endl;
-            } catch (const std::exception& e) {
-                throw cRuntimeError("Failed to load antenna pattern: %s", e.what());
-            }
-        }
+        rxAntennaGain_a = par("rxAntennaGain_a").doubleValue();
+        rxAntennaGain_b = par("rxAntennaGain_b").doubleValue();
+        rxAntennaGain_c = par("rxAntennaGain_c").doubleValue();
+
+        enableDoppler   = par("enableDoppler").boolValue();
+
         
         // Initialize vector recorder for received power
         expectedReceivedPowerVector = new cOutVector("Expected Received Power (dBm)");
-        txAntennaGainVector = new cOutVector("Transmitter Antenna Gain (dB)");
-        rxAntennaGainVector = new cOutVector("Receiver Antenna Gain (dB)");
+        txAntennaGainVector         = new cOutVector("Transmitter Antenna Gain (dB)");
+        rxAntennaGainVector         = new cOutVector("Receiver Antenna Gain (dB)");
+        startDopplerVector          = new cOutVector("Reception Doppler (Hz)");
     }
 }
 
@@ -115,7 +114,6 @@ W CustomPHYAnalogModel::computeReceptionPower(const IRadio *receiverRadio, const
     const auto *transmitterSatMobility = dynamic_cast<const Sat_Mob_SatelliteMobility *>(transmitterMobility);
     const auto *receiverSatMobility = receiverMobility ? dynamic_cast<const Sat_Mob_SatelliteMobility *>(receiverMobility) : nullptr;
     const auto *transmitterTerMobility = dynamic_cast<const Ter_Mob *>(transmitterMobility);
-    const auto *receiverTerMobility = receiverMobility ? dynamic_cast<const Ter_Mob *>(receiverMobility) : nullptr;
 
     double terminalLatDeg = 0.0;
     double terminalLonDeg = 0.0;
@@ -131,70 +129,36 @@ W CustomPHYAnalogModel::computeReceptionPower(const IRadio *receiverRadio, const
     satelliteLonDeg = receiverSatMobility->getLongitude();
     satelliteAltKm = receiverSatMobility->getAltitude();
 
-    EV << "CustomPHYAnalogModel::computeReceptionPower - Terminal (lat, lon, alt): (" << terminalLatDeg << ", " << terminalLonDeg << ", " << terminalAltKm << " km)" << endl;
-    EV << "CustomPHYAnalogModel::computeReceptionPower - Satellite (lat, lon, alt): (" << satelliteLatDeg << ", " << satelliteLonDeg << ", " << satelliteAltKm << " km)" << endl;
-    
-    cEcef terminalEcef(terminalLatDeg, terminalLonDeg, terminalAltKm);
-    cEcef satelliteEcef(satelliteLatDeg, satelliteLonDeg, satelliteAltKm);
-    const double dx = (satelliteEcef.getX() - terminalEcef.getX())/1000.0; // Convert to km;
-    const double dy = (satelliteEcef.getY() - terminalEcef.getY())/1000.0; // Convert to km;
-    const double dz = (satelliteEcef.getZ() - terminalEcef.getZ())/1000.0; // Convert to km;
+    EV_DETAIL << "CustomPHYAnalogModel::computeReceptionPower - Terminal (lat, lon, alt): (" << terminalLatDeg << ", " << terminalLonDeg << ", " << terminalAltKm << " km)" << endl;
+    EV_DETAIL << "CustomPHYAnalogModel::computeReceptionPower - Satellite (lat, lon, alt): (" << satelliteLatDeg << ", " << satelliteLonDeg << ", " << satelliteAltKm << " km)" << endl;
 
-    EV << "CustomPHYAnalogModel::computeReceptionPower - Terminal ECEF (x, y, z) in km: (" << terminalEcef.getX() << ", " << terminalEcef.getY() << ", " << terminalEcef.getZ() << ")" << endl;
-    EV << "CustomPHYAnalogModel::computeReceptionPower - Satellite ECEF (x, y, z) in km: (" << satelliteEcef.getX() << ", " << satelliteEcef.getY() << ", " << satelliteEcef.getZ() << ")" << endl; 
+    auto angles = antenna::mobility::computeTerminalSatelliteElevationAzimuth(terminalLatDeg, terminalLonDeg, terminalAltKm,
+                                                                              satelliteLatDeg, satelliteLonDeg, satelliteAltKm);
+    double theta_rad = angles.elevationRad;
+    double theta_deg = angles.elevationDeg;
+    double phi_rad = angles.azimuthRad;
+    double phi_deg = angles.azimuthDeg;
 
-    EV << "CustomPHYAnalogModel::computeReceptionPower - ECEF delta (dx, dy, dz) in km: (" << dx << ", " << dy << ", " << dz << ")" << endl;
-
-    const double latRad = deg2rad(terminalLatDeg);
-    const double lonRad = deg2rad(terminalLonDeg);
-    const double sinLat = std::sin(latRad);
-    const double cosLat = std::cos(latRad);
-    const double sinLon = std::sin(lonRad);
-    const double cosLon = std::cos(lonRad);
-    const double east = -sinLon * dx + cosLon * dy;
-    const double north = -sinLat * cosLon * dx - sinLat * sinLon * dy + cosLat * dz;
-    const double up = cosLat * cosLon * dx + cosLat * sinLon * dy + sinLat * dz;
-    const double horizontal = std::sqrt(east * east + north * north);
-    
-    double theta_rad = 0.0;
-    double theta_deg = 0.0;
-    double phi_rad = 0.0;
-    double phi_deg = 0.0;
-
-    // Elevation angle
-    if (horizontal == 0.0 && up == 0.0) {
-        theta_rad = M_PI / 2.0;
-        theta_deg = 90.0;
-    } else {
-        theta_rad = std::atan2(up, horizontal);
-        theta_deg = rad2deg(theta_rad);
-    }
-    
-    // Azimuth angle 
-    if (east == 0.0 && north == 0.0) {
-        phi_rad = 0.0;
-        phi_deg = 0.0;
-    } else {
-        phi_rad = std::atan2(east, north);
-        phi_deg = rad2deg(phi_rad);
-    }
-
-    EV << "CustomPHYAnalogModel::computeReceptionPower - theta_rad: " << theta_rad << " - theta_deg: " << theta_deg << endl;
+    EV_DETAIL << "CustomPHYAnalogModel::computeReceptionPower - theta_rad: " << theta_rad << " - theta_deg: " << theta_deg << endl;
+    EV_DETAIL << "CustomPHYAnalogModel::computeReceptionPower - phi_rad: " << phi_rad << " - phi_deg: " << phi_deg << endl;
 
     double r_E = 6371.0; // Earth's radius in km
     double r_S = receiverSatMobility->getAltitude() + r_E; // Satellite distance from Earth's center in km
     double psi_rad = asin(r_E/r_S * cos(theta_rad)); // Nadir angle in radians
     double psi_zero_rad = asin(r_E/r_S); // Nadir angle at horizon in radians
 
+
+
     // Perfect function for the antenna reception
-    rxAntennaGain_dB = -1.75*cos(3.5*psi_rad/psi_zero_rad)-0.25;
+    rxAntennaGain_dB = rxAntennaGain_a*cos(rxAntennaGain_b*psi_rad/psi_zero_rad)-rxAntennaGain_c;
 
-    EV << "Satellite Receiver - Off-nadir angle: " << rad2deg(psi_rad) << "° => Omnidirectional gain: " << rxAntennaGain_dB << " dB" << endl;
+    EV_DETAIL << "Satellite Receiver - Off-nadir angle: " << rad2deg(psi_rad) << "° => Omnidirectional gain: " << rxAntennaGain_dB << " dB" << endl;
 
-    double txAntennaGain = computeAntennaGain(theta_rad, phi_rad);
+    const auto *customTransmitterAntenna = check_and_cast<const antenna::CustomAntenna *>(transmitterAntenna);
+    double txAntennaGain = customTransmitterAntenna->computeGainFromAngles(theta_rad, phi_rad);
 
 
-    // Compute path loss using medium's path loss model (includes FSPL + polarization + fading + system losses)
+    // Compute path loss using medium's path loss model (includes FSPL + polarization + fading)
     double pathLoss = radioMedium->getPathLoss()->computePathLoss(propagationSpeed, centerFrequency, m(distance));
     
     // Compute obstacle loss if available
@@ -205,40 +169,106 @@ W CustomPHYAnalogModel::computeReceptionPower(const IRadio *receiverRadio, const
     
     // Convert to dB for logging
     double txPowerW = transmissionPower.get();
-    double txPower_dBm = 10.0 * log10(txPowerW * 1000.0);
-    double pathLoss_dB = (pathLoss > 0.0) ? 10.0 * log10(pathLoss) : -INFINITY;
-    double txAntennaGain_dB = (txAntennaGain > 0.0) ? 10.0 * log10(txAntennaGain) : -INFINITY;
+    double txPower_dBm = math::mW2dBmW(txPowerW * 1000.0);
+    double pathLoss_dB = (pathLoss > 0.0) ? math::fraction2dB(pathLoss) : -INFINITY;
+    double txAntennaGain_dB = (txAntennaGain > 0.0) ? math::fraction2dB(txAntennaGain) : -INFINITY;
     
-    EV << "Link budget calculation:" << endl;
-    EV << "  Transmission Power: " << transmissionPower << " (" << txPower_dBm << " dBm)" << endl;
-    EV << "  Distance: " << distance << " m" << endl;
-    EV << "  Path Loss (total): " << pathLoss << " (" << pathLoss_dB << " dB)" << endl;
-    EV << "  Transmitter Antenna Gain: " << txAntennaGain << " (" << txAntennaGain_dB << " dB)" << endl;
-    EV << "  Receiver Antenna Gain: " << rxAntennaGain_dB << " dB" << endl;
+    EV_INFO << "Link budget calculation:" << endl;
+    EV_INFO << "  Transmission Power: " << transmissionPower << " (" << txPower_dBm << " dBm)" << endl;
+    EV_INFO << "  Distance: " << distance << " m" << endl;
+    EV_INFO << "  Path Loss (total): " << pathLoss << " (" << pathLoss_dB << " dB)" << endl;
+    EV_INFO << "  Transmitter Antenna Gain: " << txAntennaGain << " (" << txAntennaGain_dB << " dB)" << endl;
+    EV_INFO << "  Receiver Antenna Gain: " << rxAntennaGain_dB << " dB" << endl;
 
     // Convert receiver antenna gain from dB to linear
-    double rxAntennaGain = pow(10.0, rxAntennaGain_dB / 10.0);
+    double rxAntennaGain = math::dB2fraction(rxAntennaGain_dB);
 
     // Account for minor unmodeled effects
     double adjustment_dB = 0.0;
-    double adjustment = pow(10.0, adjustment_dB / 10.0);
+    double adjustment = math::dB2fraction(adjustment_dB);
     
     // Compute received power: Pr = Pt * Gtx * Grx * pathLoss * obstacleLoss * adjustment
     W receivedPower = transmissionPower * std::min(1.0, txAntennaGain * rxAntennaGain * pathLoss * obstacleLoss * adjustment);
     
     // Convert to dBm for logging and recording
-    double receivedPower_dBm = 10.0 * log10(receivedPower.get() * 1000.0);
+    double receivedPower_dBm = math::mW2dBmW(receivedPower.get() * 1000.0);
     
-    EV << "  Received Power: " << receivedPower << " (" << receivedPower_dBm << " dBm)" << endl;
+    EV_INFO << "  Received Power: " << receivedPower << " (" << receivedPower_dBm << " dBm)" << endl;
     
     // Record received power in vector for post-processing
-    // expectedReceivedPowerVector->record(receivedPower_dBm);
+    expectedReceivedPowerVector->record(receivedPower_dBm);
 
     // Record components of the link budget for validation
-    // txAntennaGainVector->record(txAntennaGain_dB);
-    // rxAntennaGainVector->record(rxAntennaGain_dB);
+    txAntennaGainVector->record(txAntennaGain_dB);
+    rxAntennaGainVector->record(rxAntennaGain_dB);
     
     return receivedPower;
+}
+
+Hz CustomPHYAnalogModel::computeDopplerFrequency(const IRadio *receiverRadio, const ITransmission *transmission) const
+{
+    const CustomTransmission *customTransmission = check_and_cast<const CustomTransmission *>(transmission);
+    Hz originalFreq = customTransmission->getActualTransmissionFrequency();
+
+    const IRadio *transmitterRadio = transmission->getTransmitter();
+    IMobility *receiverMobility   = receiverRadio->getAntenna()->getMobility();
+    IMobility *transmitterMobility = transmitterRadio->getAntenna()->getMobility();
+
+    const auto *transmitterTerMobility = dynamic_cast<const mobility::Ter_Mob *>(transmitterMobility);
+    const auto *receiverSatMobility    = receiverMobility ? dynamic_cast<const mobility::Sat_Mob_SatelliteMobility *>(receiverMobility) : nullptr;
+
+    // Fallback: return original frequency if not the expected mobility types
+    if (!transmitterTerMobility || !receiverSatMobility) {
+        EV_WARN << "computeDopplerFrequency: unexpected mobility types, returning original frequency." << endl;
+        return originalFreq;
+    }
+
+    double terminalLatDeg = transmitterTerMobility->getLatitude();
+    double terminalLonDeg = transmitterTerMobility->getLongitude();
+    double terminalAltKm  = transmitterMobility->getCurrentPosition().z / 1000.0; // m -> km
+    double satelliteLatDeg = receiverSatMobility->getLatitude();
+    double satelliteLonDeg = receiverSatMobility->getLongitude();
+    double satelliteAltKm  = receiverSatMobility->getAltitude();
+
+    cEcef terminalEcef(terminalLatDeg, terminalLonDeg, terminalAltKm);
+    cEcef satelliteEcef(satelliteLatDeg, satelliteLonDeg, satelliteAltKm);
+
+    // Use real ECEF velocity from satellite mobility (m/s)
+    Coord rxVel;
+    if (auto *satMobility = dynamic_cast<mobility::Sat_Mob_SatelliteMobility *>(receiverMobility)) {
+        EV_DETAIL << "Satellite real velocity (m/s): " << satMobility->getRealVelocity() << endl;
+        rxVel = satMobility->getRealVelocity();
+    }
+
+    // Relative position vector in ECEF (km)
+    Coord relativePos(
+        satelliteEcef.getX() - terminalEcef.getX(),
+        satelliteEcef.getY() - terminalEcef.getY(),
+        satelliteEcef.getZ() - terminalEcef.getZ()
+    );
+    double distance = relativePos.length();
+    EV_DETAIL << "computeDopplerFrequency: relative position (km): " << relativePos << ", distance: " << distance << " km" << endl;
+
+    // Convert rxVel from m/s to km/s for consistency with relativePos (km)
+    Coord rxVelKmPerS = rxVel / 1000.0;
+
+    double relativeVelAlongLOS = (relativePos.x * rxVelKmPerS.x +
+                                  relativePos.y * rxVelKmPerS.y +
+                                  relativePos.z * rxVelKmPerS.z) / distance;
+    // Positive radial velocity => satellite is approaching terminal
+    double radialVelocity = -relativeVelAlongLOS; // km/s
+
+    // Doppler: f_rx = f_tx * (c + v_r) / c
+    double c = 299792.458; // km/s
+    double dopplerShiftedFreqValue = originalFreq.get() * (c + radialVelocity) / c;
+    double dopplerShift = dopplerShiftedFreqValue - originalFreq.get();
+
+    EV_INFO << "computeDopplerFrequency: original=" << originalFreq
+            << ", radial_vel=" << radialVelocity
+            << " km/s, shifted=" << dopplerShiftedFreqValue / 1e6
+            << " MHz (shift=" << dopplerShift / 1e6 << " MHz)" << endl;
+
+    return Hz(dopplerShiftedFreqValue);
 }
 
 const IReception *CustomPHYAnalogModel::computeReception(const IRadio *receiverRadio, const ITransmission *transmission, const IArrival *arrival) const
@@ -250,23 +280,35 @@ const IReception *CustomPHYAnalogModel::computeReception(const IRadio *receiverR
     const Quaternion receptionEndOrientation = arrival->getEndOrientation();
     const Coord receptionStartPosition = arrival->getStartPosition();
     const Coord receptionEndPosition = arrival->getEndPosition();
-    
-    W receivedPower = computeReceptionPower(receiverRadio, transmission, arrival);
+
+    W receivedPower    = computeReceptionPower(receiverRadio, transmission, arrival);
     Hz centerFrequency = customTransmission->getCenterFrequency();
-    Hz bandwidth = customTransmission->getBandwidth();
-    
-    return new CustomReception(
-        receiverRadio, 
-        transmission, 
-        receptionStartTime, 
-        receptionEndTime, 
-        receptionStartPosition, 
-        receptionEndPosition, 
-        receptionStartOrientation, 
-        receptionEndOrientation, 
-        centerFrequency, 
-        bandwidth, 
+    Hz bandwidth       = customTransmission->getBandwidth();
+    Hz originalFreq    = customTransmission->getActualTransmissionFrequency();
+
+    // Compute or bypass Doppler shift
+    Hz receptionFreq = enableDoppler ? computeDopplerFrequency(receiverRadio, transmission) : originalFreq;
+
+    if (!enableDoppler) {
+        EV_INFO << "computeReception: Doppler disabled, using original frequency " << originalFreq << endl;
+    }
+
+    CustomReception *reception = new CustomReception(
+        receiverRadio,
+        transmission,
+        receptionStartTime,
+        receptionEndTime,
+        receptionStartPosition,
+        receptionEndPosition,
+        receptionStartOrientation,
+        receptionEndOrientation,
+        centerFrequency,
+        bandwidth,
         receivedPower);
+
+    reception->setDopplerShiftedFrequency(receptionFreq);
+    startDopplerVector->record(receptionFreq.get() - originalFreq.get());
+    return reception;
 }
 
 void CustomPHYAnalogModel::finish()
@@ -275,47 +317,7 @@ void CustomPHYAnalogModel::finish()
     delete expectedReceivedPowerVector;
     delete txAntennaGainVector;
     delete rxAntennaGainVector;
-}
-
-double CustomPHYAnalogModel::computeAntennaGain(double theta_rad, double phi_rad) const
-{
-    bool debug = false;
-
-    // Convert radians to degrees
-    double theta = rad2deg(theta_rad);
-    double phi = rad2deg(phi_rad);
-
-    if (debug) {
-        EV << "computeAntennaGain - Input spherical angles (phi,theta) in degrees: (" << phi << ", " << theta << ")" << endl;
-    }
-
-    theta = 90 - theta;
-
-    if (phi < 0.0) {
-        phi = phi + 180;
-        theta = -theta;
-    }
-
-    if (debug) {
-        EV << "computeAntennaGain - Mapped spherical angles (phi,theta) in degrees: (" << phi << ", " << theta << ")" << endl;
-    }
-
-    // Get gain from pattern (in dBi)
-    double gain_dBi = transmitterAntennaPattern.getGain(phi, theta);
-
-    if (debug) {
-        EV << "computeAntennaGain - Retrieved gain from pattern: " << gain_dBi << " dBi" << endl;
-    }
-    
-    // Subtract 27 dBm transmission power that was included in the CSV antenna gain values
-    gain_dBi -= 27.0;
-
-    if (debug) {
-        EV << "computeAntennaGain - Adjusted gain after subtracting transmission power: " << gain_dBi << " dBi" << endl;
-    }
-    
-    // Convert dBi to linear
-    return pow(10.0, gain_dBi / 10.0);
+    delete startDopplerVector;  
 }
 
 } // namespace channel

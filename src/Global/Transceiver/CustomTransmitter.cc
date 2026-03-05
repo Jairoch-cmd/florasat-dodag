@@ -18,6 +18,7 @@
 #include "Global/Channel/LoRaModulation.h"
 #include "Global/Messages/_10_Physical/LoRaPhyPreamble_m.h"
 #include <algorithm>
+#include <random>
 
 #include "../../Nodes/_10_Terminal/_60_Mobility/Ter_Mob.h"
 #include "Nodes/_20_Satellite/_60_Mobility/Sat_Mob_SatelliteMobility.h"
@@ -43,7 +44,7 @@ void CustomTransmitter::initialize(int stage)
         headerLength = b(par("headerLength"));
         bitrate = bps(par("bitrate"));
         power = W(par("power"));
-        centerFrequency = Hz(par("centerFrequency"));  // Default 401.63 MHz
+        centerFrequency = Hz(par("centerFrequency"));
         bandwidth = Hz(par("bandwidth"));
         transmissionCreatedSignal = registerSignal("transmissionCreated");
         iAmGateway = false;
@@ -112,6 +113,13 @@ const ITransmission *CustomTransmitter::createTransmission(const IRadio *transmi
     simtime_t Theader = duration * 0.1;  // 10% for header
     simtime_t Tpayload = duration * 0.9;  // 90% for payload
 
+    // Random frequency selection within centerFrequency ± bandwidth/2
+    double minFreq = centerFrequency.get() - bandwidth.get() / 2.0;
+    double maxFreq = centerFrequency.get() + bandwidth.get() / 2.0;
+    Hz actualTransmissionFrequency = Hz(uniform(minFreq, maxFreq));
+
+    EV << "CustomTransmitter::createTransmission - Actual transmission frequency: " << actualTransmissionFrequency << " (center: " << centerFrequency << ", BW: " << bandwidth << ")" << endl;
+
     return new CustomTransmission(
         transmitter,
         macFrame,
@@ -127,6 +135,7 @@ const ITransmission *CustomTransmitter::createTransmission(const IRadio *transmi
         transmissionPower,
         centerFrequency,
         bandwidth,
+        actualTransmissionFrequency,
         longLatStartPosition,
         longLatEndPosition);
 }

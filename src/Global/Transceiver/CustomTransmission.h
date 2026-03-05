@@ -26,7 +26,6 @@ namespace physicallayer {
 /**
  * Custom transmission class for CSV-based PHY layer
  * Removes LoRa-specific parameters (SF, BW, CR)
- * Uses fixed frequency of 401.63 MHz for satellite communications
  */
 class CustomTransmission : public TransmissionBase, public virtual INarrowbandSignal, public virtual IScalarSignal
 {
@@ -34,6 +33,7 @@ protected:
     const W transmissionPower;          // Transmission power
     const Hz centerFrequency;           // Center frequency (401.63 MHz)
     const Hz bandwidth;                 // Bandwidth
+    const Hz actualTransmissionFrequency; // Actual randomly selected transmission frequency
     cCoordGeo longLatStartPosition;     // Geographic position at start
     cCoordGeo longLatEndPosition;       // Geographic position at end
     
@@ -53,6 +53,7 @@ public:
         W transmissionPower, 
         Hz centerFrequency, 
         Hz bandwidth,
+        Hz actualTransmissionFrequency,
         cCoordGeo longLatStartPosition, 
         cCoordGeo longLatEndPosition);
 
@@ -62,6 +63,7 @@ public:
     virtual W computeMinPower(const simtime_t startTime, const simtime_t endTime) const override { return transmissionPower; }
 
     W getTransmissionPower() const { return transmissionPower; }
+    Hz getActualTransmissionFrequency() const { return actualTransmissionFrequency; }
     
     virtual cCoordGeo getStartLongLatPosition() const { return longLatStartPosition; }
     virtual cCoordGeo getEndLongLatPosition() const { return longLatEndPosition; }

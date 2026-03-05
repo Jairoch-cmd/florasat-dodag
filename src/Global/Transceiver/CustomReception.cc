@@ -14,6 +14,7 @@
 //
 
 #include "CustomReception.h"
+#include <limits>
 
 namespace transceiver {
 
@@ -32,7 +33,12 @@ CustomReception::CustomReception(
         ScalarReception(radio, transmission, startTime, endTime, startPosition, endPosition, startOrientation, endOrientation, centerFrequency, bandwidth, receivedPower),
         centerFrequency(centerFrequency),
         bandwidth(bandwidth),
-        receivedPower(receivedPower)
+        receivedPower(receivedPower),
+        dopplerShiftedFrequency(centerFrequency),
+        interferingPacketCount(0),
+        normalizedLoad(0.0),
+        perFromLoad(0.0),
+        cn0_dB(std::numeric_limits<double>::quiet_NaN())
 {
 }
 

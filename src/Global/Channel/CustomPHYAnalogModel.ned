@@ -26,5 +26,12 @@ module CustomPHYAnalogModel like IAnalogModel
     parameters:
         @class(channel::CustomPHYAnalogModel);
         bool ignorePartialInterference = default(false);
-        string antennaPatternFile = default("");  // Path to antenna pattern CSV file
+
+        // Parameters for compute rxAntennaGain
+        double rxAntennaGain_a;
+        double rxAntennaGain_b;
+        double rxAntennaGain_c;
+
+        // Enable/disable Doppler shift computation
+        bool enableDoppler = default(true);
 }
