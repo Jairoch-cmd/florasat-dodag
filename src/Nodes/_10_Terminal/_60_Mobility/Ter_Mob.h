@@ -24,24 +24,24 @@ using namespace inet;
 //-----------------------------------------------------
 namespace mobility {
 class Ter_Mob : public StationaryMobility {
-   public:
-    Ter_Mob();
+    public:
+        Ter_Mob();
 
-    double getLongitude() const;
-    double getLatitude() const;
-    virtual Coord& getCurrentPosition() override;
+        double getLongitude() const;
+        double getLatitude() const;
+        virtual Coord& getCurrentPosition() override;
 
-    // returns the Euclidean distance from ground station to reference point - Implemented by Aiden Valentine
-    virtual double getDistance(const double& refLatitude, const double& refLongitude, const double& refAltitude = -9999) const;
+        // returns the Euclidean distance from ground station to reference point - Implemented by Aiden Valentine
+        virtual double getDistance(const double& refLatitude, const double& refLongitude, const double& refAltitude = -9999) const;
 
-   protected:
-    virtual void initialize(int) override;
-    virtual void setInitialPosition() override;
+    protected:
+        virtual void initialize(int) override;
+        virtual void setInitialPosition() override;
 
-    double latitude, longitude;              // Geographic coordinates
-    double centerLatitude, centerLongitude;  // Central reference point
-    double deploymentRadius;                 // Radius in degrees (0 = exact position)
-    double mapx, mapy;                       // size of canvas map
+        double latitude, longitude;              // Geographic coordinates
+        double centerLatitude, centerLongitude;  // Central reference point
+        double deploymentRadius;                 // Radius in degrees (0 = exact position)
+        double mapx, mapy;                       // size of canvas map
 };
 }
 

@@ -37,11 +37,13 @@ class Sat_Mob_SatelliteMobility : public inet::MobilityBase {
          // data
          int mapX, mapY;
          inet::Coord velocity;
+         inet::Coord realVelocity;  // velocity based on real ECEF coordinates
          inet::Quaternion angularVelocity;
          inet::Coord currentPosition;
          inet::Quaternion currentOrientation;
          simtime_t lastUpdate;
          bool faceForward;
+         inet::Coord lastRealPosition;  // last position in ECEF coordinates (km)
 
         public:
          Sat_Mob_SatelliteMobility();
@@ -72,6 +74,9 @@ class Sat_Mob_SatelliteMobility : public inet::MobilityBase {
 
         // returns the altitude of the satellite.
         virtual double getAltitude() const;
+
+        // returns the real velocity vector based on ECEF coordinates (km/s)
+        virtual const inet::Coord& getRealVelocity() const;
 
 
         protected:
