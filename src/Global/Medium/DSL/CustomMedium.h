@@ -69,7 +69,7 @@ protected:
 private:
     int mapX, mapY;
     double minimumElevationTermSat;
-    bool ignoreInterference;
+    bool enableCollisions;
     
     // Statistics
     cOutVector *expectedElevationVector;

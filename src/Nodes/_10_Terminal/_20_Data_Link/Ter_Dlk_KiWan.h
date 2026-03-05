@@ -86,6 +86,15 @@ class Ter_Dlk_KiWan : public Base_MacProtocol {
         double detectSuccessExtraMax;    // Max extra listen when detected
         double detectMissExtra;          // Extra listen when miss in view
 
+        // Satellite detection transmission policy
+        bool neededLocalisation;         // true: spread tx over successful detection windows, false: burst after first detection
+        int satDetectMaxSuccessfulWindows;      // Max windows with successful detection that can transmit
+        int satDetectTxPerSuccessfulWindow;     // Number of tx for each successful window in localisation mode
+        int satDetectBurstTxCount;              // Number of tx sent in burst mode (no localisation)
+        double satDetectBurstTxIdleMin;         // Min idle between burst tx (no localisation)
+        double satDetectBurstTxIdleMax;         // Max idle between burst tx (no localisation)
+        bool satDetectCloseWindowAfterWindowTxDone; // Close current window immediately once planned tx are sent
+
         MacAddress address;
 
 
@@ -124,6 +133,10 @@ class Ter_Dlk_KiWan : public Base_MacProtocol {
         int currentDetectCount;     // Current detection batch count
         int currentSyncCount;       // Current detection period count in batch
         bool satelliteDetected;     // Flag indicating if satellite was detected
+        int successfulDetectWindowsCount = 0; // Successful detection windows that transmitted for current packet
+        int currentWindowTxTarget = 0; // Number of tx to send in current window
+        bool forceStopWindowsAfterCurrentWindow = false; // End remaining windows after current one
+        int currentPacketRepetition = 0; // Repetition index for current packet
         bool pendingSatelliteInView = false;
         bool pendingDetectionSuccess = false;
         double pendingExtraListen = 0.0;
