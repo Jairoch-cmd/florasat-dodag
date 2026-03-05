@@ -72,7 +72,7 @@ private:
        {-25, -25, -25, -24, -23, 1}
     };
 
-    bool ignoreInterference = false;
+    bool enableCollisions = false;
 
     //statistics
     long numCollisions;

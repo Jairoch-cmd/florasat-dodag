@@ -50,7 +50,7 @@ void LoRaReceiver::initialize(int stage)
         else
             iAmGateway = false;
         alohaChannelModel = par("alohaChannelModel");
-        ignoreInterference = par("ignoreInterference").boolValue();
+        enableCollisions = par("enableCollisions").boolValue();
         numCollisions = 0;
         rcvBelowSensitivity = 0;
         LoRaReceptionCollision = registerSignal("LoRaReceptionCollision");
@@ -162,7 +162,7 @@ bool LoRaReceiver::computeIsReceptionAttempted(const IListening *listening, cons
 bool LoRaReceiver::isPacketCollided(const IReception *reception, IRadioSignal::SignalPart part, const IInterference *interference) const
 {
     // If interference should be ignored, always return false (no collision)
-    if (ignoreInterference == 1){
+    if (enableCollisions == 1){
         EV_INFO << "Ignoring interference" << endl;
         return false;
     }

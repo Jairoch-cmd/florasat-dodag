@@ -29,7 +29,6 @@ void CustomPHYPathLoss::initialize(int stage)
     if (stage == INITSTAGE_LOCAL) {
         polarizationLoss_dB = par("polarizationLoss");
         fadingSigma_dB = par("fadingSigma");
-        decodingImplementation_dB = par("decodingImplementation");
         noiseFigureEnhancement_dB = par("noiseFigureEnhancement");
         pathLossVector = new cOutVector("Path Loss (dB)");
         fadingLawVector = new cOutVector("Fading Loss (dB)");
@@ -48,7 +47,7 @@ double CustomPHYPathLoss::computePathLoss(mps propagationSpeed, Hz frequency, m 
     double freeSpacePathLoss = FreeSpacePathLoss::computePathLoss(propagationSpeed, frequency, distance);
     
     // Convert to dB for adding additional losses
-    double pathLoss_dB = 10.0 * log10(freeSpacePathLoss);
+    double pathLoss_dB = math::fraction2dB(freeSpacePathLoss);
     
     // Add polarization loss
     pathLoss_dB -= polarizationLoss_dB;
@@ -58,24 +57,20 @@ double CustomPHYPathLoss::computePathLoss(mps propagationSpeed, Hz frequency, m 
     pathLoss_dB -= fading_dB;
     
     // Record fading components
-    // fadingLawVector->record(fading_dB);
+    fadingLawVector->record(fading_dB);
     // Print the length of the fading vector for debugging
     // EV << "Fading Vector Length " << fadingLawVector->getValuesReceived() << " dB" << endl;
-
-    // Add decoding implementation
-    pathLoss_dB -= decodingImplementation_dB;
 
     // Add noise figure enchancement
     pathLoss_dB -= noiseFigureEnhancement_dB;
 
-    EV << "CustomPHYPathLoss: FSPL=" << 10.0 * log10(freeSpacePathLoss) << " dB"
+    EV_INFO << "CustomPHYPathLoss: FSPL=" << math::fraction2dB(freeSpacePathLoss) << " dB"
         << ", Polarization=" << polarizationLoss_dB << " dB"
         << ", Fading=" << fading_dB << " dB"
-        << ", RxSysLoss=" << decodingImplementation_dB << " dB"
         << ", NoiseFigEnh=" << noiseFigureEnhancement_dB << " dB"
         << ", Total=" << pathLoss_dB << " dB" << endl;
     
-    // pathLossVector->record(pathLoss_dB);
+    pathLossVector->record(pathLoss_dB);
     // Convert back to linear scale
     return math::dB2fraction(pathLoss_dB);
 }

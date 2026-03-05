@@ -34,7 +34,7 @@ module LoRaReceiver like IReceiver
         double bandwidth @unit(Hz);         // bandwidth of the band where this receiver listens on the medium
         bool alohaChannelModel = default(false);
         string errorModelType = default("");             // NED type of the error model
-        bool ignoreInterference = default(false);
+        bool enableCollisions = default(false);
         @class(transceiver::LoRaReceiver);
         @display("i=block/wrx");
 
