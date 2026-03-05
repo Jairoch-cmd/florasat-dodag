@@ -84,6 +84,21 @@ struct RelativeMap {
 };
 
 /**
+ * Structure to hold PER values indexed by normalized load and C/N0.
+ * First CSV column is load, first CSV row (excluding first cell) is C/N0 values.
+ */
+struct LoadCn0PerMap {
+    std::vector<double> loads;
+    std::vector<double> cn0Values;
+    std::vector<std::vector<double>> perGrid;  // perGrid[load_idx][cn0_idx]
+
+    /**
+     * Get PER for the given normalized load and C/N0 using bilinear interpolation.
+     */
+    double getPer(double normalizedLoad, double cn0_dB) const;
+};
+
+/**
  * CSV reader utility class for loading PHY layer parameters
  */
 class CSVReader {
@@ -91,7 +106,7 @@ public:
     /**
      * Load 3D antenna radiation pattern from CSV file
      * Expected format: Phi,Theta,Gain
-     * Where Phi is azimuth (-180° to 180°), Theta is elevation (-90° to 90°), Gain is in dBi
+     * Where Phi is azimuth (0° to 180°), Theta is elevation (-180° to 180°), Gain is in dBi
      */
     static AntennaPattern loadAntennaPattern(const std::string& filename);
     
@@ -109,12 +124,15 @@ public:
      * Other cells: relative interference levels
      */
     static RelativeMap loadRelativeMap(const std::string& filename);
-    
+
     /**
-     * Load fixed noise power from parameter (for now, no CSV file)
-     * Returns noise power in Watts
+     * Load PER matrix indexed by load and C/N0 from CSV file.
+     * Expected format:
+     *   load,cn0_1,cn0_2,...
+     *   load_1,per_11,per_12,...
+     *   load_2,per_21,per_22,...
      */
-    static double loadNoiseFloor(double noiseFloor_dBm);
+    static LoadCn0PerMap loadLoadCn0PerMap(const std::string& filename);
 
 private:
     /**

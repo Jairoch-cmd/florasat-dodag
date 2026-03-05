@@ -31,6 +31,10 @@
 #include "Global/Base/_20_Data_Link/Base_MacProtocol.h"
 #include "Global/Messages/_20_Data_Link/Base_MacFrame_m.h"
 #include "Nodes/_20_Satellite/_60_Mobility/Sat_Mob_SatelliteMobility.h"
+#include "Global/Channel/CustomPHYAnalogModel.h"
+
+#include <vector>
+#include <algorithm>
 
 using namespace utilities;
 
@@ -51,13 +55,27 @@ private:
     Hz bandwidth;
     W transmissionPower;
     
-    double snirThreshold;
     bool iAmGateway;
+    bool enableCollisions;
+    bool enableCollisionOverlap;
     int satIndex;
+
+    // normalizedLoad() parameters
+    double normalizedLoad_txBwHz;
+    double normalizedLoad_maxDoppShiftHz;
+    double normalizedLoad_k;
+    double normalizedLoad_n;
+    double normalizedLoad_symb;
+
+    // PerFromNormalizedLoad() parameters
+    double perFromLoad_a;
+    double perFromLoad_b;
+    double perFromLoad_c;
+    bool useLoadCn0PerCsv;
     
     W energyDetection;
     simsignal_t receptionCollisionSignal;
-    simsignal_t belowSensitivitySignal;
+    simtime_t minCollisionOverlap;
     
     // CSV-loaded data
     RelativeMap relativeMapI0;
@@ -66,19 +84,42 @@ private:
     CN0ReceptionMap cn0ReceptionMap;
     std::string cn0MapFile;
 
+    LoadCn0PerMap loadCn0PerMap;
+    std::string loadCn0PerMapFile;
+
     
-    double noiseFloor_dBm;
-    
+    // TU (Treatment Unit) parameters
+    int maxTUs;
+    double cn0ThresholdForTU;
+    mutable std::vector<std::pair<simtime_t, simtime_t>> tuAllocations;
+
     // Statistics
     long numCollisions;
-    long rcvBelowSensitivity;
     long numCN0Failures;
+    long numTURejections;
+    long numCN0Rejections;
 
+    cOutVector *activeTUsVector;
     cOutVector *receivedPowerVector;
     cOutVector *receivedCN0Vector;
     cOutVector *expectedCN0Vector;
     cOutVector *relativeInterferenceVector;
     cOutVector *positionWhenInterferenceIsComputedVector;
+    cOutVector *collisionEventVector;
+    cOutVector *receptionStartTimeVector;
+    cOutVector *normalizedLoadVector;
+    cOutVector *perFromLoadVector;
+    cOutVector *dopplerRateVector;
+    cOutVector *endDopplerVector;
+
+    bool detectCollisionOverlap(const CustomReception *customReception, const IInterference *interference) const;
+    int countOverlappingInterferers(const CustomReception *customReception, const IInterference *interference) const;
+    double concurrentTransmissionsToNormalizedLoad(int concurrentTransmissions) const;
+    double computeNormalizedLoad(int msgPerSecond) const;
+    double computePerFromNormalizedLoad(double normalizedLoad) const;
+    double computePerFromLoadAndCn0(double normalizedLoad, double cn0_dB) const;
+    bool ComputeSuccessUsingPerFromLoad(double perFromLoad) const;
+    double computeCn0Value(const IListening *listening, const CustomReception *customReception) const;
     
 public:
     CustomReceiver();
@@ -100,9 +141,7 @@ public:
     
     virtual bool computeIsReceptionSuccessful(const IListening *listening, const IReception *reception, IRadioSignal::SignalPart part, const IInterference *interference, const ISnir *snir) const override;
     
-    virtual double getSNIRThreshold() const override { return snirThreshold; }
     virtual const IListening *createListening(const IRadio *radio, const simtime_t startTime, const simtime_t endTime, const Coord& startPosition, const Coord& endPosition) const override;
-    
     virtual const IListeningDecision *computeListeningDecision(const IListening *listening, const IInterference *interference) const override;
     
     /**
