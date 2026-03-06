@@ -27,8 +27,6 @@ void Ter_Net_DDRARouting::handleTopologyChange(bool topologyChanges) {
 
         recalculateRoutes();
         recalculateRoutesDevices();
-
-        printAllRoutesTable();
     }
 }
 
@@ -164,18 +162,15 @@ void Ter_Net_DDRARouting::recalculateRoutes() {
         const std::set<int>& total_satellites_ref = isTerminal ? ld->getSatellites() : gs->getSatellites();
         int dstGsOrDev = isTerminal ? ld->getDstGsOrDev() : gs->getDstGsOrDev();
 
-        //const std::set<int>& total_satellites_ref = gs->getSatellites();
-
-        //for (int pFirstSat : gs->getSatellites()) {
         for (int pFirstSat : total_satellites_ref) {
             if (base::set::contains(congestedSats, pFirstSat)) continue;  // congested sat
-            EV << "pFirstSat: "<< pFirstSat <<endl;
+            EV_DEBUG << "pFirstSat: "<< pFirstSat <<endl;
 
             auto pLastSats = dstGsInfo->getSatellites();
             std::set<int> stillConnectedSats;
             simtime_t maxPacketDelay = SimTime(200, SimTimeUnit::SIMTIME_MS);
             for (int pLastSat : pLastSats) {
-                EV << "pLastSat: "<< pLastSat <<endl;
+                EV_DEBUG << "pLastSat: "<< pLastSat <<endl;
                 if (!topologyControl->isStillConnectedAt(dstGs, pLastSat, maxPacketDelay)) {
                     // is no longer connected to gs
                     EV_DEBUG << "Route will not be valid for the next 200ms" << endl;
@@ -188,7 +183,7 @@ void Ter_Net_DDRARouting::recalculateRoutes() {
             // if there is no sat, check future sats
             if (stillConnectedSats.size() == 0) {
                 EV_DEBUG << "No current found satellite is available as last sat, compute another" << endl;
-                EV << "No current found satellite is available as last sat, compute another" << endl;
+                //EV << "No current found satellite is available as last sat, compute another" << endl;
                 simtime_t avgReceptionTime = SimTime(50, SimTimeUnit::SIMTIME_MS);
                 for (size_t pSat = 0; pSat < topologyControl->getNumberOfSatellites(); pSat++) {
                     if (topologyControl->isStillConnectedAt(dstGs, pSat, avgReceptionTime)) {
@@ -238,14 +233,10 @@ void Ter_Net_DDRARouting::recalculateRoutesDevices() {
     //int numGs = topologyControl->getNumberOfGroundstations();
     int numDevices = topologyControl->getNumberOfDevices();
     EV << "numDevices: " << numDevices <<endl;
-
     EV << "id: " << id << endl;
-
     for (size_t dstDev = 0; dstDev < numDevices; dstDev++) {
-        EV << "....../*/*/ "<<endl;
-        EV << "isTerminal: " << isTerminal <<endl;
-
-        //if (dstGs == id) continue;  // is this gs
+        //EV << "....../*/*/ "<<endl;
+        //EV << "dstDev: " << dstDev<<endl;
 
         EV_DEBUG << "<><><><><><><><>" << endl;
         EV_DEBUG << "Calculate first and last sat. Distances " << id << "->" << dstDev << ":" << endl;
@@ -260,20 +251,20 @@ void Ter_Net_DDRARouting::recalculateRoutesDevices() {
         int firstSat     = -1;
         int lastSat      = -1;
         double cDistance = INT_MAX;
-        EV << "isTerminal: " << isTerminal <<endl;
+        //EV << "isTerminal: " << isTerminal <<endl;
 
         const std::set<int>& total_satellites_ref = isTerminal ? ld->getSatellites() : gs->getSatellites();
         int dstGsOrDev = isTerminal ? ld->getDstGsOrDev() : gs->getDstGsOrDev();
-
+        //EV << "total_satellites_ref: " << total_satellites_ref.size()<<endl;
         for (int pFirstSat : total_satellites_ref) {
             if (base::set::contains(congestedSats, pFirstSat)) continue;  // congested sat
-            EV << "pFirstSat: "<< pFirstSat <<endl;
+            //EV << "pFirstSat: "<< pFirstSat <<endl;
 
             auto pLastSats = deviceDstInfo->getSatellites();
             std::set<int> stillConnectedSats;
             simtime_t maxPacketDelay = SimTime(200, SimTimeUnit::SIMTIME_MS);
             for (int pLastSat : pLastSats) {
-                EV << "pLastSat: "<< pLastSat <<endl;
+                //EV << "pLastSat: "<< pLastSat <<endl;
                 if (!topologyControl->isStillConnectedAt(dstDev, pLastSat, maxPacketDelay, false)) {
                     // is no longer connected to gs
                     EV_DEBUG << "Route will not be valid for the next 200ms" << endl;
@@ -286,7 +277,6 @@ void Ter_Net_DDRARouting::recalculateRoutesDevices() {
             // if there is no sat, check future sats
             if (stillConnectedSats.size() == 0) {
                 EV_DEBUG << "No current found satellite is available as last sat, compute another" << endl;
-                EV << "No current found satellite is available as last sat, compute another" << endl;
                 simtime_t avgReceptionTime = SimTime(50, SimTimeUnit::SIMTIME_MS);
                 for (size_t pSat = 0; pSat < topologyControl->getNumberOfSatellites(); pSat++) {
                     if (topologyControl->isStillConnectedAt(dstDev, pSat, avgReceptionTime, false)) {

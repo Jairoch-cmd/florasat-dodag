@@ -292,8 +292,8 @@ Sta *const TopologyControlBase::getGroundstationInfo(int gsId) const {
 }
 
 Ter *const TopologyControlBase::getDeviceInfo(int devId) const {
-    EV << "TopologyControlBase::getDeviceInfo: " << endl;
-    EV<<"devId: "<<devId<<endl;
+    //EV << "TopologyControlBase::getDeviceInfo: " << endl;
+    //EV<<"devId: "<<devId<<endl;
     ASSERT(devId >= 0 && devId < numLoraDevices);
     return loraDevices.at(devId);
 }

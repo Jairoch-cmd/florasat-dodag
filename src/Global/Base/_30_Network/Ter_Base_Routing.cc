@@ -8,6 +8,7 @@
 
 #include "Ter_Base_Routing.h"
 
+
 using namespace base::set;
 using namespace base;
 
@@ -49,9 +50,9 @@ int Ter_Base_Routing::getClosestDstId(int dstGsOrDev) {
     EV << "dstGsOrDev: " << dstGsOrDev <<endl;
     std::unordered_map<int, double> aux_routes = getDistancesRoutes(dstGsOrDev);
 
-    EV << "-- Distances table --\n";
-    EV << ::inet::utils::stringf("%-10s %-10s\n",
-                                       "Destination", "Distance");
+    //EV << "-- Distances table --\n";
+    //EV << ::inet::utils::stringf("%-10s %-10s\n",
+    //                                   "Destination", "Distance");
 
     for (auto const& x:aux_routes){
         EV << ::inet::utils::stringf("%-10d %-10g\n", x.first, x.second);
@@ -87,10 +88,16 @@ void Ter_Base_Routing::handleTopologyChange(bool topologyChanges) {
 
     if (topologyChanges) {
         EV << "Inside if topologyChanges"<< endl;
+        auto start1 = std::chrono::high_resolution_clock::now();
         recalculateRoutes();
-        recalculateRoutesDevices();
+        auto end1 = std::chrono::high_resolution_clock::now();
+        auto duration1 = std::chrono::duration_cast<std::chrono::milliseconds>(end1 - start1);
 
-        printAllRoutesTable();
+        auto start2 = std::chrono::high_resolution_clock::now();
+        recalculateRoutesDevices();
+        auto end2 = std::chrono::high_resolution_clock::now();
+        auto duration2 = std::chrono::duration_cast<std::chrono::milliseconds>(end2 - start2);
+        //printAllRoutesTable();
     }
 }
 

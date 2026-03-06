@@ -17,7 +17,7 @@ GroundForwardingTable::~GroundForwardingTable() {
 
 void GroundForwardingTable::printForwardingTable() const {
 // ACHF Needs to be activated only for debug
-//#ifndef NDEBUG
+#ifndef NDEBUG
     EV << "-- Forwarding table --\n";
     EV << ::inet::utils::stringf("%-10s %-10s %-10s\n",
                                        "Destination", "FirstSat", "LastSat");
@@ -58,11 +58,11 @@ void GroundForwardingTable::printForwardingTable() const {
     for (auto const& x:routesDistanceDevices){
         EV << ::inet::utils::stringf("%-10d %-10g\n", x.first, x.second);
     }
-//#endif
+#endif
 }
 
 std::unordered_map<int, double> GroundForwardingTable::getDistancesRoutes(int dstGsOrDev){
-    EV << "GroundForwardingTable::getDistancesRoutes" <<endl;
+    //EV << "GroundForwardingTable::getDistancesRoutes" <<endl;
     if(dstGsOrDev == 0)
         return routesDistance;
     else
@@ -70,17 +70,19 @@ std::unordered_map<int, double> GroundForwardingTable::getDistancesRoutes(int ds
 }
 
 void GroundForwardingTable::setDistance(int dstId, double distance, int dstGsOrDev){
+    /*
     EV << "GroundForwardingTable::setDistance "<<endl;
     EV << "dstId: " << dstId << endl;
     EV << "distance: " << distance << endl;
     EV << "dstGsOrDev: " << dstGsOrDev <<endl;
+    */
 
     if(distance > 2000){
         if(dstGsOrDev == 0){
-            EV << "dstGsOrDev == 0" <<endl;
+            //EV << "dstGsOrDev == 0" <<endl;
             routesDistance.emplace(dstId, distance);
         }else if(dstGsOrDev == 1){
-            EV << "dstGsOrDev == 1" <<endl;
+            //EV << "dstGsOrDev == 1" <<endl;
             routesDistanceDevices.emplace(dstId, distance);
         }
     }
@@ -88,43 +90,45 @@ void GroundForwardingTable::setDistance(int dstId, double distance, int dstGsOrD
 
 
 void GroundForwardingTable::setRoute(int gsId, int firstSat, int lastSat) {
+#ifndef NDEBUG
     EV << "GroundForwardingTable::setRoute "<<endl;
     EV << "gsId: "<< gsId<< endl;
     EV << "firstSat: "<< firstSat<< endl;
     EV << "lastSat: "<< lastSat<<endl;
+#endif
     routes.emplace(gsId, std::make_pair(firstSat, lastSat));
 }
 
 
 void GroundForwardingTable::setRoute(int srcId, int firstSat, int lastSat, bool isGS){
+#ifndef NDEBUG
     EV << "GroundForwardingTable::setRoute 2"<<endl;
     EV << "srcId: "<< srcId<< endl;
     EV << "firstSat: "<< firstSat<< endl;
     EV << "lastSat: "<< lastSat<<endl;
     EV << "isGS: "<< isGS<<endl;
-
+#endif
     if(isGS){
-        EV << "setRoute routes"<<endl;
+        //EV << "setRoute routes"<<endl;
         routes.emplace(srcId, std::make_pair(firstSat, lastSat));
     }else{
-        EV << "setRoute routesDevices"<<endl;
+        //EV << "setRoute routesDevices"<<endl;
         routesDevices.emplace(srcId, std::make_pair(firstSat, lastSat));
     }
 }
 
 void GroundForwardingTable::setAllRoutes(int gsId, int firstSat, int lastSat){
-    EV << "GroundForwardingTable::setTotalRoute "<<endl;
+    //EV << "GroundForwardingTable::setTotalRoute "<<endl;
     allRoutes[gsId][firstSat] = lastSat;
 }
 
 void GroundForwardingTable::setAllRoutesDevices(int gsId, int firstSat, int lastSat){
-    EV << "GroundForwardingTable::setTotalRouteDevices "<<endl;
+    //EV << "GroundForwardingTable::setTotalRouteDevices "<<endl;
     allRoutesDevices[gsId][firstSat] = lastSat;
 }
 
 int GroundForwardingTable::getLastSat(int gsId, int firstSat) {
-    printAllRoutesTable();
-
+    //printAllRoutesTable();
     try {
         return allRoutes.at(gsId).at(firstSat);
     }catch (const std::out_of_range& oore) {
