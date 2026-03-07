@@ -16,6 +16,8 @@
 #include "inet/common/Simsignals.h"
 #include "inet/common/packet/Packet.h"
 #include "Global/Statistics/PacketRecorder.h"
+#include "ForwardingTable.h"
+//#include "GroundForwardingTable.h"
 
 using namespace omnetpp;
 using namespace inet;
@@ -64,7 +66,14 @@ class Sat_Net_SatelliteRouting : public Sat, cListener {
      */
     void handlePacketDropped(cComponent *source, inet::Packet *pkt, inet::PacketDropDetails *reason);
 
+   public:
+    void printRoutingTables();
+
    private:
+    // Tables to destination (Ground and Sat)
+    //ForwardingTable *satRoutingTable;
+    //GroundForwardingTable *groundRoutingTable;
+
     // Cached pointer to statistics recorder
     statistics::PacketRecorder *packetRecorder;
 

@@ -3,7 +3,7 @@
 #include <sstream>
 #include <string>
 
-namespace core {
+namespace base {
 
 template <typename Iterator>
 [[nodiscard]] std::string toString(Iterator begin, Iterator end) {

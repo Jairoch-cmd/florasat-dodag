@@ -32,7 +32,8 @@ void Sat::initialize(int stage) {
         cModule* satelliteModule = getParentModule() != nullptr && strcmp(getParentModule()->getNedTypeName(), "Nodes._20_Satellite.Satellite") == 0
             ? getParentModule()
             : this;
-        noradModule = check_and_cast<INorad*>(satelliteModule->getSubmodule("NoradModule"));
+        //noradModule = check_and_cast<INorad*>(satelliteModule->getSubmodule("NoradModule"));
+        noradModule = check_and_cast<Sat_Mob_NoradA*>(satelliteModule->getSubmodule("NoradModule"));
     } else if (stage == inet::INITSTAGE_PHYSICAL_LAYER) {
         // calculate plane
         int satsPerPlane = noradModule->getSatellitesPerPlane();
@@ -154,18 +155,22 @@ bool Sat::hasDownSat() const {
 }
 
 void Sat::setLeftSat(Sat* newSat) {
+    EV << "satId: "<< satId <<endl;
     ASSERT(newSat != nullptr);
     leftSatellite = newSat;
 }
 void Sat::setUpSat(Sat* newSat) {
+    EV << "satId: "<< satId <<endl;
     ASSERT(newSat != nullptr);
     upSatellite = newSat;
 }
 void Sat::setRightSat(Sat* newSat) {
+    EV << "satId: "<< satId <<endl;
     ASSERT(newSat != nullptr);
     rightSatellite = newSat;
 }
 void Sat::setDownSat(Sat* newSat) {
+    EV << "satId: "<< satId <<endl;
     ASSERT(newSat != nullptr);
     downSatellite = newSat;
 }
@@ -296,6 +301,8 @@ double Sat::getLongitude() const {
 }
 double Sat::getLatitude() const {
     return noradModule->getLatitude();
+
+
 }
 double Sat::getAltitude() const {
     return noradModule->getAltitude();
@@ -348,6 +355,25 @@ std::string to_string(const Sat& satRoutingBase) {
     std::ostringstream ss;
     ss << satRoutingBase;
     return ss.str();
+}
+
+
+void Sat::printConnectedSatellites(){
+    EV << "Sat::printConnectedSatellites"<<endl;
+    EV << "Current Sat: " << satId <<endl;
+
+    EV << "leftSatellite: " << leftSatellite->getId() << endl;
+    EV << "rightSatellite: " << rightSatellite->getId()<< endl;
+    EV << "upSatellite: " << upSatellite->getId()<< endl;
+    EV << "downSatellite: " << downSatellite->getId() <<  endl;
+}
+
+
+void Sat::handleMessage(cMessage *msg){
+    EV << "Sat::handleMessage" <<endl;
+    Packet *pkt = check_and_cast<Packet *>(msg);
+    EV << "Arrival gate: " << msg->getArrivalGate()->getName() <<endl;
+    EV << "index gate: " << msg->getArrivalGate()-> getIndex() <<endl;
 }
 
 }  // namespace satellite

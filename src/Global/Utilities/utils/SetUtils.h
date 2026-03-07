@@ -6,7 +6,7 @@
 #include <string>
 #include <unordered_set>
 
-namespace core {
+namespace base {
 namespace set {
 
 template <typename T>

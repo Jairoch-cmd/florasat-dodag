@@ -36,35 +36,34 @@ void ConstellationTopologyControl::initialize(int stage) {
             satRoutingBases.emplace_back(check_and_cast<routing::Base_Routing *>(getParentModule()->getSubmodule("satellite", i)->getSubmodule("net")->getSubmodule("routing")));
         }
 
-        // If lora device exists
-        // try {
-        //     if(getSystemModule()->findSubmodule("loRaNodes", 0) != -1){
-        //         EV_INFO << "Reserve for " << numLoraDevices << " lora devices " << endl;
-        //         devicesRoutingBases.reserve(numLoraDevices);
-        //         for (size_t i = 0; i < numLoraDevices; i++) {
-        //             devicesRoutingBases.emplace_back(check_and_cast<routing::RoutingBaseGs *>(getParentModule()->getSubmodule("terminal", i)->getSubmodule("routing")));
-        //         }
-        //     }
-//
-//        } catch (cRuntimeError& e) {
-//            EV_INFO << "Error loRaNodes" << endl;
-//        }
-//
+        // If terminals exists
+        try {
+            if(getSystemModule()->findSubmodule("terminal", 0) != -1){
+                EV << "Reserve for " << numLoraDevices << " lora devices " << endl;
+                devicesRoutingBases.reserve(numLoraDevices);
+                for (size_t i = 0; i < numLoraDevices; i++) {
+                    devicesRoutingBases.emplace_back(check_and_cast<routing::Ter_Base_Routing *>(getParentModule()->getSubmodule("terminal", i)->getSubmodule("net")->getSubmodule("routing")));
+                }
+            }
+        } catch (cRuntimeError& e) {
+            EV << "Error terminals" << endl;
+        }
+
+
         // if gs receiver exists
-//        try {
-//            if(getSystemModule()->findSubmodule("groundStation", 0) != -1){
-//                EV_INFO << "Reserve for " << numGroundStations << " gs routing bases" << endl;
-//                gsRoutingBases.reserve(numGroundStations);
-//                for (size_t i = 0; i < numGroundStations; i++) {
-//                    gsRoutingBases.emplace_back(check_and_cast<routing::RoutingBaseGs *>(getParentModule()->getSubmodule("groundStation", i)->getSubmodule("routing")));
-//                }
-//            }
-//
-//        }catch (cRuntimeError& e) {
-//            EV_INFO << "Error Gs" << endl;
-//        }
+        /*try {
+            if(getSystemModule()->findSubmodule("station", 0) != -1){
+                EV << "Reserve for " << numGroundStations << " gs routing bases" << endl;
+                gsRoutingBases.reserve(numGroundStations);
+                for (size_t i = 0; i < numGroundStations; i++) {
+                    gsRoutingBases.emplace_back(check_and_cast<routing::Ter_Base_Routing *>(getParentModule()->getSubmodule("station", i)->getSubmodule("net")->getSubmodule("routing")));
+                }
+            }
 
-
+        }catch (cRuntimeError& e) {
+            EV << "Error Station" << endl;
+        }
+        */
 
     }
 }
@@ -250,12 +249,16 @@ void ConstellationTopologyControl::updateISLInWalkerDelta() {
 void ConstellationTopologyControl::updateISLInWalkerStar() {
 
     EV_INFO << "ConstellationTopologyControl::updateISLInWalkerStar "<<endl;
+    EV << "numSatellites: " << numSatellites <<endl;
+    EV << "planeCount: "<< planeCount <<endl;
     for (size_t index = 0; index < numSatellites; index++) {
         EV_INFO << "---------------------"<<endl;
         Sat *curSat = satellites.at(index);
+        EV << "curSat: " << curSat->getId() << " - "<< index <<endl;
         EV_INFO << "1 -" <<endl;
         ASSERT(curSat != nullptr);
         int satPlane = curSat->getPlane();
+        EV << "satPlane: "<< satPlane <<endl;
 
         bool isLastPlane = satPlane == planeCount - 1;
 
@@ -264,6 +267,7 @@ void ConstellationTopologyControl::updateISLInWalkerStar() {
             break;
         int rightIndex = (index + satsPerPlane) % numSatellites;
         Sat *nextPlaneSat = satellites.at(rightIndex);
+        EV << "nextPlaneSat: " << nextPlaneSat->getId() << " - "<< rightIndex <<endl;
         EV_INFO << "2 -" <<endl;
         ASSERT(nextPlaneSat != nullptr);
 
@@ -292,6 +296,7 @@ void ConstellationTopologyControl::updateISLInWalkerStar() {
             connectSatellites(curSat, nextPlaneSat, isldirection::ISLDirection::LEFT);
         }
     }
+    EV_INFO << "End ConstellationTopologyControl::updateISLInWalkerStar" <<endl;
 }
 
 void ConstellationTopologyControl::updateGroundstationLinks() {
@@ -429,7 +434,7 @@ void ConstellationTopologyControl::updateLoraDevices(){
                 int freeIndexLora = 1;
                 int freeIndexSat  = 1;
                 deviceSatConnections.emplace(std::pair<int, int>(loraId, satId), GsSatConnection(loraId, satId, freeIndexLora, freeIndexSat));
-                EV_INFO << "Previous to  load Satellite satId: " << satId<< endl;
+                EV << "Previous to  load Satellite satId: " << satId<< endl;
                 ld->addSatellite(satId);
                 topologyChanged = true;
 
@@ -490,17 +495,18 @@ void ConstellationTopologyControl::trackTopologyChange() {
     EV_INFO << "Sat TopoChange took " << timer.getTime() / 1000 / 1000 << "ms" << endl;
 
 
-    // core::Timer timer3 = core::Timer();
-    // for (auto deviceBase : devicesRoutingBases) {
-    //     EV_INFO << "auto deviceBase : devicesRoutingBases" <<endl;
-    //     deviceBase->handleTopologyChangeDevices(!topologyChangeByTimeSliceTimer);
-    // }
+    Timer timer3 = Timer();
+    for (auto deviceBase : devicesRoutingBases) {
+        EV << "auto deviceBase : devicesRoutingBases" <<endl;
+        deviceBase->handleTopologyChangeDevices(!topologyChangeByTimeSliceTimer);
+    }
+    EV << "Devices TopoChange took " << timer3.getTime() / 1000 / 1000 << "ms" << endl;
 
-//    Timer timer2 = Timer();
-//    for (auto gsBase : gsRoutingBases) {
-//        gsBase->handleTopologyChange(!topologyChangeByTimeSliceTimer);
-//    }
-//    EV_INFO << "Gs TopoChange took " << timer2.getTime() / 1000 / 1000 << "ms" << endl;
+    Timer timer2 = Timer();
+    for (auto gsBase : gsRoutingBases) {
+        gsBase->handleTopologyChange(!topologyChangeByTimeSliceTimer);
+    }
+    EV << "Gs TopoChange took " << timer2.getTime() / 1000 / 1000 << "ms" << endl;
     
 }
 

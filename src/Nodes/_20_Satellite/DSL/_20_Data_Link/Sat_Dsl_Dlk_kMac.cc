@@ -140,7 +140,14 @@ void Sat_Dsl_Dlk_kMac::handleUpperMessage(cMessage *msg) {
 void Sat_Dsl_Dlk_kMac::handleLowerMessage(cMessage *msg) {
 
     auto packet = check_and_cast<Packet *>(msg);
-    // packet->popAtFront<messages::LoRaPhyPreamble>();
+
+    auto frontChunk = packet->peekAtFront<inet::Chunk>();
+    if (dynamicPtrCast<const messages::LoRaPhyPreamble>(frontChunk) != nullptr) {
+        // It found LoRaPhyPreamble and remove it
+        packet->popAtFront<messages::LoRaPhyPreamble>();
+    }
+
+    //packet->popAtFront<messages::LoRaPhyPreamble>();
     const auto& frame = packet->peekAtFront<KiWanFrame>();
     
     // Apply fixed packet loss - randomly drop packets based on configured loss rate

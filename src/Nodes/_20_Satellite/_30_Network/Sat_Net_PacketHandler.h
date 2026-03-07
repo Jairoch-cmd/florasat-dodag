@@ -21,7 +21,11 @@
 #include "inet/common/Simsignals_m.h"
 #include "inet/common/packet/Packet.h"
 #include "inet/queueing/base/PacketProcessorBase.h"
+#include "Global/Statistics/TransmissionStatistics/TransmissionStatistics.h"
+#include "Nodes/_10_Terminal/Ter.h"
 
+#include "Nodes/_20_Satellite/_60_Mobility/Sat_Mob_SatelliteMobility_Standalone.h"
+#include "Global/Messages/_20_Data_Link/LoRaTagInfo_m.h"
 using namespace omnetpp;
 using namespace inet;
 using namespace core::isldirection;
@@ -65,6 +69,7 @@ namespace satellite {
 class Sat_Net_PacketHandler : public cSimpleModule, public Sat_Net_PacketSender {
   protected:
     int numGroundLinks = 0;
+    int satIndex = 0;
 
     // Reference to routing module
     routing::Base_Routing *routingModule = nullptr;
@@ -117,6 +122,10 @@ class Sat_Net_PacketHandler : public cSimpleModule, public Sat_Net_PacketSender 
      */
     cGate *getOutputGate(ISLDirection direction, int gsIndex = -1);
 
+    /*
+     * Reference to TransmissionStatistics
+     * */
+    statistics::TransmissionStatistics *transmissionStatistics = nullptr;
   public:
     /**
      * Send a packet in the specified direction.

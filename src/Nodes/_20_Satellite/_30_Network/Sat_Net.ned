@@ -1,6 +1,8 @@
 package Nodes._20_Satellite._30_Network;
 
 import Nodes._20_Satellite._30_Network.Sat_Net_PacketHandler;
+///import inet.queueing.queue.DropTailQueue;
+///import Global.Base._30_Network.packetprocessing.TagBasedPacketDelayer;
 
 //
 // Satellite Network Layer - Compound module coordinating routing and packet forwarding.
@@ -29,7 +31,7 @@ module Sat_Net
         
         // Routing algorithm selection
         string routingType = default("StoreAndForward");
-        
+
     gates:
         // ISL gates - connected to ISL data link layer
         input leftIn;
@@ -40,18 +42,18 @@ module Sat_Net
         output rightOut;
         input downIn;
         output downOut;
-        
+
         // Ground Station gates - connected to GSL data link layer
         input groundLinkIn[numGroundLinks];
         output groundLinkOut[numGroundLinks];
-        
+
         // Device/Terminal gates - connected to DSL data link layer
         input lowerLayerLoRaIn @labels(LoRaGate/up);
         output lowerLayerLoRaOut @labels(LoRaGate/down);
-        
+
         input lowerLayerGWLoRaIn @labels(LoRaGate/up);
         output lowerLayerGWLoRaOut @labels(LoRaGate/down);
-        
+
         // Connections to lower layers (from parent compound module)
         input lowerInDSL;
         output lowerOutDSL;
@@ -59,7 +61,7 @@ module Sat_Net
         output lowerOutISL;
         input lowerInGSL;
         output lowerOutGSL;
-        
+
     submodules:
         // Packet handler - forwards packets to correct gates based on routing decisions
         packetHandler: Sat_Net_PacketHandler {
@@ -67,46 +69,52 @@ module Sat_Net
                 numGroundLinks = parent.numGroundLinks;
                 @display("p=170,120");
         }
-        
+
         // Routing algorithm - makes routing decisions (e.g., store-and-forward)
         routing: <routingType> like Global.Base._30_Network.Base_IRouting {
             @display("p=170,50");
         }
-        
+
     connections allowunconnected:
         // ISL connections - passthrough to packet handler
         leftIn --> packetHandler.leftIn;
         packetHandler.leftOut --> leftOut;
-        
+		
+		
+		
         upIn --> packetHandler.upIn;
-        packetHandler.upOut --> upOut;
-        
+		packetHandler.upOut --> upOut;
+
         rightIn --> packetHandler.rightIn;
         packetHandler.rightOut --> rightOut;
-        
+
         downIn --> packetHandler.downIn;
         packetHandler.downOut --> downOut;
-        
+
         // Ground link connections - passthrough to packet handler
         for i=0..numGroundLinks-1 {
             groundLinkIn[i] --> packetHandler.groundLinkIn[i];
             packetHandler.groundLinkOut[i] --> groundLinkOut[i];
         }
-        
+
         // LoRa/Device connections - passthrough to packet handler
         lowerLayerLoRaIn --> packetHandler.lowerLayerLoRaIn;
         packetHandler.lowerLayerLoRaOut --> lowerLayerLoRaOut;
-        
+
         lowerLayerGWLoRaIn --> packetHandler.lowerLayerGWLoRaIn;
         packetHandler.lowerLayerGWLoRaOut --> lowerLayerGWLoRaOut;
-        
+
         // Lower layer connections
         lowerInDSL --> packetHandler.lowerInDSL;
         packetHandler.lowerOutDSL --> lowerOutDSL;
-        
+
         lowerInISL --> packetHandler.lowerInISL;
         packetHandler.lowerOutISL --> lowerOutISL;
-        
+
         lowerInGSL --> packetHandler.lowerInGSL;
         packetHandler.lowerOutGSL --> lowerOutGSL;
+        
+        
+        
+        
 }

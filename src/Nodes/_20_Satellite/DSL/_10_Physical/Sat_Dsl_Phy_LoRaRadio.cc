@@ -42,6 +42,9 @@ void Sat_Dsl_Phy_LoRaRadio::initialize(int stage)
         Sat_Dsl_Phy_LoRaRadioReceptionFinishedIgnoring = registerSignal("Sat_Dsl_Phy_LoRaRadioReceptionFinishedIgnoring");
         Sat_Dsl_Phy_LoRaRadioReceptionStarted_counter = 0;
         Sat_Dsl_Phy_LoRaRadioReceptionFinishedCorrect_counter = 0;
+
+        Sat_Dsl_Phy_TranmissionStatisticsCorrect = registerSignal("Sat_Dsl_Phy_TranmissionStatisticsCorrect");
+        Sat_Dsl_Phy_TranmissionStatisticsIgnoring = registerSignal("Sat_Dsl_Phy_TranmissionStatisticsIgnoring");
         iAmTransmiting = false;
     }
 }
@@ -295,6 +298,7 @@ void Sat_Dsl_Phy_LoRaRadio::endReception(cMessage *timer)
         auto isReceptionSuccessful = medium->getReceptionDecision(this, radioFrame->getListening(), transmission, part)->isReceptionSuccessful();
 
         EV_INFO << "Sat_Dsl_Phy_LoRaRadio Reception ended: " << (isReceptionSuccessful ? "successfully" : "unsuccessfully") << " for " << (IWirelessSignal *)radioFrame << " " << IRadioSignal::getSignalPartName(part) << " as " << reception << endl;
+
         if(isReceptionSuccessful) {
             auto macFrame = medium->receivePacket(this, radioFrame);
             take(macFrame);
@@ -306,10 +310,13 @@ void Sat_Dsl_Phy_LoRaRadio::endReception(cMessage *timer)
             EV_INFO << "Sat_Dsl_Phy_LoRaRadio::endReception" <<endl;
 
             sendUp(macFrame);
+        }else{
+            emit(Sat_Dsl_Phy_TranmissionStatisticsIgnoring, medium->receivePacket(this, radioFrame));
         }
         receptionTimer = nullptr;
         if(iAmGateway) concurrentReceptions.remove(timer);
     } else {
+        emit(Sat_Dsl_Phy_TranmissionStatisticsIgnoring, medium->receivePacket(this, radioFrame));
         emit(Sat_Dsl_Phy_LoRaRadioReceptionFinishedIgnoring, satIndex);
         countReceptionsFinishedIncorrect++;
         EV_INFO << "Sat_Dsl_Phy_LoRaRadio Reception ended: ignoring " << (IWirelessSignal *)radioFrame << " " << IRadioSignal::getSignalPartName(part) << " as " << reception << endl;

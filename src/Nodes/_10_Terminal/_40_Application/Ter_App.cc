@@ -103,6 +103,15 @@ void Ter_App::initialize(int stage)
         sfVector.setName("SF Vector");
         tpVector.setName("TP Vector");
         WATCH(receivedAck);
+
+        // loraNodeId
+        loraNodeId = getParentModule()->getIndex();//getId();
+
+        //maxHops
+        maxHops = par("maxHops").intValue();
+
+        // Ter
+        ter = check_and_cast<Ter*>(getParentModule());
     }
 }
 
@@ -137,8 +146,6 @@ void Ter_App::handleMessage(cMessage *msg)
         // New packet to send
         if ((msg == sendUplink))
         {
-            // Activate reception in satellites
-            EV << "reactivate reception at sats from ground" <<endl;
             EV << "(msg == sendUplink)"<<endl;
             delete msg;
 
@@ -194,7 +201,11 @@ void Ter_App::sendUplinkPacket()
     // Send packet
     EV << "Previous to uplinkPacket"<<endl;
 
+    try{
 
+    }catch(const std::exception &NoSuchRouteException){
+
+    }
 
     send(uplinkPacket, "appOut"); //lowerOut
 
@@ -224,6 +235,40 @@ void Ter_App::encapsulate(Packet *packet) {
     packet->addTagIfAbsent<inet::ProcessingTimeTag>();
     packet->addTagIfAbsent<inet::TransmissionTimeTag>();
     packet->addTagIfAbsent<inet::PropagationTimeTag>();
+
+
+    auto transmissionTag = packet->addTagIfAbsent<statistics::CstTransmissionStatisticsTag>();
+    transmissionTag->setLatDev(ter->getLatitude());
+    transmissionTag->setLongDev(ter->getLongitude());
+    //transmissionTag->setSatId(satIndex);
+    //transmissionTag->setElevSat(sat->getElevation(*ter));
+    //transmissionTag->setDoppler(dopplerShift);
+
+    auto routingTag = packet->addTagIfAbsent<routing::CstRoutingTag>();
+    routingTag->setType(routing::CstPacketType::NORMAL);
+
+    routingTag->setSrcId(loraNodeId);
+    routingTag->setDstId(-1);
+    routingTag->setMaxHops(maxHops);
+    routingTag->setSrcGsOrDev(1); // Set the source to device
+    routingTag->setDstGsOrDev(0); //  Set the dest to GS or Dev
+
+    EV << "loraNodeId: " << loraNodeId <<endl;
+    EV << "loraNodeId: " << routingTag->getMaxHops() <<endl;
+
+    // /*
+    auto hop = routing::Hop();
+    hop.type = routing::HopType::DEV;
+    hop.id   = loraNodeId;
+
+
+    hop.lat = ter->getLatitude();
+    hop.lon = ter->getLongitude();
+    hop.alt = (int)round(ter->getAltitude());
+
+    routingTag->setIsLoraNode(1); // Set to LoraNode
+    routingTag->appendRoute(hop);
+
 }
 
 void Ter_App::decapsulate(Packet *packet) {

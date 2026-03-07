@@ -7,6 +7,7 @@
 
 #include "Sat_Net_PacketHandler.h"
 #include "Global/Base/_30_Network/Base_Routing.h"
+#include "Global/Messages/_20_Data_Link/Base_MacFrame_m.h"
 
 #include <algorithm>
 #include <string>
@@ -38,9 +39,23 @@ void Sat_Net_PacketHandler::initialize(int stage) {
         // Prepare routing reference and per-gate state
         routingModule = nullptr;
         transmissionStates.clear();
+
+        // Getting satIndex
+        Sat_Net_SatelliteRouting *sat_aux = check_and_cast<Sat_Net_SatelliteRouting *>(getParentModule());
+        satIndex = sat_aux->getId();
+
+        cModule* trxStats = getSystemModule()->getSubmodule("transmissionStatistics");
+        if(trxStats != nullptr){
+            transmissionStatistics = check_and_cast<statistics:: TransmissionStatistics *>(trxStats);
+        }
+
     } else if (stage == inet::INITSTAGE_NETWORK_LAYER) {
         cModule *parent = getParentModule();
         if (parent) {
+            std::string routingType = parent->par("routingType").stdstringValue();
+            if(routingType == "Null_Routing")
+                return;
+
             routingModule = check_and_cast<routing::Base_Routing *>(parent->getSubmodule("routing"));
         }
         if (!routingModule) {
@@ -82,7 +97,6 @@ void Sat_Net_PacketHandler::handleMessage(cMessage *msg) {
     }
 
     Packet *pkt = check_and_cast<Packet *>(msg);
-
     numPacketsReceived++;
     packetsReceivedVector.record(numPacketsReceived);
 
@@ -91,12 +105,30 @@ void Sat_Net_PacketHandler::handleMessage(cMessage *msg) {
 
     emit(packetReceivedSignal, pkt);
 
-    if (routingModule) {
-        routingModule->handlePacket(pkt);
-    } else {
-        EV_ERROR << "Routing module not available, dropping packet" << endl;
+    Sat_Net_SatelliteRouting *sat = check_and_cast<Sat_Net_SatelliteRouting *>(getParentModule());
+    sat->printRoutingTables();
+
+    try{
+        auto routingTag = pkt->getTag<routing::CstRoutingTag>();
+        auto hops = routingTag->getHops();
+
+        if(hops < routingTag->getMaxHops()){
+            if (routingModule) {
+                routingModule->handlePacket(pkt);
+            } else {
+                EV_ERROR << "Routing module not available, dropping packet" << endl;
+                dropPacket(pkt, PacketDropReason::NO_ROUTE_FOUND, false);
+            }
+        }else{
+            EV << "ELSE hops < tag->getMaxHops()"<<endl;
+            routingModule->handleMaxHopsReached(pkt);
+        }
+    }catch(const std::exception &NoSuchRouteException){
+        EV << "catch PacketHandlerRouting::handleMessage" <<endl;
+        //numPacketsDroppedNoRouteFound++;
         dropPacket(pkt, PacketDropReason::NO_ROUTE_FOUND, false);
     }
+
 }
 
 void Sat_Net_PacketHandler::finish() {
@@ -127,14 +159,20 @@ cGate *Sat_Net_PacketHandler::getOutputGate(ISLDirection direction, int gsIndex)
         case ISLDirection::DOWN:
             outputGate = gate("downOut");
             break;
-        case ISLDirection::GROUNDLINK:
+        case ISLDirection::GROUNDLINK:{
             if (gsIndex < 0 || gsIndex >= numGroundLinks) {
                 EV_ERROR << "Requested ground link gate index " << gsIndex
                          << " out of range (0-" << (numGroundLinks - 1) << ")" << endl;
                 return nullptr;
             }
-            outputGate = gate("groundLinkOut", gsIndex);
-            break;
+
+            int gateIndex = routingModule->getGroundlinkIndex(satIndex, gsIndex);
+            if (gateIndex == -1){
+                return nullptr;
+            }
+            //outputGate = gate("groundLinkOut", gsIndex);
+            outputGate = gate("groundLinkOut", gateIndex);
+        } break;
         default:
             EV_ERROR << "Unknown ISL direction: " << static_cast<int>(direction) << endl;
             return nullptr;
@@ -145,9 +183,9 @@ cGate *Sat_Net_PacketHandler::getOutputGate(ISLDirection direction, int gsIndex)
 
 void Sat_Net_PacketHandler::sendMessage(Packet *pkt, ISLDirection dir, bool silent, int dstGs) {
     Enter_Method("sendMessage");
-
+    EV << "Sat_Net_PacketHandler::sendMessage" <<endl;
     cGate *outputGate = getOutputGate(dir, dstGs);
-
+    EV << "outputGate->getName(): "<< outputGate->getName() <<endl;
     if (outputGate == nullptr) {
         take(pkt);
         EV_ERROR << "Cannot send packet: no valid output gate for direction " << static_cast<int>(dir) << endl;

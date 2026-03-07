@@ -147,7 +147,9 @@ bool LoRaReceiver::computeIsReceptionAttempted(const IListening *listening, cons
         }
         else
         {
-            auto *gwMacLayer = check_and_cast<Base_MacProtocol *>(getParentModule()->getParentModule()->getSubmodule("mac"));
+            EV << getParentModule()->getName() <<endl;
+            //auto *gwMacLayer = check_and_cast<Base_MacProtocol *>(getParentModule()->getParentModule()->getSubmodule("mac"));
+            auto *gwMacLayer = check_and_cast<Base_MacProtocol *>(getParentModule()->getParentModule()->getParentModule()->getSubmodule("dlkDSL")->getSubmodule("mac"));
             EV << "GW: Extracted macFrame = " << rec << ", node address = " << gwMacLayer->getAddress() << std::endl;
             if (rec == MacAddress::BROADCAST_ADDRESS) {
                 const_cast<LoRaReceiver* >(this)->numCollisions++;

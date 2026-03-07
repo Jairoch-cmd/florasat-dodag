@@ -57,6 +57,17 @@ void Ter_Dlk_KiWan::initialize(int stage) {
 
         radio = check_and_cast<IRadio *>(radioModule);
         radioModule->subscribe(IRadio::transmissionStateChangedSignal, this);
+        /*
+        // ============================
+        // 2. Leemos el valor entero que se generó en el .ini
+        int randomTP = macModule->par("LoRaTP").intValue();
+
+        // 3. Se lo asignamos al parámetro de la app. OMNeT++ internamente
+        // maneja el double y la unidad no generará conflicto aquí.
+        par("initialLoRaTP").setDoubleValue(randomTP);
+        // ============================
+        */
+
 
         // LoRa parameters
         LoRaSF = par("LoRaSF");

@@ -30,6 +30,11 @@ OBJS = \
     $O/Global/Antenna/CustomAntenna.o \
     $O/Global/Base/_20_Data_Link/Base_MacProtocol.o \
     $O/Global/Base/_30_Network/Base_Routing.o \
+    $O/Global/Base/_30_Network/FailedLink.o \
+    $O/Global/Base/_30_Network/Null_Routing.o \
+    $O/Global/Base/_30_Network/Ter_Base_Routing.o \
+    $O/Global/Base/_30_Network/Ter_Null_Routing.o \
+    $O/Global/Base/_30_Network/packetprocessing/TagBasedPacketDelayer.o \
     $O/Global/Channel/CustomBandListening.o \
     $O/Global/Channel/CustomPHYAnalogModel.o \
     $O/Global/Channel/CustomPHYPathLoss.o \
@@ -50,6 +55,7 @@ OBJS = \
     $O/Global/Medium/DSL/LoRaNeighborCache.o \
     $O/Global/Mobility/INorad.o \
     $O/Global/Statistics/PacketRecorder.o \
+    $O/Global/Statistics/TransmissionStatistics/TransmissionStatistics.o \
     $O/Global/Topology_Control/ConstellationTopologyControl.o \
     $O/Global/Topology_Control/TopologyControlBase.o \
     $O/Global/Transceiver/CustomReceiver.o \
@@ -89,6 +95,9 @@ OBJS = \
     $O/Nodes/_10_Terminal/_10_Physical/Ter_Phy_CustomRadio.o \
     $O/Nodes/_10_Terminal/_10_Physical/Ter_Phy_LoRaRadio.o \
     $O/Nodes/_10_Terminal/_20_Data_Link/Ter_Dlk_KiWan.o \
+    $O/Nodes/_10_Terminal/_30_Network/GroundForwardingTable.o \
+    $O/Nodes/_10_Terminal/_30_Network/Ter_Net_TerminalRouting.o \
+    $O/Nodes/_10_Terminal/_30_Network/routing/ddra/Ter_Net_DDRARouting.o \
     $O/Nodes/_10_Terminal/_40_Application/Ter_App.o \
     $O/Nodes/_10_Terminal/_60_Mobility/Ter_Mob.o \
     $O/Nodes/_20_Satellite/Sat.o \
@@ -96,18 +105,23 @@ OBJS = \
     $O/Nodes/_20_Satellite/DSL/_10_Physical/Sat_Dsl_Phy_LoRaRadio.o \
     $O/Nodes/_20_Satellite/DSL/_20_Data_Link/Sat_Dsl_Dlk_kMac.o \
     $O/Nodes/_20_Satellite/ISL/_10_Physical/ISLInterface.o \
+    $O/Nodes/_20_Satellite/_30_Network/ForwardingTable.o \
+    $O/Nodes/_20_Satellite/_30_Network/HybridForwardingTable.o \
     $O/Nodes/_20_Satellite/_30_Network/Sat_Net_PacketHandler.o \
     $O/Nodes/_20_Satellite/_30_Network/Sat_Net_SatelliteRouting.o \
     $O/Nodes/_20_Satellite/_30_Network/Sat_Net_SdrModel.o \
     $O/Nodes/_20_Satellite/_30_Network/Sat_Net_StoreAndForward.o \
+    $O/Nodes/_20_Satellite/_30_Network/Routing/ddra/Sat_Net_DDRARouting.o \
     $O/Nodes/_20_Satellite/_60_Mobility/Sat_Mob_NoradA.o \
     $O/Nodes/_20_Satellite/_60_Mobility/Sat_Mob_Orchestrator.o \
     $O/Nodes/_20_Satellite/_60_Mobility/Sat_Mob_SatelliteMobility.o \
+    $O/Nodes/_20_Satellite/_60_Mobility/Sat_Mob_SatelliteMobility_Standalone.o \
     $O/Nodes/_30_Station/Sta.o \
     $O/Nodes/_30_Station/_10_Physical/Sta_Phy.o \
     $O/Nodes/_30_Station/_20_Data_Link/Sta_Dlk_Statistics.o \
     $O/Nodes/_30_Station/_30_Network/Sta_Net.o \
     $O/Nodes/_30_Station/_60_Mobility/Sta_Mob_StationMobility.o \
+    $O/Global/Base/_30_Network/packetprocessing/DelayPacketTag_m.o \
     $O/Global/Messages/_10_Physical/LoRaPhyPreamble_m.o \
     $O/Global/Messages/_10_Physical/LoRaRadioControlInfo_m.o \
     $O/Global/Messages/_20_Data_Link/Base_MacFrame_m.o \
@@ -120,11 +134,14 @@ OBJS = \
     $O/Global/Messages/_30_Network/Net_QueueInsertionTimeTag_m.o \
     $O/Global/Messages/_30_Network/Net_StoreAndForward_m.o \
     $O/Global/Messages/_30_Network/SendAtTag_m.o \
+    $O/Global/Messages/_30_Network/SendOnTag_m.o \
     $O/Global/Messages/_40_Application/LoRaAppPacket_m.o \
+    $O/Global/Statistics/TransmissionStatistics/CstTransmissionStatisticsTag_m.o \
     $O/Global/Utilities/ISLDirection_m.o
 
 # Message files
 MSGFILES = \
+    Global/Base/_30_Network/packetprocessing/DelayPacketTag.msg \
     Global/Messages/_10_Physical/LoRaPhyPreamble.msg \
     Global/Messages/_10_Physical/LoRaRadioControlInfo.msg \
     Global/Messages/_20_Data_Link/Base_MacFrame.msg \
@@ -137,7 +154,9 @@ MSGFILES = \
     Global/Messages/_30_Network/Net_QueueInsertionTimeTag.msg \
     Global/Messages/_30_Network/Net_StoreAndForward.msg \
     Global/Messages/_30_Network/SendAtTag.msg \
+    Global/Messages/_30_Network/SendOnTag.msg \
     Global/Messages/_40_Application/LoRaAppPacket.msg \
+    Global/Statistics/TransmissionStatistics/CstTransmissionStatisticsTag.msg \
     Global/Utilities/ISLDirection.msg
 
 # SM files
