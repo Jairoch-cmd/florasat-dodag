@@ -33,12 +33,14 @@ CustomTransmission::CustomTransmission(
     W transmissionPower, 
     Hz centerFrequency, 
     Hz bandwidth,
+    Hz actualTransmissionFrequency,
     cCoordGeo longLatStartPosition, 
     cCoordGeo longLatEndPosition) :
         TransmissionBase(transmitter, macFrame, startTime, endTime, preambleDuration, headerDuration, dataDuration, startPosition, endPosition, startOrientation, endOrientation),
         transmissionPower(transmissionPower),
         centerFrequency(centerFrequency),
-        bandwidth(bandwidth)
+        bandwidth(bandwidth),
+        actualTransmissionFrequency(actualTransmissionFrequency)
 {
     this->longLatStartPosition = longLatStartPosition;
     this->longLatEndPosition = longLatEndPosition;

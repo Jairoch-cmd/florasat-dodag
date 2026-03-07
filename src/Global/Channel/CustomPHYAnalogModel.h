@@ -13,7 +13,7 @@
 // along with this program.  If not, see http://www.gnu.org/licenses/.
 //
 
-#ifndef CUSTOMPHYDMODEL_H_
+#ifndef CUSTOMPHYANALOGMODEL_H_
 #define CUSTOMPHYANALOGMODEL_H_
 
 #include "inet/physicallayer/wireless/common/base/packetlevel/ScalarAnalogModelBase.h"
@@ -29,37 +29,40 @@ using namespace utilities;
 
 namespace channel {
 
-/**
- * Uses fixed frequency 401.63 MHz for satellite communications
- */
 class CustomPHYAnalogModel : public ScalarAnalogModelBase
 {
 protected:
     
-    // Antenna pattern for transmitter gain computation
-    AntennaPattern transmitterAntennaPattern;
-
-    
     // Statistics counters
     double totalReceivedPower_dBm;
     int packetReceivedCount;
+
+    double rxAntennaGain_a;
+    double rxAntennaGain_b;
+    double rxAntennaGain_c;
+
+    bool enableDoppler;
     
     // Vector recorder for received power
     cOutVector *expectedReceivedPowerVector;
     cOutVector *pathLossVector;
     cOutVector *txAntennaGainVector;
     cOutVector *rxAntennaGainVector;
+    cOutVector *startDopplerVector;
 
 protected:
     virtual void initialize(int stage) override;
     virtual void finish() override;
-    
-    /**
-        * Compute antenna gain from spherical angles (radians)
-     */
-    double computeAntennaGain(double theta_rad, double phi_rad) const;
 
 public:
+    /**
+     * Compute the Doppler-shifted reception frequency.
+     * Uses the satellite receiver velocity and the line-of-sight vector
+     * relative to the ground terminal to derive the radial velocity.
+     * Records radialVelocity, dopplerShift and receivedFrequency vectors.
+     * @return The Doppler-shifted frequency (Hz).
+     */
+    Hz computeDopplerFrequency(const IRadio *receiverRadio, const ITransmission *transmission) const;
     
     virtual std::ostream& printToStream(std::ostream& stream, int level, int evFlags = 0) const override;
     virtual W computeReceptionPower(const IRadio *radio, const ITransmission *transmission, const IArrival *arrival) const override;

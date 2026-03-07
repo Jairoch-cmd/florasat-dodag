@@ -26,20 +26,36 @@ module CustomReceiver like IReceiver
     parameters:
         @class(transceiver::CustomReceiver);
         @signal[receptionCollision](type=bool);
-        @signal[belowSensitivity](type=long);
         @statistic[numCollisions](title="Number of collisions"; source=count(receptionCollision); record=last);
         @statistic[numCN0Failures](title="Number of C/N0-based reception failures"; record=last);
         
-		double energyDetection @unit(dBm);  // no signal is detected at all below this reception power threshold (idle state)
-        double sensitivity @unit(dBm);      // reception is not possible if the signal power is below sensitivity (idle or busy states)
-        double snirThreshold @unit(dB);     // reception is not successful if the SNIR is below this threshold (unsuccessful reception)
+		double energyDetection @unit(dBm);                  // no signal is detected at all below this reception power threshold (idle state)
+        bool enableCollisions = default(true);             // If false, the receiver ignores all interference and only considers the desired signal's power for reception success
+        bool enableCollisionOverlap = default(false);       // If true, the receiver considers temporal overlap of receptions for collision detection
+        double minCollisionOverlap @unit(s) = default(0s);  // Minimum temporal overlap to count as a collision
 
+        // normalizedLoad() parameters
+        double normalizedLoad_txBwHz;
+        double normalizedLoad_maxDoppShiftHz;
+        double normalizedLoad_k;
+        double normalizedLoad_n;
+        double normalizedLoad_symb;
+
+        // PerFromNormalizedLoad() parameters
+        double perFromLoad_a;
+        double perFromLoad_b;
+        double perFromLoad_c;
+        bool useLoadCn0PerCsv = default(false);          // If true, PER is read from load-vs-C/N0 CSV; otherwise average PER(load) polynomial is used
+        string loadCn0PerMapFile = default("");         // Path to load-vs-PER-vs-C/N0 CSV file
         
         // Custom PHY parameters
-        string cn0MapFile = default("");  // Path to C/N0-to-reception-rate CSV file
-        double noiseFloor_dBm = default(-120);  // Noise floor in dBm
-        double centerFrequency @unit(Hz);  // Center frequency for reception
-        double bandwidth @unit(Hz);  // Bandwidth for reception
+        string cn0MapFile = default("");    // Path to C/N0-to-reception-rate CSV file
+        double centerFrequency @unit(Hz);   // Center frequency for reception
+        double bandwidth @unit(Hz);         // Bandwidth for reception
         
         string relativeInterferenceMapFile = default(""); // Path to relative interference map CSV file
+
+        // Treatment Unit (TU) parameters (gateway only)
+        int maxTUs;                  // Maximum number of simultaneous processing slots
+        double cn0ThresholdForTU;  // Minimum C/N0 (dB-Hz) required to attempt reception
 }

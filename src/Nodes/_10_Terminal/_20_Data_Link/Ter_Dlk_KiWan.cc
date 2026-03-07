@@ -13,6 +13,7 @@
 
 #include <iostream>
 #include <cmath>
+#include <algorithm>
 
 #include "Ter_Dlk_KiWan.h"
 #include "Global/Messages/_20_Data_Link/KiWanMacFrame_m.h"
@@ -21,7 +22,7 @@
 #include "Nodes/_10_Terminal/_40_Application/Ter_App.h"
 #include "Nodes/_10_Terminal/_60_Mobility/Ter_Mob.h"
 #include "Nodes/_20_Satellite/_60_Mobility/Sat_Mob_SatelliteMobility.h"
-#include "Global/Utilities/libnorad/cEcef.h"
+#include "Global/Antenna/Mobility/TerminalSatelliteGeometry.h"
 
 namespace mac {
 
@@ -102,8 +103,20 @@ void Ter_Dlk_KiWan::initialize(int stage) {
         detectSuccessExtraMax = par("detectSuccessExtraMax");
         detectMissExtra = par("detectMissExtra");
 
+        neededLocalisation = par("neededLocalisation");
+        satDetectMaxSuccessfulWindows = par("satDetectMaxSuccessfulWindows");
+        satDetectTxPerSuccessfulWindow = par("satDetectTxPerSuccessfulWindow");
+        satDetectBurstTxCount = par("satDetectBurstTxCount");
+        satDetectBurstTxIdleMin = par("satDetectBurstTxIdleMin");
+        satDetectBurstTxIdleMax = par("satDetectBurstTxIdleMax");
+        satDetectCloseWindowAfterWindowTxDone = par("satDetectCloseWindowAfterWindowTxDone");
+
         currentTwCount = 0;
         currentTxCount = 0;
+        currentWindowTxTarget = Ntx;
+        successfulDetectWindowsCount = 0;
+        forceStopWindowsAfterCurrentWindow = false;
+        currentPacketRepetition = 0;
         ttxStart = 0;
         ttxIdle = 0;
         windowStartTime = 0;
@@ -139,7 +152,7 @@ void Ter_Dlk_KiWan::initialize(int stage) {
 
 void Ter_Dlk_KiWan::finish() {
     recordScalar("transmittedRepetitions", this->numTransmissions);
-    recordScalar("transmittedMessages", this->numMessagesSent); // Record unique messages sent
+    recordScalar("transmittedMessages", this->numMessagesSent);
     recordScalar("detectionAttempts", this->numDetectionAttempts);
     recordScalar("successfulDetections", this->numSuccessfulDetections);
 }
@@ -241,6 +254,10 @@ void Ter_Dlk_KiWan::scheduleTransmission() {
         // Stay in IDLE state - window management happens here
         this->currentState = KIWAN_IDLE;
         currentTwCount = 0;
+        successfulDetectWindowsCount = 0;
+        forceStopWindowsAfterCurrentWindow = false;
+        currentPacketRepetition = 0;
+        currentWindowTxTarget = Ntx;
         
         // Get the packet to transmit from the queue
         this->popTxQueue();
@@ -268,6 +285,7 @@ void Ter_Dlk_KiWan::startTransmissionWindow() {
     cancelEvent(this->eventStartDetection);
     cancelEvent(this->eventDetectionPeriod);
     cancelEvent(this->eventDetectionBatchEnd);
+    cancelEvent(this->eventDetectionListenEnd);
     
     if (currentTwCount < Ntw) {
         // Check if we have a frame to transmit
@@ -342,6 +360,14 @@ void Ter_Dlk_KiWan::handleTransmitWindowEnd() {
     
     // Cancel any pending transmission events for this window
     cancelEvent(this->eventTransmitData);
+
+    if (forceStopWindowsAfterCurrentWindow) {
+        if (eventStartTransmission->isScheduled()) {
+            cancelEvent(this->eventStartTransmission);
+        }
+        currentTwCount = Ntw;
+        forceStopWindowsAfterCurrentWindow = false;
+    }
     
     // Return to IDLE state
     currentState = KIWAN_IDLE;
@@ -365,12 +391,41 @@ void Ter_Dlk_KiWan::startTransmissionsInWindow() {
     
     // Reset transmission counter for this window
     currentTxCount = 0;
+
+    if (enableSatDetect) {
+        if (neededLocalisation) {
+            if (successfulDetectWindowsCount >= satDetectMaxSuccessfulWindows) {
+                if (debugOutput) {
+                    std::cout << "Node " << address << " at time " << simTime()
+                              << ": localisation target already reached (" << successfulDetectWindowsCount
+                              << "), skipping remaining windows" << endl;
+                }
+                forceStopWindowsAfterCurrentWindow = true;
+                if (satDetectCloseWindowAfterWindowTxDone) {
+                    cancelEvent(this->eventTransmitWindowEnd);
+                    scheduleAt(simTime(), this->eventTransmitWindowEnd);
+                }
+                return;
+            }
+
+            currentWindowTxTarget = std::max(1, satDetectTxPerSuccessfulWindow);
+            successfulDetectWindowsCount++;
+            if (successfulDetectWindowsCount >= satDetectMaxSuccessfulWindows) {
+                forceStopWindowsAfterCurrentWindow = true;
+            }
+        } else {
+            currentWindowTxTarget = std::max(1, satDetectBurstTxCount);
+            forceStopWindowsAfterCurrentWindow = true;
+        }
+    } else {
+        currentWindowTxTarget = Ntx;
+    }
     
     // Schedule the first transmission after ttxStart delay randomly within ttxStart_min and ttxStart_max
     ttxStart = uniform(ttxStart_min, ttxStart_max);
     if (debugOutput) {
         std::cout << "Node " << address << " at time " << simTime() << ": scheduling first transmission in window #" << currentTwCount 
-                << " after " << ttxStart << " seconds" << endl;
+                << " after " << ttxStart << " seconds (target tx in window=" << currentWindowTxTarget << ")" << endl;
     }
 
     scheduleAt(simTime() + ttxStart, this->eventTransmitData);
@@ -393,7 +448,7 @@ void Ter_Dlk_KiWan::checkForWaitingData() {
 }
 
 void Ter_Dlk_KiWan::sendData() {
-    if (currentTxCount < Ntx) {
+    if (currentTxCount < currentWindowTxTarget) {
         if (debugOutput) {
             std::cout << "Node " << address << " at time " << simTime() << ": sending transmission #" << (currentTxCount + 1) 
                     << " in window #" << currentTwCount << endl;
@@ -410,7 +465,7 @@ void Ter_Dlk_KiWan::sendData() {
         auto newFrame = makeShared<KiWanFrame>(*origFrame);
         
         // Update the transmission-specific fields
-        int repetitionNumber = ((currentTwCount - 1) * Ntx) + (currentTxCount + 1);
+        int repetitionNumber = currentPacketRepetition + 1;
         newFrame->setRepetition(repetitionNumber);
         newFrame->setSentAt(simTime().dbl());
         
@@ -454,16 +509,26 @@ void Ter_Dlk_KiWan::sendData() {
         
         // Increment transmission counter
         currentTxCount++;
+        currentPacketRepetition++;
         
         // Schedule next transmission if not at limit
-        if (currentTxCount < Ntx) {
+        if (currentTxCount < currentWindowTxTarget) {
             // Schedule next transmission after ttxIdle delay randomly
-            ttxIdle = uniform(ttxIdle_min, ttxIdle_max);
+            if (enableSatDetect && !neededLocalisation) {
+                ttxIdle = uniform(satDetectBurstTxIdleMin, satDetectBurstTxIdleMax);
+            } else {
+                ttxIdle = uniform(ttxIdle_min, ttxIdle_max);
+            }
             if (debugOutput) {
                 std::cout << "Node " << address << " at time " << simTime() << ": scheduling next transmission in window #" << currentTwCount 
                         << " after " << ttxIdle << " seconds" << endl;
             }
             scheduleAt(simTime() + ttxIdle, this->eventTransmitData);
+        } else if (satDetectCloseWindowAfterWindowTxDone && forceStopWindowsAfterCurrentWindow) {
+            // We already completed the transmission objective for this packet/window policy,
+            // no need to wait until nominal ttwDuration.
+            cancelEvent(this->eventTransmitWindowEnd);
+            scheduleAt(simTime(), this->eventTransmitWindowEnd);
         }
     }
 }
@@ -736,29 +801,9 @@ bool Ter_Dlk_KiWan::isSatelliteInView() {
         double satelliteLonDeg = satMobility->getLongitude();
         double satelliteAltKm = satMobility->getAltitude();
 
-        // Compute elevation angle using same approach as CustomMedium
-        cEcef terminalEcef(terminalLatDeg, terminalLonDeg, terminalAltKm);
-        cEcef satelliteEcef(satelliteLatDeg, satelliteLonDeg, satelliteAltKm);
-
-        const double dx = (satelliteEcef.getX() - terminalEcef.getX()) / 1000.0; // km
-        const double dy = (satelliteEcef.getY() - terminalEcef.getY()) / 1000.0; // km
-        const double dz = (satelliteEcef.getZ() - terminalEcef.getZ()) / 1000.0; // km
-
-        const double latRad = terminalLatDeg * M_PI / 180.0;
-        const double lonRad = terminalLonDeg * M_PI / 180.0;
-        const double sinLat = std::sin(latRad);
-        const double cosLat = std::cos(latRad);
-        const double sinLon = std::sin(lonRad);
-        const double cosLon = std::cos(lonRad);
-
-        // Local ENU (East-North-Up) coordinates
-        const double east = -sinLon * dx + cosLon * dy;
-        const double north = -sinLat * cosLon * dx - sinLat * sinLon * dy + cosLat * dz;
-        const double up = cosLat * cosLon * dx + cosLat * sinLon * dy + sinLat * dz;
-
-        const double slantRange = std::sqrt(east * east + north * north + up * up);
-        const double elevationRad = std::asin(up / slantRange);
-        const double elevationDeg = elevationRad * 180.0 / M_PI;
+        auto angles = antenna::mobility::computeTerminalSatelliteElevationAzimuth(terminalLatDeg, terminalLonDeg, terminalAltKm,
+                                              satelliteLatDeg, satelliteLonDeg, satelliteAltKm);
+        const double elevationDeg = angles.elevationDeg;
 
         if (debugOutput) {
             std::cout << "Node " << address << " at time " << simTime() << ": checking satellite at elevation " << elevationDeg << " degrees" << endl;

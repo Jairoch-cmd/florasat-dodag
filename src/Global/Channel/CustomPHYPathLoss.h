@@ -39,14 +39,11 @@ class CustomPHYPathLoss : public FreeSpacePathLoss
     
     virtual void finish() override;
 
-    // Polarization loss in dB (typically 3 dB for circular-linear mismatch)
+    // Polarization loss in dB
     double polarizationLoss_dB;
     
     // Log-normal fading standard deviation in dB
     double fadingSigma_dB;
-    
-    // Receiver system loss in dB (cable losses, connector losses, etc.)
-    double decodingImplementation_dB;
 
     // Additional noise figure enhancement in dB
     double noiseFigureEnhancement_dB;

@@ -9,6 +9,8 @@ namespace mac {
 // Initialize static member variables
 std::unordered_map<int, bool> Sta_Dlk_Statistics::sharedUniqueFrames;
 std::unordered_map<int, int> Sta_Dlk_Statistics::sharedRepetitionCounts;
+std::unordered_map<int, int> Sta_Dlk_Statistics::sharedAllRepetitionCounts;
+std::unordered_map<int, std::unordered_set<int>> Sta_Dlk_Statistics::sharedFrameUniqueRepetitions;
 
 Define_Module(Sta_Dlk_Statistics);
 
@@ -16,6 +18,7 @@ Sta_Dlk_Statistics::~Sta_Dlk_Statistics() {
     // Clean up vector recorders
     delete allSendingDelayVector;
     delete allGenerationDelayVector;
+    delete uniqueRepetitionsPerMessageVector;
     
     // Clean up per-sender vectors
     for (auto& pair : sendingDelayVectors) {
@@ -40,6 +43,7 @@ void Sta_Dlk_Statistics::initialize(int stage) {
         if (endToEndStatistics) {
             allSendingDelayVector = new cOutVector("All Nodes Sending Delay");
             allGenerationDelayVector = new cOutVector("All Nodes Generation Delay");
+            uniqueRepetitionsPerMessageVector = new cOutVector("Unique Repetitions Per Message");
         }
         
         // Per-node vectors will be created dynamically when frames arrive
@@ -104,17 +108,27 @@ void Sta_Dlk_Statistics::handleMessage(cMessage *msg) {
             int frameId = frame->getId();
             EV_DETAIL << "Processing frame ID: " << frameId << endl;
 
+            // Get the repetition number for this frame
+            int repetition = frame->getRepetition();
+
+            // Track unique repetitions received per frame ID (regardless of first/duplicate arrival)
+            sharedFrameUniqueRepetitions[frameId].insert(repetition);
+            EV_DETAIL << "  Unique repetitions seen for frame " << frameId
+                      << ": " << sharedFrameUniqueRepetitions[frameId].size() << endl;
+
+            // Always record the repetition of every arrival (including duplicates)
+            sharedAllRepetitionCounts[repetition]++;
+            EV_INFO << "  All-arrivals repetition count for repetition " << repetition
+                    << ": " << sharedAllRepetitionCounts[repetition] << endl;
+
             if (sharedUniqueFrames.find(frameId) == sharedUniqueFrames.end()) {
                 // This is a new unique frame, add it to the set
                 sharedUniqueFrames[frameId] = true;
                 
-                // Get the repetition number for this frame
-                int repetition = frame->getRepetition();
-                
-                // Increment the counter for this repetition number
+                // Increment the counter for this repetition number (unique frames only)
                 sharedRepetitionCounts[repetition]++;
                 
-                EV_INFO << "  Frame repetition number: " << repetition << endl;
+                EV_INFO << "  Frame repetition number (unique): " << repetition << endl;
                 
                 simtime_t currentTime = simTime();
                 simtime_t sentTime = frame->getSentAt();
@@ -173,13 +187,26 @@ void Sta_Dlk_Statistics::finish() {
         recordScalar("DuplicatePacketsReceived", packetsReceivedDuplicate);
         recordScalar("UniqueFramesReceived", (int)sharedUniqueFrames.size());
 
-        // Record the count for each repetition number
+        // Record the count of unique frames for each repetition number
         for (const auto& pair : sharedRepetitionCounts) {
             int repetition = pair.first;
             int count = pair.second;
             std::string scalarName = "messagesReceivedAtRepetition" + std::to_string(repetition);
             recordScalar(scalarName.c_str(), count);
         }
+
+        // Record the count of ALL arrivals (including duplicates) for each repetition number
+        for (const auto& pair : sharedAllRepetitionCounts) {
+            int repetition = pair.first;
+            int count = pair.second;
+            std::string scalarName = "allArrivalsAtRepetition" + std::to_string(repetition);
+            recordScalar(scalarName.c_str(), count);
+        }
+
+        // Record the distribution of unique repetitions received per message
+        // for (const auto& pair : sharedFrameUniqueRepetitions) {
+        //     uniqueRepetitionsPerMessageVector->record((double)pair.second.size());
+        // }
     }
     
     // Note: Vector cleanup is handled in destructor

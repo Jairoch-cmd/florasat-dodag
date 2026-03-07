@@ -26,6 +26,7 @@
 #include "inet/physicallayer/wireless/common/base/packetlevel/FlatRadioBase.h"
 #include "inet/physicallayer/wireless/common/medium/RadioMedium.h"
 #include "inet/common/LayeredProtocolBase.h"
+#include <map>
 
 namespace radio {
 
@@ -71,6 +72,8 @@ public:
     simsignal_t Sat_Dsl_Phy_CustomRadioReceptionFinishedIgnoring;
 
     int countReceptionsFinishedIncorrect = 0;
+
+    std::map<cMessage *, bool> receptionPossibleMap;
 };
 
 }

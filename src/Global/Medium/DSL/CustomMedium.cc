@@ -32,6 +32,7 @@
 #include "inet/physicallayer/wireless/common/contract/packetlevel/IErrorModel.h"
 
 #include "Global/Utilities/libnorad/cEcef.h"
+#include "Global/Antenna/Mobility/TerminalSatelliteGeometry.h"
 #include "Global/Messages/_20_Data_Link/Base_MacFrame_m.h"
 #include "Global/Transceiver/CustomTransmission.h"
 
@@ -42,49 +43,6 @@
 using namespace physicallayer;
 using namespace mobility;
 using namespace mac;
-
-namespace
-{
-
-    std::pair<double, double> computeTerminalSatelliteElevationAzimuthDeg(double terminalLatDeg, double terminalLonDeg, double terminalAltKm,
-                                                                          double satelliteLatDeg, double satelliteLonDeg, double satelliteAltKm)
-    {
-        EV << "Terminal latitude: " << terminalLatDeg << " deg, longitude: " << terminalLonDeg << " deg, altitude: " << terminalAltKm << " km" << endl;
-        EV << "Satellite latitude: " << satelliteLatDeg << " deg, longitude: " << satelliteLonDeg << " deg, altitude: " << satelliteAltKm << " km" << endl;
-
-        cEcef terminalEcef(terminalLatDeg, terminalLonDeg, terminalAltKm);
-        cEcef satelliteEcef(satelliteLatDeg, satelliteLonDeg, satelliteAltKm);
-
-        EV << "Terminal ECEF coordinates: x=" << terminalEcef.getX() << " km, y=" << terminalEcef.getY() << " km, z=" << terminalEcef.getZ() << " km" << endl;
-        EV << "Satellite ECEF coordinates: x=" << satelliteEcef.getX() << " km, y=" << satelliteEcef.getY() << " km, z=" << satelliteEcef.getZ() << " km" << endl;
-
-        const double dx = (satelliteEcef.getX() - terminalEcef.getX()) / 1000.0; // Convert to km;
-        const double dy = (satelliteEcef.getY() - terminalEcef.getY()) / 1000.0; // Convert to km;
-        const double dz = (satelliteEcef.getZ() - terminalEcef.getZ()) / 1000.0; // Convert to km;
-
-        EV << "Delta ECEF coordinates: dx=" << dx << " km, dy=" << dy << " km, dz=" << dz << " km" << endl;
-
-        const double latRad = deg2rad(terminalLatDeg);
-        const double lonRad = deg2rad(terminalLonDeg);
-        const double sinLat = std::sin(latRad);
-        const double cosLat = std::cos(latRad);
-        const double sinLon = std::sin(lonRad);
-        const double cosLon = std::cos(lonRad);
-
-        EV << "Terminal sin/cos lat/lon: sinLat=" << sinLat << ", cosLat=" << cosLat << ", sinLon=" << sinLon << ", cosLon=" << cosLon << endl;
-
-        const double east = -sinLon * dx + cosLon * dy;
-        const double north = -sinLat * cosLon * dx - sinLat * sinLon * dy + cosLat * dz;
-        const double up = cosLat * cosLon * dx + cosLat * sinLon * dy + sinLat * dz;
-
-        EV << "Local ENU coordinates: east=" << east << " km, north=" << north << " km, up=" << up << " km" << endl;
-
-        const double horizontal = std::sqrt(east * east + north * north);
-
-        return {rad2deg(std::atan2(up, horizontal)), rad2deg(std::atan2(east, north))};
-    }
-
-}
 
 namespace medium
 {
@@ -107,7 +65,7 @@ namespace medium
             minimumElevationTermSat = par("minimumElevationTermSat").doubleValue();
             mapX = std::atoi(getParentModule()->getDisplayString().getTagArg("bgb", 0));
             mapY = std::atoi(getParentModule()->getDisplayString().getTagArg("bgb", 1));
-            ignoreInterference = par("ignoreInterference").boolValue();
+            enableCollisions = par("enableCollisions").boolValue();
             expectedAzimuthVector = new cOutVector("Expected Receiver Azimuth (deg)");
             expectedElevationVector = new cOutVector("Expected Receiver Elevation (deg)");
         }
@@ -172,7 +130,6 @@ namespace medium
 
     bool CustomMedium::isInCommunicationRange(const ITransmission *transmission, const Coord &startPosition, const Coord &endPosition) const
     {
-        EV << "CustomMedium::isInCommunicationRange" << endl;
         m maxCommunicationRange = mediumLimitCache->getMaxCommunicationRange();
 
         const CustomTransmission *customTransmission = check_and_cast<const CustomTransmission *>(transmission);
@@ -275,9 +232,11 @@ namespace medium
 
         if (hasElevationMetric)
         {
-            auto [elevationDeg, azimuthDeg] = computeTerminalSatelliteElevationAzimuthDeg(terminalLatDeg, terminalLonDeg, terminalAltKm,
-                                                                                          satelliteLatDeg, satelliteLonDeg, satelliteAltKm);
-            EV << "Elevation between terminal and satellite : " << elevationDeg << " deg (min " << minimumElevationTermSat << ")" << endl;
+            auto angles = antenna::mobility::computeTerminalSatelliteElevationAzimuth(terminalLatDeg, terminalLonDeg, terminalAltKm,
+                                                                                       satelliteLatDeg, satelliteLonDeg, satelliteAltKm);
+            double elevationDeg = angles.elevationDeg;
+            double azimuthDeg = angles.azimuthDeg;
+            EV_DETAIL << "Elevation between terminal and satellite : " << elevationDeg << " deg (min " << minimumElevationTermSat << ")" << endl;
             bool isVisible = elevationDeg >= minimumElevationTermSat;
             globalPotentialReceiver = nullptr;
             if (isVisible)
@@ -391,7 +350,7 @@ namespace medium
     //     std::vector<const IReception *> *interferingReceptions = new std::vector<const IReception *>();
     //     for (const auto interferingTransmission : *interferingTransmissions)
     //         if (isInterferingTransmission(interferingTransmission, listening))
-    //             if (!ignoreInterference) {
+    //             if (!enableCollisions) {
     //                 interferingReceptions->push_back(getReception(radio, interferingTransmission));
     //             } else {
     //                 interferingReceptions->push_back(0);
@@ -411,8 +370,9 @@ namespace medium
         {
             if (transmission != interferingTransmission && isInterferingTransmission(interferingTransmission, reception))
             {
-                if (!ignoreInterference)
+                if (enableCollisions)
                 {
+                    EV_DETAIL << "Interfering transmission: " << interferingTransmission << endl;
                     interferingReceptions->push_back(getReception(radio, interferingTransmission));
                 }
                 else

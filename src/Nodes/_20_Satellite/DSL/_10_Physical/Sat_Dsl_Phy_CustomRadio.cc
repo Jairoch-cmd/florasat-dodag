@@ -190,9 +190,8 @@ void Sat_Dsl_Phy_CustomRadio::startReception(cMessage *timer, IRadioSignal::Sign
     
     if (isReceiverMode(radioMode) && arrival->getStartTime(part) == simTime()) {
         auto transmission = signal->getTransmission();
-        auto decision = medium->getReceptionDecision(this, signal->getListening(), transmission, part);
-        const bool isReceptionPossible = decision->isReceptionPossible();
-        
+        auto isReceptionPossible = medium->isReceptionAttempted(this, transmission, part);
+
         EV << "Sat_Dsl_Phy_CustomRadio::startReception - Checking reception possibility for " << (IWirelessSignal *)signal << " " << IRadioSignal::getSignalPartName(part) << " as " << reception << ": " << (isReceptionPossible ? "possible" : "impossible") << endl;
         
         if (isReceptionPossible) {
@@ -201,6 +200,7 @@ void Sat_Dsl_Phy_CustomRadio::startReception(cMessage *timer, IRadioSignal::Sign
             emit(Sat_Dsl_Phy_CustomRadioReceptionStarted, satIndex);
         }
         
+        receptionPossibleMap[timer] = isReceptionPossible;
         concurrentReceptions.push_back(timer);
         emit(receptionStartedSignal, check_and_cast<const cObject *>(reception));
     }
@@ -239,16 +239,17 @@ void Sat_Dsl_Phy_CustomRadio::endReception(cMessage *timer)
 
     if (isReceiverMode(radioMode) && arrival->getEndTime() == simTime()) {
         auto transmission = signal->getTransmission();
-        auto decision = medium->getReceptionDecision(this, signal->getListening(), transmission, part);
-        const bool isReceptionSuccessful = decision->isReceptionSuccessful();
+        const bool isReceptionSuccessful = medium->isReceptionSuccessful(this, transmission, part);
+        const bool isReceptionPossible = receptionPossibleMap.count(timer) ? receptionPossibleMap[timer] : false;
+        receptionPossibleMap.erase(timer);
         
-        EV_INFO << "Reception ended: " << (isReceptionSuccessful ? "successfully" : "unsuccessfully") << " for "
+        EV_INFO << "Reception ended: " << ((isReceptionPossible && isReceptionSuccessful) ? "successfully" : "unsuccessfully") << " for "
                 << (IWirelessSignal *)signal << " " << IRadioSignal::getSignalPartName(part) << " as " << reception << endl;
 
         auto macFrame = medium->receivePacket(this, signal);
         take(macFrame);
 
-        if (isReceptionSuccessful) {
+        if (isReceptionPossible && isReceptionSuccessful) {
             Sat_Dsl_Phy_CustomRadioReceptionFinishedCorrect_counter++;
             emit(Sat_Dsl_Phy_CustomRadioReceptionFinishedCorrect, satIndex);
             sendUp(macFrame);
@@ -280,6 +281,7 @@ void Sat_Dsl_Phy_CustomRadio::abortReception(cMessage *timer)
     
     EV_INFO << "Reception aborted: for " << (IWirelessSignal *)signal << " " << IRadioSignal::getSignalPartName(part) << " as " << reception << endl;
     
+    receptionPossibleMap.erase(timer);
     concurrentReceptions.remove(timer);
     updateTransceiverState();
     updateTransceiverPart();

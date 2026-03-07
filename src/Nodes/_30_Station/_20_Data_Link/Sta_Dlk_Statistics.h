@@ -3,6 +3,7 @@
 
 #include <omnetpp.h>
 #include <unordered_map>
+#include <unordered_set>
 #include <map>
 #include "inet/common/packet/Packet.h"
 
@@ -34,13 +35,16 @@ private:
     
     // Static tracking across all GS instances
     static std::unordered_map<int, bool> sharedUniqueFrames; // For tracking unique frames
-    static std::unordered_map<int, int> sharedRepetitionCounts; // Track count of frames by repetition number
+    static std::unordered_map<int, int> sharedRepetitionCounts; // Track count of unique frames by repetition number
+    static std::unordered_map<int, int> sharedAllRepetitionCounts; // Track count of ALL arrivals by repetition number (including duplicates)
+    static std::unordered_map<int, std::unordered_set<int>> sharedFrameUniqueRepetitions; // Maps frame ID to set of unique repetition numbers received
 
     // Vector recorders for delays
     std::map<int, cOutVector*> sendingDelayVectors;    // Maps node ID to its vector
     std::map<int, cOutVector*> generationDelayVectors; // Maps node ID to its vector
     cOutVector* allSendingDelayVector = nullptr;       // Combined vector for all nodes
     cOutVector* allGenerationDelayVector = nullptr;    // Combined vector for all nodes
+    cOutVector* uniqueRepetitionsPerMessageVector = nullptr; // Records count of unique repetitions per message (for distribution)
 };
 
 }

@@ -41,8 +41,8 @@ module Sat_Dsl_Phy_CustomRadio extends FlatRadioBase
         @statistic[Sat_Dsl_Phy_CustomRadioReceptionStarted](source=Sat_Dsl_Phy_CustomRadioReceptionStarted; record=vector);
         @statistic[Sat_Dsl_Phy_CustomRadioReceptionFinishedCorrect](source=Sat_Dsl_Phy_CustomRadioReceptionFinishedCorrect; record=vector);
         @statistic[Sat_Dsl_Phy_CustomRadioReceptionFinishedIgnoring](source=Sat_Dsl_Phy_CustomRadioReceptionFinishedIgnoring; record=vector);
-
-        centerFrequency = 401.63 MHz;  // VHF satellite frequency
+        
+        centerFrequency = default(401.63 MHz); 
         bandwidth = default(0.25 MHz);
 
         *.bitrate = default(250 kbps);
@@ -50,9 +50,7 @@ module Sat_Dsl_Phy_CustomRadio extends FlatRadioBase
         transmitter.headerLength = 5 B;
 
         receiver.energyDetection = default(-90dBm);
-        receiver.sensitivity = default(-137dBm);
         receiver.minInterferencePower = default(-120dBm);
-        receiver.snirThreshold = default(-8 dB);
         transmitter.power = default(27mW);
         transmitter.preambleDuration = 0.001s;
 

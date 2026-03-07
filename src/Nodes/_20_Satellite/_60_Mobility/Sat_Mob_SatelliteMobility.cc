@@ -1,5 +1,6 @@
 #include "omnetpp/csimulation.h"
 #include "Sat_Mob_SatelliteMobility.h"
+#include "Global/Utilities/libnorad/cEcef.h"
 
 
 namespace mobility {
@@ -9,6 +10,8 @@ Define_Module(Sat_Mob_SatelliteMobility);
 Sat_Mob_SatelliteMobility::Sat_Mob_SatelliteMobility() {
     mapX = 0;
     mapY = 0;
+    realVelocity = inet::Coord::ZERO;
+    lastRealPosition = inet::Coord::ZERO;
 }
 
 void Sat_Mob_SatelliteMobility::initialize(int stage) {
@@ -102,11 +105,30 @@ void Sat_Mob_SatelliteMobility::updatePosition(SimTime currentTime) {
     currentPosition.y = getYCanvas(norad->getLatitude());   // y canvas position, latitude projection
     currentPosition.z = norad->getAltitude();               // real satellite altitude in km
 
+    // Calculate velocity based on canvas projection (for display purposes)
     velocity = (currentPosition - lastPosition) / (currentTime - lastUpdate).dbl();
+    
+    // Calculate real velocity based on ECEF coordinates
+    // Convert current lon/lat/alt to ECEF coordinates
+    cEcef currentEcef(norad->getLatitude(), norad->getLongitude(), norad->getAltitude());
+    inet::Coord currentRealPosition(currentEcef.getX(), currentEcef.getY(), currentEcef.getZ());
+    
+    // Calculate real velocity (km/s) from ECEF position difference
+    if (lastUpdate > SimTime::ZERO) {
+        double timeDelta = (currentTime - lastUpdate).dbl();
+        if (timeDelta > 0) {
+            realVelocity = (currentRealPosition - lastRealPosition) / timeDelta;
+        }
+    }
+    
+    // Update last real position for next iteration
+    lastRealPosition = currentRealPosition;
+    
     orient();
 
     raiseErrorIfOutside();
     emitMobilityStateChangedSignal();
+    lastUpdate = currentTime;
 }
 
 void Sat_Mob_SatelliteMobility::orient() {
@@ -155,6 +177,10 @@ const inet::Quaternion& Sat_Mob_SatelliteMobility::getCurrentAngularPosition() {
 const inet::Quaternion& Sat_Mob_SatelliteMobility::getCurrentAngularVelocity() {
     // updatePosition(simTime());
     return angularVelocity;
+}
+
+const inet::Coord& Sat_Mob_SatelliteMobility::getRealVelocity() const {
+    return realVelocity;
 }
 }  // namespace mobility
 

@@ -34,9 +34,9 @@ simple Sat_Net_PacketHandler {
         @signal[packetSent](type=inet::Packet);
         @signal[packetDropped](type=inet::Packet);
         
-        @statistic[packetsReceived](source=packetReceived; record=count,vector);
-        @statistic[packetsSent](source=packetSent; record=count,vector);
-        @statistic[packetsDropped](source=packetDropped; record=count,vector);
+        @statistic[packetsReceived](source=packetReceived; record=count);
+        @statistic[packetsSent](source=packetSent; record=count);
+        @statistic[packetsDropped](source=packetDropped; record=count);
     
     gates:
         // ISL gates

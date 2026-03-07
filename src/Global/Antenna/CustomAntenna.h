@@ -47,6 +47,11 @@ protected:
         virtual double getMinGain() const override;
         virtual double getMaxGain() const override;
         virtual double computeGain(const Quaternion& direction) const override;
+        /**
+         * Compute gain directly from elevation (theta) and azimuth (phi) in radians.
+         * This avoids the Quaternion conversion when angles are already known.
+         */
+        double computeGainFromAngles(double theta_rad, double phi_rad) const;
         virtual std::ostream& printToStream(std::ostream& stream, int level, int evFlags = 0) const override;
     };
 
@@ -59,6 +64,11 @@ protected:
 
 public:
     virtual Ptr<const IAntennaGain> getGain() const override { return gain; }
+    /**
+     * Compute gain directly from elevation (theta) and azimuth (phi) in radians.
+     * Delegates to AntennaGain::computeGainFromAngles.
+     */
+    double computeGainFromAngles(double theta_rad, double phi_rad) const;
     virtual std::ostream& printToStream(std::ostream& stream, int level, int evFlags = 0) const override;
 };
 

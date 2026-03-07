@@ -41,6 +41,15 @@ module Ter_Dlk_KiWan extends MacProtocolBase like IMacProtocol
         double detectSuccessExtraMin @unit(s) = default(0.075s);  // Min extra listen when detected
         double detectSuccessExtraMax @unit(s) = default(1.670s);  // Max extra listen when detected
         double detectMissExtra @unit(s) = default(1.670s);        // Extra listen when miss in view
+
+        // Satellite detection transmission policy
+        bool neededLocalisation = default(true);                  // true: spread tx over successful windows, false: burst after first successful detection
+        int satDetectMaxSuccessfulWindows = default(4);           // Max successful windows allowed to transmit for one packet
+        int satDetectTxPerSuccessfulWindow = default(1);          // Tx per successful window in localisation mode
+        int satDetectBurstTxCount = default(4);                   // Tx count in burst mode (no localisation)
+        double satDetectBurstTxIdleMin @unit(s) = default(1s);    // Min idle between burst tx
+        double satDetectBurstTxIdleMax @unit(s) = default(1s);    // Max idle between burst tx
+        bool satDetectCloseWindowAfterWindowTxDone = default(true); // Close current window as soon as planned tx are done
         
         // lora parameters
         int LoRaSF = default(10);
