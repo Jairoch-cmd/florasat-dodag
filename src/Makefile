@@ -2,7 +2,7 @@
 # OMNeT++/OMNEST Makefile for $(LIB_PREFIX)florasat
 #
 # This file was generated with the command:
-#  opp_makemake --make-so -f --deep -o florasat -O out -KINET4_5_PROJ=/home/bct4994/Documents/Omnet6.3/inet4.5 -DINET_IMPORT -I. -I$$\(INET4_5_PROJ\)/src -L/usr/local/opt/openssl/lib -L/home/juanfraire/git/leosatellites -L$$\(INET4_5_PROJ\)/src -lINET$$\(D\)
+#  opp_makemake --make-so -f --deep -o florasat -O out -KINET4_5_PROJ=../../inet4.5 -DINET_IMPORT -I. -I$$\(INET4_5_PROJ\)/src -L/usr/local/opt/openssl/lib -L/home/juanfraire/git/leosatellites -L$$\(INET4_5_PROJ\)/src -lINET$$\(D\)
 #
 
 # Name of target to be created (-o option)
@@ -28,6 +28,7 @@ O = $(PROJECT_OUTPUT_DIR)/$(CONFIGNAME)/$(PROJECTRELATIVE_PATH)
 # Object files for local .cc, .msg and .sm files
 OBJS = \
     $O/Global/Antenna/CustomAntenna.o \
+    $O/Global/Antenna/Mobility/TerminalSatelliteGeometry.o \
     $O/Global/Base/_20_Data_Link/Base_MacProtocol.o \
     $O/Global/Base/_30_Network/Base_Routing.o \
     $O/Global/Base/_30_Network/FailedLink.o \
@@ -163,7 +164,7 @@ MSGFILES = \
 SMFILES =
 
 # Other makefile variables (-K)
-INET4_5_PROJ=/home/bct4994/Documents/Omnet6.3/inet4.5
+INET4_5_PROJ=../../inet4.5
 
 #------------------------------------------------------------------------------
 

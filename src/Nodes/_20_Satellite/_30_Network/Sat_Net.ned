@@ -26,9 +26,9 @@ module Sat_Net
     parameters:
         @class(satellite::Sat_Net_SatelliteRouting);
         @display("i=block/network");
-        
+
         int numGroundLinks = default(60);
-        
+
         // Routing algorithm selection
         string routingType = default("StoreAndForward");
 
@@ -113,8 +113,8 @@ module Sat_Net
 
         lowerInGSL --> packetHandler.lowerInGSL;
         packetHandler.lowerOutGSL --> lowerOutGSL;
-        
-        
-        
-        
+
+
+
+
 }
