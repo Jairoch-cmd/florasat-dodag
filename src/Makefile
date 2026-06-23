@@ -99,6 +99,7 @@ OBJS = \
     $O/Nodes/_10_Terminal/_30_Network/GroundForwardingTable.o \
     $O/Nodes/_10_Terminal/_30_Network/Ter_Net_TerminalRouting.o \
     $O/Nodes/_10_Terminal/_30_Network/routing/ddra/Ter_Net_DDRARouting.o \
+    $O/Nodes/_10_Terminal/_30_Network/routing/dodag/Ter_Net_DODAGRouting.o \
     $O/Nodes/_10_Terminal/_40_Application/Ter_App.o \
     $O/Nodes/_10_Terminal/_60_Mobility/Ter_Mob.o \
     $O/Nodes/_20_Satellite/Sat.o \
