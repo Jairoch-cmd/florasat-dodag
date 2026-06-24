@@ -7,8 +7,12 @@
 
 #include "Ter_Net_DODAGRouting.h"
 
+#include "Routing/Core/DSPA/DijkstraShortestPath.h"
+
 using namespace routing::dodag;
 using namespace ddra;
+
+
 
 namespace routing {
 
@@ -176,6 +180,11 @@ void Ter_Net_DODAGRouting::recalculateRoutes() {
         }
 
         if (firstSat != -1 && lastSat != -1) {
+            selectedGroundStation = dstGs;
+            rootSatellite = lastSat;
+
+            buildDodag(rootSatellite);
+
             setRoute(dstGs, firstSat, lastSat);
             setDistance(dstGs, cDistance, 0);
         }
@@ -253,4 +262,43 @@ void Ter_Net_DODAGRouting::recalculateRoutesDevices() {
     }
 }
 
+
+void Ter_Net_DODAGRouting::buildDodag(int rootSat) {
+    EV << "Ter_Net_DODAGRouting::buildDodag() rootSat = " << rootSat << endl;
+
+    int numSats = topologyControl->getNumberOfSatellites();
+
+    dodagParent.assign(numSats, -1);
+    dodagRank.assign(numSats, INT_MAX);
+
+    rootSatellite = rootSat;
+
+    core::dspa::DijkstraResultFull result =
+        core::dspa::runDijkstraFull(costMatrix, rootSatellite);
+
+    for (int sat = 0; sat < numSats; sat++) {
+        dodagRank[sat] = result.nodes[sat].distance;
+
+        if (sat == rootSatellite) {
+            dodagParent[sat] = -1;
+            EV << "[DODAG] sat " << sat << " is ROOT, rank = 0" << endl;
+            continue;
+        }
+
+        if (result.nodes[sat].distance == INT_MAX) {
+            dodagParent[sat] = -1;
+            EV << "[DODAG] sat " << sat << " unreachable from root" << endl;
+            continue;
+        }
+
+        std::vector<int> path = core::dspa::reconstructPath(result, sat);
+
+        if (path.size() >= 2) {
+            dodagParent[sat] = path[path.size() - 2];
+            EV << "[DODAG] sat " << sat
+               << " parent = " << dodagParent[sat]
+               << ", rank = " << dodagRank[sat] << endl;
+        }
+    }
+}
 }
