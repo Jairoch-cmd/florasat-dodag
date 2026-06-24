@@ -62,6 +62,8 @@ protected:
     void buildDodag(int rootSatellite);
 };
 
+
+
 }
 
 #endif /* NODES__10_TERMINAL__30_NETWORK_ROUTING_DODAG_TER_NET_DODAGROUTING_H_ */
