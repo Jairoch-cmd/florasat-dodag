@@ -7,7 +7,6 @@
 
 #include "Ter_Net_DODAGRouting.h"
 
-#include "Routing/Core/DSPA/DijkstraShortestPath.h"
 
 using namespace routing::dodag;
 using namespace ddra;
