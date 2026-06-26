@@ -14,8 +14,13 @@ namespace routing {
 
 class Sat_Net_DODAGRouting : public Sat_Net_DDRARouting {
 
+public:
+    virtual void handleTopologyChange(bool topologyChanges) override;
+
 protected:
     virtual void initialize(int stage) override;
+
+    void recalculateRoutes();
 
 };
 

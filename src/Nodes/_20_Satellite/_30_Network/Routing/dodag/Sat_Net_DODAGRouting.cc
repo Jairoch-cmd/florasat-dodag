@@ -21,4 +21,92 @@ void Sat_Net_DODAGRouting::initialize(int stage) {
        << endl;
 }
 
+void Sat_Net_DODAGRouting::handleTopologyChange(bool topologyChanges) {
+    EV << "Sat_Net_DODAGRouting::handleTopologyChange" << endl;
+
+    leftDrops = 0;
+    upDrops = 0;
+    rightDrops = 0;
+    downDrops = 0;
+
+    if (topologyChanges || !failedLinks.empty()) {
+        EV << "[SAT DODAG] inside topologyChanges" << endl;
+
+        costMatrix =
+            ((topologycontrol::ConstellationTopologyControl*) topologyControl)->getCostMatrix();
+
+        failedLinks.clear();
+        knownUnroutableSats.clear();
+        clearRoutes();
+
+        applyDynamicRoutes();
+        recalculateRoutes();
+    }
+}
+
+void Sat_Net_DODAGRouting::recalculateRoutes() {
+    EV << "Sat_Net_DODAGRouting::recalculateRoutes()" << endl;
+    EV << "[SAT DODAG] satId: " << satId << endl;
+
+    clearRoutes();
+
+    int numSats = topologyControl->getNumberOfSatellites();
+
+    int leftSatId  = sat->hasLeftSat()  ? sat->getLeftSatId()  : -1;
+    int upSatId    = sat->hasUpSat()    ? sat->getUpSatId()    : -1;
+    int rightSatId = sat->hasRightSat() ? sat->getRightSatId() : -1;
+    int downSatId  = sat->hasDownSat()  ? sat->getDownSatId()  : -1;
+
+    for (int rootSat = 0; rootSat < numSats; rootSat++) {
+
+        if (rootSat == satId) {
+            continue;
+        }
+
+        core::dspa::DijkstraResultFull result =
+            core::dspa::runDijkstraFull(costMatrix, rootSat);
+
+        if (result.nodes[satId].distance == INT_MAX) {
+            EV << "[SAT DODAG] sat " << satId
+               << " cannot reach root " << rootSat << endl;
+            continue;
+        }
+
+        std::vector<int> path = core::dspa::reconstructPath(result, satId);
+
+        if (path.size() < 2) {
+            EV << "[SAT DODAG] invalid path from root "
+               << rootSat << " to sat " << satId << endl;
+            continue;
+        }
+
+        int parentSat = path[path.size() - 2];
+
+        EV << "[SAT DODAG] root = " << rootSat
+           << ", sat = " << satId
+           << ", parent = " << parentSat
+           << ", rank = " << result.nodes[satId].distance
+           << endl;
+
+        if (parentSat == leftSatId) {
+            setRoute(rootSat, ISLDirection::LEFT);
+
+        } else if (parentSat == upSatId) {
+            setRoute(rootSat, ISLDirection::UP);
+
+        } else if (parentSat == rightSatId) {
+            setRoute(rootSat, ISLDirection::RIGHT);
+
+        } else if (parentSat == downSatId) {
+            setRoute(rootSat, ISLDirection::DOWN);
+
+        } else {
+            EV << "[SAT DODAG] parent " << parentSat
+               << " is not a direct neighbor of sat " << satId << endl;
+        }
+    }
+
+    printForwardingTable();
+}
+
 }
