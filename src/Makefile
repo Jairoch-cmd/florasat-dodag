@@ -114,6 +114,7 @@ OBJS = \
     $O/Nodes/_20_Satellite/_30_Network/Sat_Net_SdrModel.o \
     $O/Nodes/_20_Satellite/_30_Network/Sat_Net_StoreAndForward.o \
     $O/Nodes/_20_Satellite/_30_Network/Routing/ddra/Sat_Net_DDRARouting.o \
+    $O/Nodes/_20_Satellite/_30_Network/Routing/dodag/Sat_Net_DODAGRouting.o \
     $O/Nodes/_20_Satellite/_60_Mobility/Sat_Mob_NoradA.o \
     $O/Nodes/_20_Satellite/_60_Mobility/Sat_Mob_Orchestrator.o \
     $O/Nodes/_20_Satellite/_60_Mobility/Sat_Mob_SatelliteMobility.o \
