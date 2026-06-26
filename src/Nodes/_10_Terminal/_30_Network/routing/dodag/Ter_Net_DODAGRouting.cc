@@ -19,6 +19,12 @@ Define_Module(Ter_Net_DODAGRouting);
 
 void Ter_Net_DODAGRouting::initialize(int stage) {
     Ter_Base_Routing::initialize(stage);
+
+    EV << "******** DODAG initialize stage = "
+       << stage
+       << " id = "
+       << id
+       << endl;
 }
 
 void Ter_Net_DODAGRouting::handleTopologyChange(bool topologyChanges) {
@@ -120,6 +126,12 @@ void Ter_Net_DODAGRouting::recalculateRoutes() {
     EV << "numGs: " << numGs << endl;
     EV << "id: " << id << endl;
 
+    int bestGs = -1;
+    int bestRootSat = -1;
+    double bestDistance = INT_MAX;
+
+
+
     for (size_t dstGs = 0; dstGs < numGs; dstGs++) {
         if (!isTerminal) {
             if (dstGs == id) continue;
@@ -179,15 +191,30 @@ void Ter_Net_DODAGRouting::recalculateRoutes() {
         }
 
         if (firstSat != -1 && lastSat != -1) {
-            selectedGroundStation = dstGs;
-            rootSatellite = lastSat;
-
-            buildDodag(rootSatellite);
 
             setRoute(dstGs, firstSat, lastSat);
             setDistance(dstGs, cDistance, 0);
+
+            if (cDistance < bestDistance) {
+                bestDistance = cDistance;
+                bestGs = dstGs;
+                bestRootSat = lastSat;
+            }
         }
     }
+    if (bestGs != -1) {
+
+            selectedGroundStation = bestGs;
+            rootSatellite = bestRootSat;
+
+            EV << "==================================" << endl;
+            EV << "[DODAG] Selected GS = " << bestGs << endl;
+            EV << "[DODAG] Root Satellite = " << bestRootSat << endl;
+            EV << "[DODAG] Distance = " << bestDistance << endl;
+            EV << "==================================" << endl;
+
+            buildDodag(bestRootSat);
+        }
 }
 
 void Ter_Net_DODAGRouting::recalculateRoutesDevices() {
@@ -199,6 +226,8 @@ void Ter_Net_DODAGRouting::recalculateRoutesDevices() {
 
     EV << "numDevices: " << numDevices << endl;
     EV << "id: " << id << endl;
+
+
 
     for (size_t dstDev = 0; dstDev < numDevices; dstDev++) {
         if (isTerminal) {
