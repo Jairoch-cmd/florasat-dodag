@@ -44,6 +44,17 @@ void Sat_Net_DODAGRouting::handleTopologyChange(bool topologyChanges) {
     }
 }
 
+void Sat_Net_DODAGRouting::handlePacket(inet::Packet *pkt) {
+    EV << "========== [SAT DODAG FORWARD TRACE] ==========" << endl;
+    EV << "[SAT DODAG] current satId = " << satId << endl;
+    EV << "[SAT DODAG] packet arrived on gate = " << pkt->getArrivalGate()->getName() << endl;
+    EV << "[SAT DODAG] packet before inherited DDRA handling" << endl;
+    EV << "===============================================" << endl;
+
+    Sat_Net_DDRARouting::handlePacket(pkt);
+}
+
+
 void Sat_Net_DODAGRouting::recalculateRoutes() {
     EV << "Sat_Net_DODAGRouting::recalculateRoutes()" << endl;
     EV << "[SAT DODAG] satId: " << satId << endl;
@@ -51,6 +62,9 @@ void Sat_Net_DODAGRouting::recalculateRoutes() {
     clearRoutes();
 
     int numSats = topologyControl->getNumberOfSatellites();
+
+    dodagParent.assign(numSats, -1);
+    dodagRank.assign(numSats, INT_MAX);
 
     int leftSatId  = sat->hasLeftSat()  ? sat->getLeftSatId()  : -1;
     int upSatId    = sat->hasUpSat()    ? sat->getUpSatId()    : -1;
@@ -60,6 +74,8 @@ void Sat_Net_DODAGRouting::recalculateRoutes() {
     for (int rootSat = 0; rootSat < numSats; rootSat++) {
 
         if (rootSat == satId) {
+            dodagParent[rootSat] = -1;
+            dodagRank[rootSat] = 0;
             continue;
         }
 
@@ -81,6 +97,9 @@ void Sat_Net_DODAGRouting::recalculateRoutes() {
         }
 
         int parentSat = path[path.size() - 2];
+
+        dodagParent[rootSat] = parentSat;
+        dodagRank[rootSat] = result.nodes[satId].distance;
 
         EV << "[SAT DODAG] root = " << rootSat
            << ", sat = " << satId

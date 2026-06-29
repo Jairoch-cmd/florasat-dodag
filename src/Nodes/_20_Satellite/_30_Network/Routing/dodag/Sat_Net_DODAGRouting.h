@@ -16,9 +16,13 @@ class Sat_Net_DODAGRouting : public Sat_Net_DDRARouting {
 
 public:
     virtual void handleTopologyChange(bool topologyChanges) override;
+    virtual void handlePacket(inet::Packet *pkt) override;
 
 protected:
     virtual void initialize(int stage) override;
+
+    std::vector<int> dodagParent;
+    std::vector<int> dodagRank;
 
     void recalculateRoutes();
 
