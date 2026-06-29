@@ -47,7 +47,44 @@ void Sat_Net_DODAGRouting::handleTopologyChange(bool topologyChanges) {
 void Sat_Net_DODAGRouting::handlePacket(inet::Packet *pkt) {
     EV << "========== [SAT DODAG FORWARD TRACE] ==========" << endl;
     EV << "[SAT DODAG] current satId = " << satId << endl;
-    EV << "[SAT DODAG] packet arrived on gate = " << pkt->getArrivalGate()->getName() << endl;
+    EV << "[SAT DODAG] packet arrived on gate = "
+       << pkt->getArrivalGate()->getName() << endl;
+
+    try {
+        inet::Packet *pktCopy = pkt->dup();
+
+        pktCopy->popAtFront<mac::Base_MacFrame>();
+        auto header = pktCopy->removeAtFront<routing::ddra::DDRARoutingHeader>();
+
+        int rootSat = header->getDstSat();
+        int dstGs = header->getDstGs();
+
+        EV << "[SAT DODAG] packet root/dstSat = " << rootSat << endl;
+        EV << "[SAT DODAG] packet dstGs = " << dstGs << endl;
+
+        if (rootSat >= 0 && rootSat < (int)dodagParent.size()) {
+            EV << "[SAT DODAG] parent toward root = "
+               << dodagParent[rootSat] << endl;
+
+            EV << "[SAT DODAG] rank toward root = "
+               << dodagRank[rootSat] << endl;
+
+            if (rootSat != satId) {
+                EV << "[SAT DODAG] nextHop direction = "
+                   << getNextHop(rootSat) << endl;
+            } else {
+                EV << "[SAT DODAG] current satellite is root" << endl;
+            }
+        } else {
+            EV << "[SAT DODAG] root/dstSat not assigned yet" << endl;
+        }
+
+        delete pktCopy;
+
+    } catch (...) {
+        EV << "[SAT DODAG] could not inspect packet header safely" << endl;
+    }
+
     EV << "[SAT DODAG] packet before inherited DDRA handling" << endl;
     EV << "===============================================" << endl;
 
