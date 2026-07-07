@@ -3,6 +3,10 @@
  *
  *  Created on: Jun 26, 2026
  *      Author: Jairo Chacana
+ *
+ *  Satellite-side routing module for the DODAG-based routing prototype.
+ *  This module extends the original DDRA satellite routing behavior by
+ *  building DODAG forwarding tables and tracing packet forwarding decisions.
  */
 
 #include "Sat_Net_DODAGRouting.h"
@@ -24,11 +28,14 @@ void Sat_Net_DODAGRouting::initialize(int stage) {
 void Sat_Net_DODAGRouting::handleTopologyChange(bool topologyChanges) {
     EV << "Sat_Net_DODAGRouting::handleTopologyChange" << endl;
 
+    // Reset drop counters inherited from DDRA.
     leftDrops = 0;
     upDrops = 0;
     rightDrops = 0;
     downDrops = 0;
 
+    // Recalculate DODAG-based forwarding tables whenever the topology changes
+    // or when failed links have been reported.
     if (topologyChanges || !failedLinks.empty()) {
         EV << "[SAT DODAG] inside topologyChanges" << endl;
 
@@ -39,6 +46,7 @@ void Sat_Net_DODAGRouting::handleTopologyChange(bool topologyChanges) {
         knownUnroutableSats.clear();
         clearRoutes();
 
+        // Keep DDRA dynamic route handling and then rebuild the DODAG tables.
         applyDynamicRoutes();
         recalculateRoutes();
     }
@@ -51,6 +59,8 @@ void Sat_Net_DODAGRouting::handlePacket(inet::Packet *pkt) {
        << pkt->getArrivalGate()->getName() << endl;
 
     try {
+        // Work on a copy only for inspection, so the original packet can still
+        // be forwarded by the inherited DDRA packet handler.
         inet::Packet *pktCopy = pkt->dup();
 
         pktCopy->popAtFront<mac::Base_MacFrame>();
@@ -62,6 +72,8 @@ void Sat_Net_DODAGRouting::handlePacket(inet::Packet *pkt) {
         int rootSat = header->getDstSat();
         int dstGs = header->getDstGs();
 
+        // Build a local key to detect duplicated copies processed by this
+        // satellite. This avoids unnecessary re-forwarding of replicated packets.
         std::string packetKey =
             std::to_string(routingTag->getSrcId()) + "_" +
             std::to_string(header->getSrcGs()) + "_" +
@@ -92,6 +104,7 @@ void Sat_Net_DODAGRouting::handlePacket(inet::Packet *pkt) {
         EV << "[DODAG CHECK] packetRoot = "
            << rootSat << endl;
 
+        // Check the DODAG information associated with the packet root.
         if (rootSat >= 0 && rootSat < (int)dodagParent.size()) {
 
             EV << "[DODAG CHECK] parent toward root = "
@@ -122,10 +135,10 @@ void Sat_Net_DODAGRouting::handlePacket(inet::Packet *pkt) {
     EV << "[SAT DODAG] packet before inherited DDRA handling" << endl;
     EV << "===============================================" << endl;
 
+    // Actual forwarding is still performed by the DDRA packet handling
+    // mechanism, using the forwarding table built by this module.
     Sat_Net_DDRARouting::handlePacket(pkt);
 }
-
-
 
 void Sat_Net_DODAGRouting::recalculateRoutes() {
     EV << "Sat_Net_DODAGRouting::recalculateRoutes()" << endl;
@@ -135,6 +148,7 @@ void Sat_Net_DODAGRouting::recalculateRoutes() {
 
     int numSats = topologyControl->getNumberOfSatellites();
 
+    // One parent and one rank are stored for each possible DODAG root.
     dodagParent.assign(numSats, -1);
     dodagRank.assign(numSats, INT_MAX);
 
@@ -143,6 +157,7 @@ void Sat_Net_DODAGRouting::recalculateRoutes() {
     int rightSatId = sat->hasRightSat() ? sat->getRightSatId() : -1;
     int downSatId  = sat->hasDownSat()  ? sat->getDownSatId()  : -1;
 
+    // Build local forwarding information for every possible DODAG root.
     for (int rootSat = 0; rootSat < numSats; rootSat++) {
 
         if (rootSat == satId) {
@@ -151,6 +166,7 @@ void Sat_Net_DODAGRouting::recalculateRoutes() {
             continue;
         }
 
+        // Compute shortest paths from the root satellite to the constellation.
         core::dspa::DijkstraResultFull result =
             core::dspa::runDijkstraFull(costMatrix, rootSat);
 
@@ -160,6 +176,7 @@ void Sat_Net_DODAGRouting::recalculateRoutes() {
             continue;
         }
 
+        // Reconstruct the path and select the previous node as parent.
         std::vector<int> path =
             core::dspa::reconstructPath(result, satId);
 
@@ -180,6 +197,7 @@ void Sat_Net_DODAGRouting::recalculateRoutes() {
            << ", rank = " << result.nodes[satId].distance
            << endl;
 
+        // Translate the selected parent into the corresponding ISL direction.
         if (parentSat == leftSatId) {
             setRoute(rootSat, ISLDirection::LEFT);
 
@@ -201,4 +219,5 @@ void Sat_Net_DODAGRouting::recalculateRoutes() {
     printForwardingTable();
 }
 
+} // namespace routing
 }

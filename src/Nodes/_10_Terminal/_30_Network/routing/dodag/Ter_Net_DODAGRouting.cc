@@ -3,6 +3,11 @@
  *
  *  Created on: Jun 23, 2026
  *      Author: Jairo Chacana
+ *
+ *  Terminal/Ground Station routing module implementing the proposed
+ *  DODAG-based routing algorithm. This module is responsible for
+ *  selecting visible satellites, computing candidate routes,
+ *  building DODAGs and preparing packet replication.
  */
 
 #include "Ter_Net_DODAGRouting.h"
@@ -28,6 +33,7 @@ void Ter_Net_DODAGRouting::initialize(int stage) {
        << endl;
 }
 
+// Recompute routing information whenever the constellation topology changes.
 void Ter_Net_DODAGRouting::handleTopologyChange(bool topologyChanges) {
     if (topologyChanges || !failedLinks.empty()) {
         costMatrix = ((topologycontrol::ConstellationTopologyControl*)topologyControl)->getCostMatrix();
@@ -48,6 +54,8 @@ void Ter_Net_DODAGRouting::handleTopologyChangeDevices(bool topologyChanges) {
     }
 }
 
+
+// Create the routing header used by the DODAG forwarding process.
 void Ter_Net_DODAGRouting::prepareSendPacket(inet::Packet* pkt, int firstSat, int lastSat, int dstGs) {
     auto header = makeShared<DDRARoutingHeader>();
 
@@ -117,6 +125,11 @@ void Ter_Net_DODAGRouting::handlePacket(inet::Packet* pkt) {
     recalculateRoutes();
 }
 
+
+
+// Main routing procedure executed after every topology update.
+// It selects visible satellites, computes candidate routes,
+// chooses independent DODAG roots and builds one DODAG per route.
 void Ter_Net_DODAGRouting::recalculateRoutes() {
     EV << "Ter_Net_DODAGRouting::recalculateRoutes()" << endl;
 
@@ -127,6 +140,8 @@ void Ter_Net_DODAGRouting::recalculateRoutes() {
     const std::set<int>& currentVisibleSatellites =
         isTerminal ? ld->getSatellites() : gs->getSatellites();
 
+
+    // Store all satellites currently visible from this terminal.
     for (int sat : currentVisibleSatellites) {
         visibleSatellites.push_back(sat);
     }
@@ -149,6 +164,8 @@ void Ter_Net_DODAGRouting::recalculateRoutes() {
     int bestRootSat = -1;
     double bestDistance = INT_MAX;
 
+
+    // Evaluate every reachable Ground Station and compute candidate routes.
     for (size_t dstGs = 0; dstGs < numGs; dstGs++) {
         if (!isTerminal) {
             if (dstGs == id) continue;
@@ -193,7 +210,11 @@ void Ter_Net_DODAGRouting::recalculateRoutes() {
                 if (stillConnectedSats.size() == 0) continue;
             }
 
+
             core::dspa::DijkstraResultEarlyAbort result =
+
+                    // Compute the minimum-cost path from the visible satellite
+                    // to any satellite connected to the evaluated Ground Station.
                 core::dspa::runDijkstraEarlyAbort(costMatrix, pFirstSat, stillConnectedSats);
 
             int distance = result.nodes[result.dst].distance;
@@ -232,6 +253,7 @@ void Ter_Net_DODAGRouting::recalculateRoutes() {
         }
     }
 
+    // Sort candidate routes by increasing path cost.
     std::sort(candidateRoutes.begin(), candidateRoutes.end(),
         [](const DodagCandidateRoute& a, const DodagCandidateRoute& b) {
             return a.distance < b.distance;
@@ -255,6 +277,7 @@ void Ter_Net_DODAGRouting::recalculateRoutes() {
 
     selectedReplicationRoutes.clear();
 
+    // Select one independent DODAG route for each visible satellite.
     for (int visibleSat : visibleSatellites) {
 
         DodagCandidateRoute bestRoute;
@@ -323,6 +346,8 @@ void Ter_Net_DODAGRouting::recalculateRoutes() {
     }
 }
 
+
+// Compute routing tables used for terminal-to-terminal communications.
 void Ter_Net_DODAGRouting::recalculateRoutesDevices() {
     EV << "Ter_Net_DODAGRouting::recalculateRoutesDevices()" << endl;
 
@@ -397,6 +422,10 @@ void Ter_Net_DODAGRouting::recalculateRoutesDevices() {
 }
 
 
+
+// Build the DODAG rooted at the selected satellite.
+// Dijkstra is executed once and the resulting shortest-path tree
+// is converted into parent/rank information.
 void Ter_Net_DODAGRouting::buildDodag(int rootSat) {
     EV << "Ter_Net_DODAGRouting::buildDodag() rootSat = " << rootSat << endl;
 
@@ -425,6 +454,7 @@ void Ter_Net_DODAGRouting::buildDodag(int rootSat) {
             continue;
         }
 
+        // Reconstruct the shortest path and store the parent of each node.
         std::vector<int> path = core::dspa::reconstructPath(result, sat);
 
         if (path.size() >= 2) {
