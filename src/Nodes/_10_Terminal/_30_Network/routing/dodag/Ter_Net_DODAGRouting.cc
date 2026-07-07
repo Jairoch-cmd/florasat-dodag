@@ -6,6 +6,7 @@
  */
 
 #include "Ter_Net_DODAGRouting.h"
+#include <algorithm>
 
 
 using namespace routing::dodag;
@@ -120,6 +121,24 @@ void Ter_Net_DODAGRouting::recalculateRoutes() {
     EV << "Ter_Net_DODAGRouting::recalculateRoutes()" << endl;
 
     clearRoutesGS();
+    candidateRoutes.clear();
+    visibleSatellites.clear();
+
+    const std::set<int>& currentVisibleSatellites =
+        isTerminal ? ld->getSatellites() : gs->getSatellites();
+
+    for (int sat : currentVisibleSatellites) {
+        visibleSatellites.push_back(sat);
+    }
+
+    EV << "==================================" << endl;
+    EV << "[DODAG REPLICATION] Visible satellites for node " << id << endl;
+
+    for (int sat : visibleSatellites) {
+        EV << "[DODAG REPLICATION] visible sat = " << sat << endl;
+    }
+
+    EV << "==================================" << endl;
 
     int numGs = topologyControl->getNumberOfGroundstations();
 
@@ -129,8 +148,6 @@ void Ter_Net_DODAGRouting::recalculateRoutes() {
     int bestGs = -1;
     int bestRootSat = -1;
     double bestDistance = INT_MAX;
-
-
 
     for (size_t dstGs = 0; dstGs < numGs; dstGs++) {
         if (!isTerminal) {
@@ -181,7 +198,19 @@ void Ter_Net_DODAGRouting::recalculateRoutes() {
 
             int distance = result.nodes[result.dst].distance;
 
+            if (distance == INT_MAX) {
+                continue;
+            }
+
             setAllRoutes(dstGs, pFirstSat, result.dst);
+
+            DodagCandidateRoute candidate;
+            candidate.firstSat = pFirstSat;
+            candidate.lastSat = result.dst;
+            candidate.dstGs = dstGs;
+            candidate.distance = distance;
+
+            candidateRoutes.push_back(candidate);
 
             if (distance < cDistance) {
                 firstSat = pFirstSat;
@@ -202,19 +231,96 @@ void Ter_Net_DODAGRouting::recalculateRoutes() {
             }
         }
     }
-    if (bestGs != -1) {
 
-            selectedGroundStation = bestGs;
-            rootSatellite = bestRootSat;
-
-            EV << "==================================" << endl;
-            EV << "[DODAG] Selected GS = " << bestGs << endl;
-            EV << "[DODAG] Root Satellite = " << bestRootSat << endl;
-            EV << "[DODAG] Distance = " << bestDistance << endl;
-            EV << "==================================" << endl;
-
-            buildDodag(bestRootSat);
+    std::sort(candidateRoutes.begin(), candidateRoutes.end(),
+        [](const DodagCandidateRoute& a, const DodagCandidateRoute& b) {
+            return a.distance < b.distance;
         }
+    );
+
+    EV << "==================================" << endl;
+    EV << "[DODAG] Candidate routes ordered by cost" << endl;
+
+    for (size_t i = 0; i < candidateRoutes.size(); i++) {
+        EV << "[DODAG] #" << i + 1
+           << " dstGs = " << candidateRoutes[i].dstGs
+           << ", firstSat = " << candidateRoutes[i].firstSat
+           << ", root/lastSat = " << candidateRoutes[i].lastSat
+           << ", cost = " << candidateRoutes[i].distance
+           << endl;
+    }
+
+    EV << "==================================" << endl;
+    EV << "[DODAG] Routes selected for replication" << endl;
+
+    selectedReplicationRoutes.clear();
+
+    for (int visibleSat : visibleSatellites) {
+
+        DodagCandidateRoute bestRoute;
+        bool foundRoute = false;
+
+        for (const auto& r : candidateRoutes) {
+
+            if (r.firstSat != visibleSat) {
+                continue;
+            }
+
+            if (r.lastSat != visibleSat) {
+                continue;
+            }
+
+            if (!foundRoute || r.distance < bestRoute.distance) {
+                bestRoute = r;
+                foundRoute = true;
+            }
+        }
+
+        if (foundRoute) {
+            selectedReplicationRoutes.push_back(bestRoute);
+
+            EV << "[DODAG] copy "
+               << selectedReplicationRoutes.size() - 1
+               << " -> firstSat = " << bestRoute.firstSat
+               << ", root/lastSat = " << bestRoute.lastSat
+               << ", dstGs = " << bestRoute.dstGs
+               << ", cost = " << bestRoute.distance
+               << endl;
+        } else {
+            EV << "[DODAG] visible sat " << visibleSat
+               << " cannot be used as independent DODAG root at this topology instant"
+               << endl;
+        }
+    }
+
+    EV << "[DODAG] Total selected routes = "
+       << selectedReplicationRoutes.size()
+       << endl;
+
+    EV << "==================================" << endl;
+
+    if (!selectedReplicationRoutes.empty()) {
+
+        EV << "==================================" << endl;
+        EV << "[DODAG] Building one DODAG per selected route" << endl;
+
+        for (const auto& route : selectedReplicationRoutes) {
+
+            selectedGroundStation = route.dstGs;
+            rootSatellite = route.lastSat;
+
+            EV << "[DODAG] Build DODAG for copy"
+               << " firstSat = " << route.firstSat
+               << ", rootSat = " << route.lastSat
+               << ", dstGs = " << route.dstGs
+               << ", cost = " << route.distance
+               << endl;
+
+            buildDodag(route.lastSat);
+        }
+
+        EV << "==================================" << endl;
+    }
 }
 
 void Ter_Net_DODAGRouting::recalculateRoutesDevices() {
@@ -328,5 +434,9 @@ void Ter_Net_DODAGRouting::buildDodag(int rootSat) {
                << ", rank = " << dodagRank[sat] << endl;
         }
     }
+}
+
+const std::vector<DodagCandidateRoute>& Ter_Net_DODAGRouting::getSelectedReplicationRoutes() const {
+    return selectedReplicationRoutes;
 }
 }

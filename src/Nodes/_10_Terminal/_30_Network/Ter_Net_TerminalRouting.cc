@@ -5,6 +5,8 @@
  *      Author: ylnner
  */
 
+#include "Nodes/_10_Terminal/_30_Network/routing/dodag/Ter_Net_DODAGRouting.h"
+#include <vector>
 
 #include "Ter_Net_TerminalRouting.h"
 #include <string>
@@ -38,21 +40,61 @@ void Ter_Net_TerminalRouting::initialize(int stage){
 }
 
 void Ter_Net_TerminalRouting::handleMessage(cMessage *msg) {
-    // This module is a compound module with @class annotation for statistics collection.
-    // All messages should be routed through NED connections to the routing submodule.
-
     Packet *pkt = check_and_cast<Packet *>(msg);
-    if (routingModule) {
-        // Add a RoutingHeader to the packet
-        routingModule->prepareSendPacket(pkt, -1, -1, -1);
-        routingModule->handlePacket(pkt);
 
-        //Send to the next module
-        send(pkt, "lowerOut");
-    } else {
+    if (!routingModule) {
         EV_ERROR << "Routing module not available, dropping packet" << endl;
-        //dropPacket(pkt, PacketDropReason::NO_ROUTE_FOUND, false);
+        return;
     }
+
+    auto dodagRouting =
+        dynamic_cast<routing::Ter_Net_DODAGRouting *>(routingModule);
+
+    if (dodagRouting) {
+        const auto& routes = dodagRouting->getSelectedReplicationRoutes();
+
+        if (!routes.empty()) {
+            EV << "[DODAG REPLICATION] Sending packet with "
+               << routes.size()
+               << " route(s)" << endl;
+
+            std::vector<Packet *> packets;
+
+            packets.push_back(pkt);
+
+            for (size_t i = 1; i < routes.size(); i++) {
+                packets.push_back(pkt->dup());
+            }
+
+            for (size_t i = 0; i < routes.size(); i++) {
+                const auto& route = routes[i];
+                Packet *outPkt = packets[i];
+
+                EV << "[DODAG REPLICATION] TX copy " << i
+                   << " firstSat = " << route.firstSat
+                   << ", rootSat = " << route.lastSat
+                   << ", dstGs = " << route.dstGs
+                   << endl;
+
+                routingModule->prepareSendPacket(
+                    outPkt,
+                    route.firstSat,
+                    route.lastSat,
+                    route.dstGs
+                );
+
+                routingModule->handlePacket(outPkt);
+
+                send(outPkt, "lowerOut");
+            }
+
+            return;
+        }
+    }
+
+    routingModule->prepareSendPacket(pkt, -1, -1, -1);
+    routingModule->handlePacket(pkt);
+    send(pkt, "lowerOut");
 }
 
 }

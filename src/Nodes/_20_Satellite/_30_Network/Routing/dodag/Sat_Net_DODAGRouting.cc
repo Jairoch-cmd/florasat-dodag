@@ -54,30 +54,64 @@ void Sat_Net_DODAGRouting::handlePacket(inet::Packet *pkt) {
         inet::Packet *pktCopy = pkt->dup();
 
         pktCopy->popAtFront<mac::Base_MacFrame>();
-        auto header = pktCopy->removeAtFront<routing::ddra::DDRARoutingHeader>();
+        auto header =
+            pktCopy->removeAtFront<routing::ddra::DDRARoutingHeader>();
+
+        auto routingTag = pkt->getTag<routing::CstRoutingTag>();
 
         int rootSat = header->getDstSat();
         int dstGs = header->getDstGs();
 
-        EV << "[SAT DODAG] packet root/dstSat = " << rootSat << endl;
-        EV << "[SAT DODAG] packet dstGs = " << dstGs << endl;
+        std::string packetKey =
+            std::to_string(routingTag->getSrcId()) + "_" +
+            std::to_string(header->getSrcGs()) + "_" +
+            std::to_string(rootSat) + "_" +
+            std::to_string(dstGs);
+
+        if (seenPackets.count(packetKey)) {
+            EV << "[DODAG DUPLICATE] Packet already processed in sat "
+               << satId << ", dropping duplicate. key = "
+               << packetKey << endl;
+
+            delete pktCopy;
+            delete pkt;
+            return;
+        }
+
+        seenPackets.insert(packetKey);
+
+        EV << "[SAT DODAG] packet root/dstSat = "
+           << rootSat << endl;
+        EV << "[SAT DODAG] packet dstGs = "
+           << dstGs << endl;
+
+        EV << "-----------------------------------" << endl;
+        EV << "[DODAG CHECK]" << endl;
+        EV << "[DODAG CHECK] currentSat = "
+           << satId << endl;
+        EV << "[DODAG CHECK] packetRoot = "
+           << rootSat << endl;
 
         if (rootSat >= 0 && rootSat < (int)dodagParent.size()) {
-            EV << "[SAT DODAG] parent toward root = "
+
+            EV << "[DODAG CHECK] parent toward root = "
                << dodagParent[rootSat] << endl;
 
-            EV << "[SAT DODAG] rank toward root = "
+            EV << "[DODAG CHECK] rank toward root = "
                << dodagRank[rootSat] << endl;
 
             if (rootSat != satId) {
-                EV << "[SAT DODAG] nextHop direction = "
+                EV << "[DODAG CHECK] next hop according to DODAG table = "
                    << getNextHop(rootSat) << endl;
             } else {
-                EV << "[SAT DODAG] current satellite is root" << endl;
+                EV << "[DODAG CHECK] already at DODAG root" << endl;
             }
+
         } else {
-            EV << "[SAT DODAG] root/dstSat not assigned yet" << endl;
+            EV << "[DODAG CHECK] root/dstSat not assigned yet" << endl;
         }
+
+        EV << "-----------------------------------" << endl;
 
         delete pktCopy;
 
@@ -90,6 +124,7 @@ void Sat_Net_DODAGRouting::handlePacket(inet::Packet *pkt) {
 
     Sat_Net_DDRARouting::handlePacket(pkt);
 }
+
 
 
 void Sat_Net_DODAGRouting::recalculateRoutes() {
@@ -125,7 +160,8 @@ void Sat_Net_DODAGRouting::recalculateRoutes() {
             continue;
         }
 
-        std::vector<int> path = core::dspa::reconstructPath(result, satId);
+        std::vector<int> path =
+            core::dspa::reconstructPath(result, satId);
 
         if (path.size() < 2) {
             EV << "[SAT DODAG] invalid path from root "

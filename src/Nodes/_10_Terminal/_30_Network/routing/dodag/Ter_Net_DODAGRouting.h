@@ -31,6 +31,12 @@ namespace routing {
 namespace dodag {
 
 }
+struct DodagCandidateRoute {
+    int firstSat = -1;
+    int lastSat = -1;
+    int dstGs = -1;
+    int distance = INT_MAX;
+};
 
 class Ter_Net_DODAGRouting : public Ter_Net_DDRARouting {
 
@@ -40,7 +46,15 @@ protected:
     std::vector<FailedLink> failedLinks;
     std::set<int> knownUnroutableSats;
 
+    int numberOfCopies = 1;
+
     // Estructuras base para el futuro DODAG
+    std::vector<DodagCandidateRoute> candidateRoutes;
+    std::vector<DodagCandidateRoute> selectedReplicationRoutes;
+
+    int replicationFactor = 2;
+
+    std::vector<int> visibleSatellites;
     std::vector<int> dodagParent;
     std::vector<int> dodagRank;
     int rootSatellite = -1;
@@ -52,6 +66,8 @@ public:
     virtual void receivePacket(inet::Packet *pkt) override;
     virtual void handleTopologyChange(bool topologyChanges) override;
     virtual void handleTopologyChangeDevices(bool topologyChanges) override;
+
+    const std::vector<DodagCandidateRoute>& getSelectedReplicationRoutes() const;
 
 protected:
     virtual void initialize(int stage) override;

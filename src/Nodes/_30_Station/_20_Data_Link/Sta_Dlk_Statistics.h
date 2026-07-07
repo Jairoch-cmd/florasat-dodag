@@ -14,7 +14,7 @@ namespace mac {
 class Sta_Dlk_Statistics : public cSimpleModule {
 public:
     virtual ~Sta_Dlk_Statistics();
-    
+
 protected:
     virtual int numInitStages() const override { return inet::NUM_INIT_STAGES; }
     virtual void initialize(int stage) override;
@@ -22,29 +22,29 @@ protected:
     virtual void finish() override;
 
 private:
-    // Ground station identification
     int gsId;
-    
-    // Configuration parameters
-    bool endToEndStatistics;  // Control end-to-end delay computation
-    
-    // Statistics counters
+
+    bool endToEndStatistics;
+
     int totalPacketsReceived = 0;
     int packetsNotFoundKiWanFrame = 0;
     int packetsReceivedDuplicate = 0;
-    
-    // Static tracking across all GS instances
-    static std::unordered_map<int, bool> sharedUniqueFrames; // For tracking unique frames
-    static std::unordered_map<int, int> sharedRepetitionCounts; // Track count of unique frames by repetition number
-    static std::unordered_map<int, int> sharedAllRepetitionCounts; // Track count of ALL arrivals by repetition number (including duplicates)
-    static std::unordered_map<int, std::unordered_set<int>> sharedFrameUniqueRepetitions; // Maps frame ID to set of unique repetition numbers received
 
-    // Vector recorders for delays
-    std::map<int, cOutVector*> sendingDelayVectors;    // Maps node ID to its vector
-    std::map<int, cOutVector*> generationDelayVectors; // Maps node ID to its vector
-    cOutVector* allSendingDelayVector = nullptr;       // Combined vector for all nodes
-    cOutVector* allGenerationDelayVector = nullptr;    // Combined vector for all nodes
-    cOutVector* uniqueRepetitionsPerMessageVector = nullptr; // Records count of unique repetitions per message (for distribution)
+    double totalSendingDelay = 0;
+    double totalGenerationDelay = 0;
+    int uniquePacketsReceived = 0;
+
+    static std::unordered_map<int, bool> sharedUniqueFrames;
+    static std::unordered_map<int, int> sharedRepetitionCounts;
+    static std::unordered_map<int, int> sharedAllRepetitionCounts;
+    static std::unordered_map<int, std::unordered_set<int>> sharedFrameUniqueRepetitions;
+
+    std::map<int, cOutVector*> sendingDelayVectors;
+    std::map<int, cOutVector*> generationDelayVectors;
+
+    cOutVector* allSendingDelayVector = nullptr;
+    cOutVector* allGenerationDelayVector = nullptr;
+    cOutVector* uniqueRepetitionsPerMessageVector = nullptr;
 };
 
 }

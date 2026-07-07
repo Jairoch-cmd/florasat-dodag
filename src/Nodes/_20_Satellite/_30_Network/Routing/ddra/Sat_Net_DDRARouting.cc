@@ -82,7 +82,7 @@ void Sat_Net_DDRARouting::handlePacket(inet::Packet *pkt){
     // Message received in lowerInDSL gate
     if(pkt->arrivedOn("lowerInDSL")){
 
-        if(routingTag->getSrcGsOrDev()==1) { // Src is terminal
+        if(routingTag->getSrcGsOrDev()==1 && header->getDstSat() < 0) { // Src is terminal
             int terId = routingTag->getSrcId();
             EV << "terId: " << terId <<endl;
 
