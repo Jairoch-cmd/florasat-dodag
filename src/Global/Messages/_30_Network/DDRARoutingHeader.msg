@@ -22,4 +22,7 @@ class DDRARoutingHeader extends inet::FieldsChunk {
     int srcGs = -1;
     int dstGs = -1;
     int failureTarget = -1;
+
+    // Number of inter-satellite hops traversed by this copy.
+    int islHopCount = 0;
 }

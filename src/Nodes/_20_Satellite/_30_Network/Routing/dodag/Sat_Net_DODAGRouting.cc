@@ -11,6 +11,10 @@
 
 #include "Sat_Net_DODAGRouting.h"
 
+#include <cmath>
+
+#include "Global/Messages/_20_Data_Link/KiWanMacFrame_m.h"
+
 namespace routing {
 
 Define_Module(Sat_Net_DODAGRouting);
@@ -52,172 +56,626 @@ void Sat_Net_DODAGRouting::handleTopologyChange(bool topologyChanges) {
     }
 }
 
+
+
 void Sat_Net_DODAGRouting::handlePacket(inet::Packet *pkt) {
-    EV << "========== [SAT DODAG FORWARD TRACE] ==========" << endl;
-    EV << "[SAT DODAG] current satId = " << satId << endl;
-    EV << "[SAT DODAG] packet arrived on gate = "
-       << pkt->getArrivalGate()->getName() << endl;
+    Enter_Method("handlePacket");
 
-    try {
-        // Work on a copy only for inspection, so the original packet can still
-        // be forwarded by the inherited DDRA packet handler.
-        inet::Packet *pktCopy = pkt->dup();
+    EV << "========== [SAT DODAG-GS FORWARDING] =========="
+       << endl;
 
-        pktCopy->popAtFront<mac::Base_MacFrame>();
-        auto header =
-            pktCopy->removeAtFront<routing::ddra::DDRARoutingHeader>();
+    EV << "[SAT DODAG-GS] current satId = "
+       << satId
+       << endl;
 
-        auto routingTag = pkt->getTag<routing::CstRoutingTag>();
+    EV << "[SAT DODAG-GS] arrival gate = "
+       << pkt->getArrivalGate()->getName()
+       << endl;
 
-        int rootSat = header->getDstSat();
-        int dstGs = header->getDstGs();
+    auto routingTag =
+        pkt->getTagForUpdate<routing::CstRoutingTag>();
 
-        // Build a local key to detect duplicated copies processed by this
-        // satellite. This avoids unnecessary re-forwarding of replicated packets.
-        std::string packetKey =
-            std::to_string(routingTag->getSrcId()) + "_" +
-            std::to_string(header->getSrcGs()) + "_" +
-            std::to_string(rootSat) + "_" +
-            std::to_string(dstGs);
+    /*
+     * Remove the lower-layer MAC frame and routing header so that
+     * the routing information can be inspected and updated.
+     */
+    auto macFrame =
+        pkt->popAtFront<mac::Base_MacFrame>();
 
-        if (seenPackets.count(packetKey)) {
-            EV << "[DODAG DUPLICATE] Packet already processed in sat "
-               << satId << ", dropping duplicate. key = "
-               << packetKey << endl;
+    auto header =
+        pkt->removeAtFront<
+            routing::ddra::DDRARoutingHeader
+        >();
 
-            delete pktCopy;
-            delete pkt;
+    /*
+     * Control packets continue using the original DDRA mechanism.
+     * Reinsert the headers before delegating their processing.
+     */
+    if (
+        header->getType() !=
+        routing::ddra::PacketType::NORMAL
+    ) {
+        pkt->insertAtFront(header);
+        pkt->insertAtFront(macFrame);
+
+        Sat_Net_DDRARouting::handlePacket(pkt);
+        return;
+    }
+
+    int dstGs =
+        header->getDstGs();
+
+    /*
+     * The terminal sends the packet without selecting a Ground Station.
+     *
+     * A GS is selected when the packet enters the constellation for
+     * the first time or when the previously selected GS is no longer
+     * reachable from the current satellite.
+     */
+    bool mustSelectGroundStation =
+        dstGs < 0 ||
+        dstGs >=
+            static_cast<int>(
+                dodagRankByGs.size()
+            ) ||
+        satId >=
+            static_cast<int>(
+                dodagRankByGs[dstGs].size()
+            ) ||
+        dodagRankByGs[dstGs][satId] ==
+            INT_MAX;
+
+    if (mustSelectGroundStation) {
+        int previousGs =
+            dstGs;
+
+        dstGs =
+            getBestGroundStationForCurrentSat();
+
+        if (dstGs == -1) {
+            EV << "[SAT DODAG-GS] No reachable Ground Station "
+               << "from sat "
+               << satId
+               << ". Dropping packet."
+               << endl;
+
+            pkt->insertAtFront(header);
+            pkt->insertAtFront(macFrame);
+
+            sender->dropPacket(
+                pkt,
+                NO_ROUTE_FOUND,
+                false
+            );
+
             return;
         }
 
-        seenPackets.insert(packetKey);
+        /*
+         * Store the selected Ground Station in the packet header.
+         */
+        header->setDstGs(
+            dstGs
+        );
 
-        EV << "[SAT DODAG] packet root/dstSat = "
-           << rootSat << endl;
-        EV << "[SAT DODAG] packet dstGs = "
-           << dstGs << endl;
-
-        EV << "-----------------------------------" << endl;
-        EV << "[DODAG CHECK]" << endl;
-        EV << "[DODAG CHECK] currentSat = "
-           << satId << endl;
-        EV << "[DODAG CHECK] packetRoot = "
-           << rootSat << endl;
-
-        // Check the DODAG information associated with the packet root.
-        if (rootSat >= 0 && rootSat < (int)dodagParent.size()) {
-
-            EV << "[DODAG CHECK] parent toward root = "
-               << dodagParent[rootSat] << endl;
-
-            EV << "[DODAG CHECK] rank toward root = "
-               << dodagRank[rootSat] << endl;
-
-            if (rootSat != satId) {
-                EV << "[DODAG CHECK] next hop according to DODAG table = "
-                   << getNextHop(rootSat) << endl;
-            } else {
-                EV << "[DODAG CHECK] already at DODAG root" << endl;
-            }
+        if (previousGs < 0) {
+            EV << "[SAT DODAG-GS] First satellite selected GS "
+               << dstGs
+               << " with rank "
+               << dodagRankByGs[dstGs][satId]
+               << endl;
 
         } else {
-            EV << "[DODAG CHECK] root/dstSat not assigned yet" << endl;
+            EV << "[SAT DODAG-GS] Previous GS "
+               << previousGs
+               << " is no longer reachable. Switching to GS "
+               << dstGs
+               << " with rank "
+               << dodagRankByGs[dstGs][satId]
+               << endl;
         }
-
-        EV << "-----------------------------------" << endl;
-
-        delete pktCopy;
-
-    } catch (...) {
-        EV << "[SAT DODAG] could not inspect packet header safely" << endl;
     }
 
-    EV << "[SAT DODAG] packet before inherited DDRA handling" << endl;
-    EV << "===============================================" << endl;
+    /*
+     * Keep the routing tag consistent on every satellite.
+     *
+     * Base_Routing convention:
+     *   dstGsOrDev == 0 -> Ground Station
+     *   dstGsOrDev == 1 -> terminal/device
+     */
+    routingTag->setDstId(
+        dstGs
+    );
 
-    // Actual forwarding is still performed by the DDRA packet handling
-    // mechanism, using the forwarding table built by this module.
-    Sat_Net_DDRARouting::handlePacket(pkt);
+    routingTag->setDstGsOrDev(
+        0
+    );
+
+
+
+
+    /*
+     * Build a local identifier from the original KiWan frame.
+     *
+     * Replicated copies of the same LoRa transmission preserve:
+     *   - source node ID;
+     *   - frame ID;
+     *   - repetition number.
+     *
+     * This allows the satellite to discard converging copies of the
+     * same transmission without incorrectly discarding later packets
+     * generated by the same terminal.
+     */
+    auto kiWanFrame =
+        inet::dynamicPtrCast<const mac::KiWanFrame>(
+            macFrame
+        );
+
+    if (kiWanFrame == nullptr) {
+        EV << "[DODAG DUPLICATE] Could not obtain KiWanFrame at sat "
+           << satId
+           << ". Dropping packet."
+           << endl;
+
+        pkt->insertAtFront(header);
+        pkt->insertAtFront(macFrame);
+
+        sender->dropPacket(
+            pkt,
+            NO_ROUTE_FOUND,
+            false
+        );
+
+        return;
+    }
+
+    std::string packetKey =
+        std::to_string(
+            kiWanFrame->getSrcId()
+        ) +
+        "_" +
+        std::to_string(
+            kiWanFrame->getId()
+        ) +
+        "_" +
+        std::to_string(
+            kiWanFrame->getRepetition()
+        );
+
+    EV << "[DODAG DUPLICATE] Packet key = "
+       << packetKey
+       << ", satId = "
+       << satId
+       << endl;
+
+    if (
+        seenPackets.count(packetKey)
+    ) {
+        EV << "[DODAG DUPLICATE] Packet already processed by sat "
+           << satId
+           << ", dropping duplicate. key = "
+           << packetKey
+           << endl;
+
+        take(pkt);
+        delete pkt;
+
+        return;
+    }
+
+    seenPackets.insert(
+        packetKey
+    );
+
+    EV << "[SAT DODAG-GS] selected GS = "
+       << dstGs
+       << endl;
+
+    EV << "[SAT DODAG-GS] current rank = "
+       << dodagRankByGs[dstGs][satId]
+       << endl;
+
+    EV << "[DODAG METRICS] Current ISL hop count = "
+       << header->getIslHopCount()
+       << endl;
+
+    /*
+     * Check whether this satellite has a direct ground link to the
+     * selected Ground Station.
+     */
+    int groundLinkIndex =
+        getGroundlinkIndex(
+            satId,
+            dstGs,
+            routingTag->getDstGsOrDev()
+        );
+
+    Sta *selectedGsInfo =
+        topologyControl
+            ->getGroundstationInfo(
+                dstGs
+            );
+
+    bool gsReportsCurrentSatVisible =
+        false;
+
+    if (selectedGsInfo != nullptr) {
+        const std::set<int>& visibleSats =
+            selectedGsInfo
+                ->getSatellites();
+
+        gsReportsCurrentSatVisible =
+            visibleSats.find(satId) !=
+            visibleSats.end();
+    }
+
+    EV << "[SAT DODAG-GS DEBUG] satId = "
+       << satId
+       << ", dstGs = "
+       << dstGs
+       << ", dstGsOrDev = "
+       << routingTag->getDstGsOrDev()
+       << ", groundLinkIndex = "
+       << groundLinkIndex
+       << ", GS reports sat visible = "
+       << gsReportsCurrentSatVisible
+       << endl;
+
+    /*
+     * If the current satellite has a direct ground link to the selected
+     * Ground Station, the packet has reached the final satellite of the
+     * DODAG.
+     *
+     * This transmission does not increase islHopCount because it is a
+     * satellite-to-GS link, not an inter-satellite link.
+     */
+    if (groundLinkIndex != -1) {
+        EV << "[SAT DODAG-GS] sat "
+           << satId
+           << " is directly connected to GS "
+           << dstGs
+           << ". Sending through GROUNDLINK."
+           << endl;
+
+        EV << "[DODAG METRICS] Copy reached final satellite with "
+           << header->getIslHopCount()
+           << " ISL hop(s)"
+           << endl;
+
+        pkt->insertAtFront(header);
+        pkt->insertAtFront(macFrame);
+
+        sender->sendMessage(
+            pkt,
+            ISLDirection::GROUNDLINK,
+            false,
+            dstGs
+        );
+
+        return;
+    }
+
+    /*
+     * The satellite is not directly connected to the GS, so it must
+     * forward the packet to its parent in the selected DODAG.
+     */
+    int parentSat =
+        getParentTowardGroundStation(
+            dstGs
+        );
+
+    if (parentSat < 0) {
+        EV << "[SAT DODAG-GS] No valid parent from sat "
+           << satId
+           << " toward GS "
+           << dstGs
+           << ". Dropping packet."
+           << endl;
+
+        pkt->insertAtFront(header);
+        pkt->insertAtFront(macFrame);
+
+        sender->dropPacket(
+            pkt,
+            NO_ROUTE_FOUND,
+            false
+        );
+
+        return;
+    }
+
+    EV << "[SAT DODAG-GS] parent toward GS "
+       << dstGs
+       << " = "
+       << parentSat
+       << endl;
+
+    int leftSatId =
+        sat->hasLeftSat()
+            ? sat->getLeftSatId()
+            : -1;
+
+    int upSatId =
+        sat->hasUpSat()
+            ? sat->getUpSatId()
+            : -1;
+
+    int rightSatId =
+        sat->hasRightSat()
+            ? sat->getRightSatId()
+            : -1;
+
+    int downSatId =
+        sat->hasDownSat()
+            ? sat->getDownSatId()
+            : -1;
+
+    /*
+     * Determine the physical ISL direction corresponding to the
+     * DODAG parent.
+     */
+    ISLDirection forwardingDirection;
+
+    const char *forwardingDirectionName =
+        nullptr;
+
+    bool validDirection =
+        true;
+
+    if (parentSat == leftSatId) {
+        forwardingDirection =
+            ISLDirection::LEFT;
+
+        forwardingDirectionName =
+            "LEFT";
+
+    } else if (parentSat == upSatId) {
+        forwardingDirection =
+            ISLDirection::UP;
+
+        forwardingDirectionName =
+            "UP";
+
+    } else if (parentSat == rightSatId) {
+        forwardingDirection =
+            ISLDirection::RIGHT;
+
+        forwardingDirectionName =
+            "RIGHT";
+
+    } else if (parentSat == downSatId) {
+        forwardingDirection =
+            ISLDirection::DOWN;
+
+        forwardingDirectionName =
+            "DOWN";
+
+    } else {
+        validDirection =
+            false;
+    }
+
+    /*
+     * Do not increase the hop counter if the parent is not a valid
+     * neighboring satellite and no ISL transmission will occur.
+     */
+    if (!validDirection) {
+        EV << "[SAT DODAG-GS] parent "
+           << parentSat
+           << " is not a direct neighbor of sat "
+           << satId
+           << ". Dropping packet."
+           << endl;
+
+        pkt->insertAtFront(header);
+        pkt->insertAtFront(macFrame);
+
+        sender->dropPacket(
+            pkt,
+            NO_ROUTE_FOUND,
+            false
+        );
+
+        return;
+    }
+
+    /*
+     * The copy is about to cross one valid inter-satellite link.
+     */
+    header->setIslHopCount(
+        header->getIslHopCount() + 1
+    );
+
+    EV << "[DODAG METRICS] ISL hop "
+       << header->getIslHopCount()
+       << ": sat "
+       << satId
+       << " -> sat "
+       << parentSat
+       << ", direction = "
+       << forwardingDirectionName
+       << ", dstGs = "
+       << dstGs
+       << endl;
+
+    EV << "[SAT DODAG-GS] forwarding "
+       << forwardingDirectionName
+       << endl;
+
+    /*
+     * Reinsert the headers before sending the packet to the next
+     * satellite.
+     */
+    pkt->insertAtFront(header);
+    pkt->insertAtFront(macFrame);
+
+    sender->sendMessage(
+        pkt,
+        forwardingDirection,
+        false
+    );
+
+    EV << "================================================"
+       << endl;
 }
+
+
+
+
 
 void Sat_Net_DODAGRouting::recalculateRoutes() {
     EV << "Sat_Net_DODAGRouting::recalculateRoutes()" << endl;
-    EV << "[SAT DODAG] satId: " << satId << endl;
+    EV << "[SAT DODAG-GS] loading global DODAG tables for satId = "
+       << satId
+       << endl;
 
+    /*
+     * The inherited DDRA forwarding table is not used as the main
+     * DODAG table, but it is cleared to avoid keeping obsolete routes.
+     */
     clearRoutes();
 
-    int numSats = topologyControl->getNumberOfSatellites();
+    /*
+     * The global DODAGs are built centrally by
+     * ConstellationTopologyControl after every topology change.
+     *
+     * The satellite does not execute Dijkstra anymore. It only reads
+     * the parent/rank tables generated for every Ground Station.
+     */
+    auto constellationTopologyControl =
+        check_and_cast<
+            topologycontrol::ConstellationTopologyControl *
+        >(topologyControl);
 
-    // One parent and one rank are stored for each possible DODAG root.
-    dodagParent.assign(numSats, -1);
-    dodagRank.assign(numSats, INT_MAX);
+    dodagParentByGs =
+        constellationTopologyControl->getDodagParentByGs();
 
-    int leftSatId  = sat->hasLeftSat()  ? sat->getLeftSatId()  : -1;
-    int upSatId    = sat->hasUpSat()    ? sat->getUpSatId()    : -1;
-    int rightSatId = sat->hasRightSat() ? sat->getRightSatId() : -1;
-    int downSatId  = sat->hasDownSat()  ? sat->getDownSatId()  : -1;
+    dodagRankByGs =
+        constellationTopologyControl->getDodagRankByGs();
 
-    // Build local forwarding information for every possible DODAG root.
-    for (int rootSat = 0; rootSat < numSats; rootSat++) {
+    /*
+     * Basic validation to ensure that the global tables are available
+     * and have the expected dimensions.
+     */
+    const int numGs =
+        topologyControl->getNumberOfGroundstations();
 
-        if (rootSat == satId) {
-            dodagParent[rootSat] = -1;
-            dodagRank[rootSat] = 0;
-            continue;
-        }
+    const int numSats =
+        topologyControl->getNumberOfSatellites();
 
-        // Compute shortest paths from the root satellite to the constellation.
-        core::dspa::DijkstraResultFull result =
-            core::dspa::runDijkstraFull(costMatrix, rootSat);
+    if (static_cast<int>(dodagParentByGs.size()) != numGs ||
+        static_cast<int>(dodagRankByGs.size()) != numGs) {
 
-        if (result.nodes[satId].distance == INT_MAX) {
-            EV << "[SAT DODAG] sat " << satId
-               << " cannot reach root " << rootSat << endl;
-            continue;
-        }
+        EV_WARN << "[SAT DODAG-GS] Global DODAG tables are not ready. "
+                << "Expected "
+                << numGs
+                << " GS rows, but received parent rows = "
+                << dodagParentByGs.size()
+                << " and rank rows = "
+                << dodagRankByGs.size()
+                << endl;
 
-        // Reconstruct the path and select the previous node as parent.
-        std::vector<int> path =
-            core::dspa::reconstructPath(result, satId);
+        dodagParentByGs.assign(
+            numGs,
+            std::vector<int>(numSats, -1)
+        );
 
-        if (path.size() < 2) {
-            EV << "[SAT DODAG] invalid path from root "
-               << rootSat << " to sat " << satId << endl;
-            continue;
-        }
+        dodagRankByGs.assign(
+            numGs,
+            std::vector<int>(numSats, INT_MAX)
+        );
 
-        int parentSat = path[path.size() - 2];
+        return;
+    }
 
-        dodagParent[rootSat] = parentSat;
-        dodagRank[rootSat] = result.nodes[satId].distance;
+    for (int gsId = 0; gsId < numGs; gsId++) {
+        if (static_cast<int>(dodagParentByGs[gsId].size()) != numSats ||
+            static_cast<int>(dodagRankByGs[gsId].size()) != numSats) {
 
-        EV << "[SAT DODAG] root = " << rootSat
-           << ", sat = " << satId
-           << ", parent = " << parentSat
-           << ", rank = " << result.nodes[satId].distance
-           << endl;
+            EV_WARN << "[SAT DODAG-GS] Invalid global DODAG row for GS "
+                    << gsId
+                    << ". Expected "
+                    << numSats
+                    << " satellite entries."
+                    << endl;
 
-        // Translate the selected parent into the corresponding ISL direction.
-        if (parentSat == leftSatId) {
-            setRoute(rootSat, ISLDirection::LEFT);
+            dodagParentByGs[gsId].assign(
+                numSats,
+                -1
+            );
 
-        } else if (parentSat == upSatId) {
-            setRoute(rootSat, ISLDirection::UP);
-
-        } else if (parentSat == rightSatId) {
-            setRoute(rootSat, ISLDirection::RIGHT);
-
-        } else if (parentSat == downSatId) {
-            setRoute(rootSat, ISLDirection::DOWN);
-
-        } else {
-            EV << "[SAT DODAG] parent " << parentSat
-               << " is not a direct neighbor of sat " << satId << endl;
+            dodagRankByGs[gsId].assign(
+                numSats,
+                INT_MAX
+            );
         }
     }
 
-    printForwardingTable();
+    /*
+     * Print only the information relevant to the current satellite.
+     * This confirms that the satellite is reading the global tables
+     * instead of calculating its own DODAG.
+     */
+    for (int gsId = 0; gsId < numGs; gsId++) {
+        int parent =
+            dodagParentByGs[gsId][satId];
+
+        int rank =
+            dodagRankByGs[gsId][satId];
+
+        if (rank == INT_MAX) {
+            EV << "[SAT DODAG-GS] GS = "
+               << gsId
+               << ", sat = "
+               << satId
+               << ", unreachable in global DODAG"
+               << endl;
+        } else {
+            EV << "[SAT DODAG-GS] GS = "
+               << gsId
+               << ", sat = "
+               << satId
+               << ", global parent = "
+               << parent
+               << ", global rank = "
+               << rank
+               << endl;
+        }
+    }
+
+    EV << "[SAT DODAG-GS] Global DODAG information loaded for sat "
+       << satId
+       << " at simulation time "
+       << simTime()
+       << endl;
+}
+
+
+
+int Sat_Net_DODAGRouting::getBestGroundStationForCurrentSat() const {
+    int bestGs = -1;
+    int bestRank = INT_MAX;
+
+    for (int gsId = 0; gsId < (int)dodagRankByGs.size(); gsId++) {
+        if (satId >= (int)dodagRankByGs[gsId].size()) continue;
+
+        int rank = dodagRankByGs[gsId][satId];
+
+        if (rank < bestRank) {
+            bestRank = rank;
+            bestGs = gsId;
+        }
+    }
+
+    return bestGs;
+}
+
+int Sat_Net_DODAGRouting::getParentTowardGroundStation(int dstGs) const {
+    if (dstGs < 0 || dstGs >= (int)dodagParentByGs.size()) return -1;
+    if (satId < 0 || satId >= (int)dodagParentByGs[dstGs].size()) return -1;
+
+    return dodagParentByGs[dstGs][satId];
 }
 
 } // namespace routing
-}
+

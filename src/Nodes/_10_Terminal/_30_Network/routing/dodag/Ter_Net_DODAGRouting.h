@@ -67,6 +67,8 @@ public:
     virtual void handleTopologyChange(bool topologyChanges) override;
     virtual void handleTopologyChangeDevices(bool topologyChanges) override;
 
+    const std::vector<int>& getVisibleSatellites() const;
+
     const std::vector<DodagCandidateRoute>& getSelectedReplicationRoutes() const;
 
 protected:

@@ -43,55 +43,88 @@ void Ter_Net_TerminalRouting::handleMessage(cMessage *msg) {
     Packet *pkt = check_and_cast<Packet *>(msg);
 
     if (!routingModule) {
-        EV_ERROR << "Routing module not available, dropping packet" << endl;
+        EV_ERROR << "Routing module not available, dropping packet"
+                 << endl;
+
+        delete pkt;
         return;
     }
 
     auto dodagRouting =
         dynamic_cast<routing::Ter_Net_DODAGRouting *>(routingModule);
 
+    /*
+     * If DODAG routing is active, the terminal sends one copy
+     * to every satellite currently visible from its position.
+     *
+     * The terminal does not select a Ground Station or a DODAG.
+     * That decision will be performed by the first satellite
+     * receiving each copy.
+     */
     if (dodagRouting) {
-        const auto& routes = dodagRouting->getSelectedReplicationRoutes();
+        const auto& visibleSats =
+            dodagRouting->getVisibleSatellites();
 
-        if (!routes.empty()) {
-            EV << "[DODAG REPLICATION] Sending packet with "
-               << routes.size()
-               << " route(s)" << endl;
+        if (visibleSats.empty()) {
+            EV_WARN << "[DODAG REPLICATION] Terminal has no visible "
+                    << "satellites. Dropping packet."
+                    << endl;
 
-            std::vector<Packet *> packets;
-
-            packets.push_back(pkt);
-
-            for (size_t i = 1; i < routes.size(); i++) {
-                packets.push_back(pkt->dup());
-            }
-
-            for (size_t i = 0; i < routes.size(); i++) {
-                const auto& route = routes[i];
-                Packet *outPkt = packets[i];
-
-                EV << "[DODAG REPLICATION] TX copy " << i
-                   << " firstSat = " << route.firstSat
-                   << ", rootSat = " << route.lastSat
-                   << ", dstGs = " << route.dstGs
-                   << endl;
-
-                routingModule->prepareSendPacket(
-                    outPkt,
-                    route.firstSat,
-                    route.lastSat,
-                    route.dstGs
-                );
-
-                routingModule->handlePacket(outPkt);
-
-                send(outPkt, "lowerOut");
-            }
-
+            delete pkt;
             return;
         }
+
+        EV << "[DODAG REPLICATION] Sending packet to "
+           << visibleSats.size()
+           << " visible satellite(s)"
+           << endl;
+
+        std::vector<Packet *> packets;
+        packets.reserve(visibleSats.size());
+
+        // Use the original packet for the first transmission.
+        packets.push_back(pkt);
+
+        // Create the remaining copies.
+        for (size_t i = 1; i < visibleSats.size(); i++) {
+            packets.push_back(pkt->dup());
+        }
+
+        for (size_t i = 0; i < visibleSats.size(); i++) {
+            int firstSat = visibleSats[i];
+            Packet *outPkt = packets[i];
+
+            EV << "[DODAG REPLICATION] TX copy "
+               << i
+               << " toward visible satellite "
+               << firstSat
+               << ", dstSat = -1"
+               << ", dstGs = -1"
+               << endl;
+
+            /*
+             * firstSat identifies the satellite that must receive
+             * this copy. The terminal deliberately leaves dstSat
+             * and dstGs unassigned.
+             */
+            routingModule->prepareSendPacket(
+                outPkt,
+                firstSat,
+                -1,
+                -1
+            );
+
+            routingModule->handlePacket(outPkt);
+
+            send(outPkt, "lowerOut");
+        }
+
+        return;
     }
 
+    /*
+     * Compatibility path for routing protocols other than DODAG.
+     */
     routingModule->prepareSendPacket(pkt, -1, -1, -1);
     routingModule->handlePacket(pkt);
     send(pkt, "lowerOut");

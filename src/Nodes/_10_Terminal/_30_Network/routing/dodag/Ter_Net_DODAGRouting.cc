@@ -4,20 +4,22 @@
  *  Created on: Jun 23, 2026
  *      Author: Jairo Chacana
  *
- *  Terminal/Ground Station routing module implementing the proposed
- *  DODAG-based routing algorithm. This module is responsible for
- *  selecting visible satellites, computing candidate routes,
- *  building DODAGs and preparing packet replication.
+ *  Terminal/Ground Station routing module for the proposed
+ *  DODAG-based routing algorithm.
+ *
+ *  In the new architecture, the terminal does not select a
+ *  Ground Station, calculate routes, execute Dijkstra or build
+ *  DODAGs. Its routing information is limited to the satellites
+ *  currently visible from its position.
+ *
+ *  DODAG construction is performed centrally by
+ *  ConstellationTopologyControl. Satellites only consult the
+ *  resulting global parent and rank tables.
  */
 
 #include "Ter_Net_DODAGRouting.h"
-#include <algorithm>
 
-
-using namespace routing::dodag;
 using namespace ddra;
-
-
 
 namespace routing {
 
@@ -33,440 +35,538 @@ void Ter_Net_DODAGRouting::initialize(int stage) {
        << endl;
 }
 
-// Recompute routing information whenever the constellation topology changes.
-void Ter_Net_DODAGRouting::handleTopologyChange(bool topologyChanges) {
-    if (topologyChanges || !failedLinks.empty()) {
-        costMatrix = ((topologycontrol::ConstellationTopologyControl*)topologyControl)->getCostMatrix();
-        failedLinks.clear();
+/*
+ * Whenever the constellation topology changes, the terminal only
+ * refreshes the list of satellites visible from its position.
+ *
+ * The terminal does not read the cost matrix, execute Dijkstra,
+ * select a Ground Station or construct a DODAG.
+ */
+void Ter_Net_DODAGRouting::handleTopologyChange(
+    bool topologyChanges
+) {
+    if (!topologyChanges &&
+        failedLinks.empty()) {
 
-        recalculateRoutes();
-        recalculateRoutesDevices();
+        return;
     }
+
+    EV << "Ter_Net_DODAGRouting::handleTopologyChange()"
+       << " nodeId = "
+       << id
+       << endl;
+
+    failedLinks.clear();
+
+    /*
+     * Only refresh the satellites currently visible from this node.
+     */
+    recalculateRoutes();
 }
 
-void Ter_Net_DODAGRouting::handleTopologyChangeDevices(bool topologyChanges) {
-    if (topologyChanges || !failedLinks.empty()) {
-        costMatrix = ((topologycontrol::ConstellationTopologyControl*)topologyControl)->getCostMatrix();
-        failedLinks.clear();
+/*
+ * Device topology changes use the same behavior.
+ *
+ * The terminal only updates its visible satellites. It no longer
+ * calculates routes toward other terminals.
+ */
+void Ter_Net_DODAGRouting::handleTopologyChangeDevices(
+    bool topologyChanges
+) {
+    if (!topologyChanges &&
+        failedLinks.empty()) {
 
-        recalculateRoutes();
-        recalculateRoutesDevices();
+        return;
     }
+
+    EV << "Ter_Net_DODAGRouting::handleTopologyChangeDevices()"
+       << " nodeId = "
+       << id
+       << endl;
+
+    failedLinks.clear();
+
+    /*
+     * Only refresh the satellites currently visible from this node.
+     */
+    recalculateRoutes();
 }
 
+void Ter_Net_DODAGRouting::prepareSendPacket(
+    inet::Packet *pkt,
+    int firstSat,
+    int lastSat,
+    int dstGs
+) {
+    auto header =
+        makeShared<DDRARoutingHeader>();
 
-// Create the routing header used by the DODAG forwarding process.
-void Ter_Net_DODAGRouting::prepareSendPacket(inet::Packet* pkt, int firstSat, int lastSat, int dstGs) {
-    auto header = makeShared<DDRARoutingHeader>();
-
+    /*
+     * Satellite that initially receives this packet copy.
+     */
     header->setSrcSat(firstSat);
     header->setDstSat(lastSat);
     header->setSrcGs(id);
-
-    if (dstGs < 0) {
-        header->setDstGs(getClosestDstId(0));
-    } else {
-        header->setDstGs(dstGs);
-    }
+    header->setDstGs(dstGs);
 
     header->setType(PacketType::NORMAL);
     header->setFailureTarget(-1);
-    header->setChunkLength(B(20));
+
+    /*
+     * The packet copy has not crossed any inter-satellite link yet.
+     */
+    header->setIslHopCount(0);
+
+    /*
+     * Update the serialized header length.
+     */
+    header->setChunkLength(B(24));
 
     pkt->insertAtFront(header);
 }
 
-void Ter_Net_DODAGRouting::receivePacket(inet::Packet* pkt) {
-    EV << "Ter_Net_DODAGRouting::receivePacket" << endl;
+void Ter_Net_DODAGRouting::receivePacket(
+    inet::Packet *pkt
+) {
+    EV << "Ter_Net_DODAGRouting::receivePacket"
+       << endl;
+
     pkt->removeAtFront<DDRARoutingHeader>();
 }
 
-void Ter_Net_DODAGRouting::handlePacket(inet::Packet* pkt) {
-    EV << "Ter_Net_DODAGRouting::handlePacket" << endl;
+void Ter_Net_DODAGRouting::handlePacket(
+    inet::Packet *pkt
+) {
+    EV << "Ter_Net_DODAGRouting::handlePacket"
+       << endl;
 
-    auto header = pkt->peekAtFront<DDRARoutingHeader>();
-    int srcSat = header->getSrcSat();
+    auto header =
+        pkt->peekAtFront<DDRARoutingHeader>();
+
+    int srcSat =
+        header->getSrcSat();
 
     if (header->getType() == PacketType::CONGESTED) {
 
 #ifndef NDEBUG
-        EV_DEBUG << "GS " << id << " received congested notification from " << srcSat << endl;
+        EV_DEBUG << "Node "
+                 << id
+                 << " received congested notification from sat "
+                 << srcSat
+                 << endl;
 #endif
 
-    } else if (header->getType() == PacketType::FAILURE) {
-        int targetSat = header->getFailureTarget();
+    } else if (
+        header->getType() == PacketType::FAILURE
+    ) {
+        int targetSat =
+            header->getFailureTarget();
+
         ASSERT(targetSat != -1);
 
 #ifndef NDEBUG
-        EV_DEBUG << "GS " << id << " received that " << srcSat
-                 << " has no longer a connection to " << targetSat << endl;
+        EV_DEBUG << "Node "
+                 << id
+                 << " received that sat "
+                 << srcSat
+                 << " no longer has a connection to sat "
+                 << targetSat
+                 << endl;
 #endif
 
-        FailedLink fLink = createFailedLink(srcSat, targetSat);
-        failedLinks.emplace_back(fLink);
+        FailedLink failedLink =
+            createFailedLink(
+                srcSat,
+                targetSat
+            );
 
-    } else if (header->getType() == PacketType::UNCONGESTED) {
-        congestedSats.erase(srcSat);
+        failedLinks.emplace_back(
+            failedLink
+        );
+
+    } else if (
+        header->getType() == PacketType::UNCONGESTED
+    ) {
+        congestedSats.erase(
+            srcSat
+        );
 
 #ifndef NDEBUG
-        EV_DEBUG << "GS " << id << " received uncongested notification from " << srcSat << endl;
+        EV_DEBUG << "Node "
+                 << id
+                 << " received uncongested notification from sat "
+                 << srcSat
+                 << endl;
 #endif
 
-    } else if (header->getType() == PacketType::NORMAL) {
+    } else if (
+        header->getType() == PacketType::NORMAL
+    ) {
 
 #ifndef NDEBUG
-        EV_DEBUG << "GS " << id << " received normal notification from " << srcSat << endl;
+        EV_DEBUG << "Node "
+                 << id
+                 << " processing NORMAL packet toward initial sat "
+                 << srcSat
+                 << endl;
 #endif
 
     } else {
-        error("Unexpected packet type");
+        error(
+            "Unexpected packet type in "
+            "Ter_Net_DODAGRouting::handlePacket()"
+        );
     }
 
-    recalculateRoutes();
+    /*
+     * Do not call recalculateRoutes() here.
+     *
+     * visibleSatellites is refreshed only after a topology change.
+     * Recalculating it for every replicated packet would repeat the
+     * same operation once for every copy.
+     */
 }
 
-
-
-// Main routing procedure executed after every topology update.
-// It selects visible satellites, computes candidate routes,
-// chooses independent DODAG roots and builds one DODAG per route.
+/*
+ * Update the satellites currently visible from this terminal or
+ * Ground Station.
+ *
+ * This is the only routing information maintained by this module
+ * in the new DODAG architecture.
+ */
 void Ter_Net_DODAGRouting::recalculateRoutes() {
-    EV << "Ter_Net_DODAGRouting::recalculateRoutes()" << endl;
-
-    clearRoutesGS();
-    candidateRoutes.clear();
-    visibleSatellites.clear();
+    EV << "Ter_Net_DODAGRouting::recalculateRoutes()"
+       << endl;
 
     const std::set<int>& currentVisibleSatellites =
-        isTerminal ? ld->getSatellites() : gs->getSatellites();
+        isTerminal
+            ? ld->getSatellites()
+            : gs->getSatellites();
 
-
-    // Store all satellites currently visible from this terminal.
-    for (int sat : currentVisibleSatellites) {
-        visibleSatellites.push_back(sat);
-    }
-
-    EV << "==================================" << endl;
-    EV << "[DODAG REPLICATION] Visible satellites for node " << id << endl;
-
-    for (int sat : visibleSatellites) {
-        EV << "[DODAG REPLICATION] visible sat = " << sat << endl;
-    }
-
-    EV << "==================================" << endl;
-
-    int numGs = topologyControl->getNumberOfGroundstations();
-
-    EV << "numGs: " << numGs << endl;
-    EV << "id: " << id << endl;
-
-    int bestGs = -1;
-    int bestRootSat = -1;
-    double bestDistance = INT_MAX;
-
-
-    // Evaluate every reachable Ground Station and compute candidate routes.
-    for (size_t dstGs = 0; dstGs < numGs; dstGs++) {
-        if (!isTerminal) {
-            if (dstGs == id) continue;
-        }
-
-        EV_DEBUG << "Calculate route " << id << " -> " << dstGs << endl;
-
-        Sta* dstGsInfo = topologyControl->getGroundstationInfo(dstGs);
-
-        int firstSat = -1;
-        int lastSat = -1;
-        double cDistance = INT_MAX;
-
-        const std::set<int>& total_satellites_ref =
-            isTerminal ? ld->getSatellites() : gs->getSatellites();
-
-        for (int pFirstSat : total_satellites_ref) {
-            if (base::set::contains(congestedSats, pFirstSat)) continue;
-
-            auto pLastSats = dstGsInfo->getSatellites();
-            std::set<int> stillConnectedSats;
-
-            simtime_t maxPacketDelay = SimTime(200, SimTimeUnit::SIMTIME_MS);
-
-            for (int pLastSat : pLastSats) {
-                if (!topologyControl->isStillConnectedAt(dstGs, pLastSat, maxPacketDelay)) {
-                    continue;
-                } else {
-                    stillConnectedSats.insert(pLastSat);
-                }
-            }
-
-            if (stillConnectedSats.size() == 0) {
-                simtime_t avgReceptionTime = SimTime(50, SimTimeUnit::SIMTIME_MS);
-
-                for (size_t pSat = 0; pSat < topologyControl->getNumberOfSatellites(); pSat++) {
-                    if (topologyControl->isStillConnectedAt(dstGs, pSat, avgReceptionTime)) {
-                        stillConnectedSats.insert(pSat);
-                    }
-                }
-
-                if (stillConnectedSats.size() == 0) continue;
-            }
-
-
-            core::dspa::DijkstraResultEarlyAbort result =
-
-                    // Compute the minimum-cost path from the visible satellite
-                    // to any satellite connected to the evaluated Ground Station.
-                core::dspa::runDijkstraEarlyAbort(costMatrix, pFirstSat, stillConnectedSats);
-
-            int distance = result.nodes[result.dst].distance;
-
-            if (distance == INT_MAX) {
-                continue;
-            }
-
-            setAllRoutes(dstGs, pFirstSat, result.dst);
-
-            DodagCandidateRoute candidate;
-            candidate.firstSat = pFirstSat;
-            candidate.lastSat = result.dst;
-            candidate.dstGs = dstGs;
-            candidate.distance = distance;
-
-            candidateRoutes.push_back(candidate);
-
-            if (distance < cDistance) {
-                firstSat = pFirstSat;
-                lastSat = result.dst;
-                cDistance = distance;
-            }
-        }
-
-        if (firstSat != -1 && lastSat != -1) {
-
-            setRoute(dstGs, firstSat, lastSat);
-            setDistance(dstGs, cDistance, 0);
-
-            if (cDistance < bestDistance) {
-                bestDistance = cDistance;
-                bestGs = dstGs;
-                bestRootSat = lastSat;
-            }
-        }
-    }
-
-    // Sort candidate routes by increasing path cost.
-    std::sort(candidateRoutes.begin(), candidateRoutes.end(),
-        [](const DodagCandidateRoute& a, const DodagCandidateRoute& b) {
-            return a.distance < b.distance;
-        }
+    visibleSatellites.assign(
+        currentVisibleSatellites.begin(),
+        currentVisibleSatellites.end()
     );
 
-    EV << "==================================" << endl;
-    EV << "[DODAG] Candidate routes ordered by cost" << endl;
+    EV << "=================================="
+       << endl;
 
-    for (size_t i = 0; i < candidateRoutes.size(); i++) {
-        EV << "[DODAG] #" << i + 1
-           << " dstGs = " << candidateRoutes[i].dstGs
-           << ", firstSat = " << candidateRoutes[i].firstSat
-           << ", root/lastSat = " << candidateRoutes[i].lastSat
-           << ", cost = " << candidateRoutes[i].distance
+    EV << "[DODAG REPLICATION] Visible satellites for node "
+       << id
+       << endl;
+
+    for (int visibleSatId : visibleSatellites) {
+        EV << "[DODAG REPLICATION] visible sat = "
+           << visibleSatId
            << endl;
     }
 
-    EV << "==================================" << endl;
-    EV << "[DODAG] Routes selected for replication" << endl;
-
-    selectedReplicationRoutes.clear();
-
-    // Select one independent DODAG route for each visible satellite.
-    for (int visibleSat : visibleSatellites) {
-
-        DodagCandidateRoute bestRoute;
-        bool foundRoute = false;
-
-        for (const auto& r : candidateRoutes) {
-
-            if (r.firstSat != visibleSat) {
-                continue;
-            }
-
-            if (r.lastSat != visibleSat) {
-                continue;
-            }
-
-            if (!foundRoute || r.distance < bestRoute.distance) {
-                bestRoute = r;
-                foundRoute = true;
-            }
-        }
-
-        if (foundRoute) {
-            selectedReplicationRoutes.push_back(bestRoute);
-
-            EV << "[DODAG] copy "
-               << selectedReplicationRoutes.size() - 1
-               << " -> firstSat = " << bestRoute.firstSat
-               << ", root/lastSat = " << bestRoute.lastSat
-               << ", dstGs = " << bestRoute.dstGs
-               << ", cost = " << bestRoute.distance
-               << endl;
-        } else {
-            EV << "[DODAG] visible sat " << visibleSat
-               << " cannot be used as independent DODAG root at this topology instant"
-               << endl;
-        }
-    }
-
-    EV << "[DODAG] Total selected routes = "
-       << selectedReplicationRoutes.size()
+    EV << "[DODAG REPLICATION] Total visible satellites = "
+       << visibleSatellites.size()
        << endl;
 
-    EV << "==================================" << endl;
-
-    if (!selectedReplicationRoutes.empty()) {
-
-        EV << "==================================" << endl;
-        EV << "[DODAG] Building one DODAG per selected route" << endl;
-
-        for (const auto& route : selectedReplicationRoutes) {
-
-            selectedGroundStation = route.dstGs;
-            rootSatellite = route.lastSat;
-
-            EV << "[DODAG] Build DODAG for copy"
-               << " firstSat = " << route.firstSat
-               << ", rootSat = " << route.lastSat
-               << ", dstGs = " << route.dstGs
-               << ", cost = " << route.distance
-               << endl;
-
-            buildDodag(route.lastSat);
-        }
-
-        EV << "==================================" << endl;
-    }
+    EV << "=================================="
+       << endl;
 }
 
-
-// Compute routing tables used for terminal-to-terminal communications.
+/*
+ * LEGACY FUNCTION
+ *
+ * This method belongs to the previous terminal-oriented routing
+ * implementation.
+ *
+ * It is intentionally no longer called from handleTopologyChange()
+ * or handleTopologyChangeDevices().
+ *
+ * It will be removed after validating that the new architecture
+ * compiles and runs correctly.
+ */
 void Ter_Net_DODAGRouting::recalculateRoutesDevices() {
-    EV << "Ter_Net_DODAGRouting::recalculateRoutesDevices()" << endl;
+    EV << "Ter_Net_DODAGRouting::recalculateRoutesDevices()"
+       << endl;
 
     clearRoutesDevices();
 
-    int numDevices = topologyControl->getNumberOfDevices();
+    int numDevices =
+        topologyControl->getNumberOfDevices();
 
-    EV << "numDevices: " << numDevices << endl;
-    EV << "id: " << id << endl;
+    EV << "numDevices: "
+       << numDevices
+       << endl;
 
+    EV << "id: "
+       << id
+       << endl;
 
+    for (
+        int dstDev = 0;
+        dstDev < numDevices;
+        dstDev++
+    ) {
+        if (isTerminal &&
+            dstDev == id) {
 
-    for (size_t dstDev = 0; dstDev < numDevices; dstDev++) {
-        if (isTerminal) {
-            if (dstDev == id) continue;
+            continue;
         }
 
-        Ter* deviceDstInfo = topologyControl->getDeviceInfo(dstDev);
+        Ter *deviceDstInfo =
+            topologyControl->getDeviceInfo(
+                dstDev
+            );
+
+        if (deviceDstInfo == nullptr) {
+            continue;
+        }
 
         int firstSat = -1;
         int lastSat = -1;
-        double cDistance = INT_MAX;
 
-        const std::set<int>& total_satellites_ref =
-            isTerminal ? ld->getSatellites() : gs->getSatellites();
+        double currentDistance =
+            INT_MAX;
 
-        for (int pFirstSat : total_satellites_ref) {
-            if (base::set::contains(congestedSats, pFirstSat)) continue;
+        const std::set<int>& availableSatellites =
+            isTerminal
+                ? ld->getSatellites()
+                : gs->getSatellites();
 
-            auto pLastSats = deviceDstInfo->getSatellites();
+        for (
+            int possibleFirstSat :
+            availableSatellites
+        ) {
+            if (
+                base::set::contains(
+                    congestedSats,
+                    possibleFirstSat
+                )
+            ) {
+                continue;
+            }
+
+            const std::set<int>& possibleLastSats =
+                deviceDstInfo->getSatellites();
+
             std::set<int> stillConnectedSats;
 
-            simtime_t maxPacketDelay = SimTime(200, SimTimeUnit::SIMTIME_MS);
+            simtime_t maxPacketDelay =
+                SimTime(
+                    200,
+                    SimTimeUnit::SIMTIME_MS
+                );
 
-            for (int pLastSat : pLastSats) {
-                if (!topologyControl->isStillConnectedAt(dstDev, pLastSat, maxPacketDelay, false)) {
-                    continue;
-                } else {
-                    stillConnectedSats.insert(pLastSat);
+            for (
+                int possibleLastSat :
+                possibleLastSats
+            ) {
+                bool stillConnected =
+                    topologyControl->isStillConnectedAt(
+                        dstDev,
+                        possibleLastSat,
+                        maxPacketDelay,
+                        false
+                    );
+
+                if (stillConnected) {
+                    stillConnectedSats.insert(
+                        possibleLastSat
+                    );
                 }
             }
 
-            if (stillConnectedSats.size() == 0) {
-                simtime_t avgReceptionTime = SimTime(50, SimTimeUnit::SIMTIME_MS);
+            if (stillConnectedSats.empty()) {
+                simtime_t averageReceptionTime =
+                    SimTime(
+                        50,
+                        SimTimeUnit::SIMTIME_MS
+                    );
 
-                for (size_t pSat = 0; pSat < topologyControl->getNumberOfSatellites(); pSat++) {
-                    if (topologyControl->isStillConnectedAt(dstDev, pSat, avgReceptionTime, false)) {
-                        stillConnectedSats.insert(pSat);
+                int numberOfSatellites =
+                    topologyControl
+                        ->getNumberOfSatellites();
+
+                for (
+                    int possibleLastSat = 0;
+                    possibleLastSat <
+                        numberOfSatellites;
+                    possibleLastSat++
+                ) {
+                    bool stillConnected =
+                        topologyControl
+                            ->isStillConnectedAt(
+                                dstDev,
+                                possibleLastSat,
+                                averageReceptionTime,
+                                false
+                            );
+
+                    if (stillConnected) {
+                        stillConnectedSats.insert(
+                            possibleLastSat
+                        );
                     }
                 }
 
-                if (stillConnectedSats.size() == 0) continue;
+                if (stillConnectedSats.empty()) {
+                    continue;
+                }
             }
 
             core::dspa::DijkstraResultEarlyAbort result =
-                core::dspa::runDijkstraEarlyAbort(costMatrix, pFirstSat, stillConnectedSats);
+                core::dspa::runDijkstraEarlyAbort(
+                    costMatrix,
+                    possibleFirstSat,
+                    stillConnectedSats
+                );
 
-            int distance = result.nodes[result.dst].distance;
+            int distance =
+                result.nodes[result.dst].distance;
 
-            if (distance < cDistance) {
-                firstSat = pFirstSat;
-                lastSat = result.dst;
-                cDistance = distance;
+            if (distance < currentDistance) {
+                firstSat =
+                    possibleFirstSat;
+
+                lastSat =
+                    result.dst;
+
+                currentDistance =
+                    distance;
             }
         }
 
-        if (firstSat != -1 && lastSat != -1) {
-            setRoute(dstDev, firstSat, lastSat, false);
-            setDistance(dstDev, cDistance, 1);
+        if (
+            firstSat != -1 &&
+            lastSat != -1
+        ) {
+            setRoute(
+                dstDev,
+                firstSat,
+                lastSat,
+                false
+            );
+
+            setDistance(
+                dstDev,
+                currentDistance,
+                1
+            );
         }
     }
 }
 
+/*
+ * LEGACY FUNCTION
+ *
+ * DODAGs are no longer built by the terminal.
+ *
+ * This function remains temporarily because it is still declared
+ * in Ter_Net_DODAGRouting.h. It will be removed together with its
+ * related attributes after validating the current cleanup.
+ */
+void Ter_Net_DODAGRouting::buildDodag(
+    int rootSat
+) {
+    EV << "Ter_Net_DODAGRouting::buildDodag() rootSat = "
+       << rootSat
+       << endl;
 
+    int numSats =
+        topologyControl
+            ->getNumberOfSatellites();
 
-// Build the DODAG rooted at the selected satellite.
-// Dijkstra is executed once and the resulting shortest-path tree
-// is converted into parent/rank information.
-void Ter_Net_DODAGRouting::buildDodag(int rootSat) {
-    EV << "Ter_Net_DODAGRouting::buildDodag() rootSat = " << rootSat << endl;
+    dodagParent.assign(
+        numSats,
+        -1
+    );
 
-    int numSats = topologyControl->getNumberOfSatellites();
+    dodagRank.assign(
+        numSats,
+        INT_MAX
+    );
 
-    dodagParent.assign(numSats, -1);
-    dodagRank.assign(numSats, INT_MAX);
-
-    rootSatellite = rootSat;
+    rootSatellite =
+        rootSat;
 
     core::dspa::DijkstraResultFull result =
-        core::dspa::runDijkstraFull(costMatrix, rootSatellite);
+        core::dspa::runDijkstraFull(
+            costMatrix,
+            rootSatellite
+        );
 
-    for (int sat = 0; sat < numSats; sat++) {
-        dodagRank[sat] = result.nodes[sat].distance;
+    for (
+        int currentSatId = 0;
+        currentSatId < numSats;
+        currentSatId++
+    ) {
+        dodagRank[currentSatId] =
+            result.nodes[currentSatId].distance;
 
-        if (sat == rootSatellite) {
-            dodagParent[sat] = -1;
-            EV << "[DODAG] sat " << sat << " is ROOT, rank = 0" << endl;
+        if (
+            currentSatId ==
+            rootSatellite
+        ) {
+            dodagParent[currentSatId] =
+                -1;
+
+            EV << "[DODAG] sat "
+               << currentSatId
+               << " is ROOT, rank = 0"
+               << endl;
+
             continue;
         }
 
-        if (result.nodes[sat].distance == INT_MAX) {
-            dodagParent[sat] = -1;
-            EV << "[DODAG] sat " << sat << " unreachable from root" << endl;
+        if (
+            result.nodes[currentSatId].distance ==
+            INT_MAX
+        ) {
+            dodagParent[currentSatId] =
+                -1;
+
+            EV << "[DODAG] sat "
+               << currentSatId
+               << " unreachable from root"
+               << endl;
+
             continue;
         }
 
-        // Reconstruct the shortest path and store the parent of each node.
-        std::vector<int> path = core::dspa::reconstructPath(result, sat);
+        std::vector<int> path =
+            core::dspa::reconstructPath(
+                result,
+                currentSatId
+            );
 
         if (path.size() >= 2) {
-            dodagParent[sat] = path[path.size() - 2];
-            EV << "[DODAG] sat " << sat
-               << " parent = " << dodagParent[sat]
-               << ", rank = " << dodagRank[sat] << endl;
+            dodagParent[currentSatId] =
+                path[path.size() - 2];
+
+            EV << "[DODAG] sat "
+               << currentSatId
+               << " parent = "
+               << dodagParent[currentSatId]
+               << ", rank = "
+               << dodagRank[currentSatId]
+               << endl;
         }
     }
 }
 
-const std::vector<DodagCandidateRoute>& Ter_Net_DODAGRouting::getSelectedReplicationRoutes() const {
+/*
+ * LEGACY ACCESSOR
+ *
+ * The new terminal replication flow does not use this collection.
+ * It remains temporarily for header compatibility.
+ */
+const std::vector<DodagCandidateRoute>&
+Ter_Net_DODAGRouting::
+getSelectedReplicationRoutes() const {
     return selectedReplicationRoutes;
 }
+
+const std::vector<int>&
+Ter_Net_DODAGRouting::
+getVisibleSatellites() const {
+    return visibleSatellites;
 }
+
+} // namespace routing
+

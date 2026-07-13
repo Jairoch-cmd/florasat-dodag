@@ -9,6 +9,8 @@
 #include "ConstellationTopologyControl.h"
 
 #include <algorithm>
+#include <climits>
+#include <cmath>
 
 using namespace inet;
 using namespace omnetpp;
@@ -480,8 +482,20 @@ void ConstellationTopologyControl::trackTopologyChange() {
 
     // update connection matrix
     if (!topologyChangeByTimeSliceTimer) {
-        EV_INFO << "Calculates costMatrix"<<endl;
-        costMatrix = routing::core::dspa::buildShortestPathCostMatrix(numSatellites, satellites);
+        EV_INFO << "Calculates costMatrix" << endl;
+
+        costMatrix =
+            routing::core::dspa::buildShortestPathCostMatrix(
+                numSatellites,
+                satellites
+            );
+
+        /*
+         * The physical topology and the cost matrix are now updated.
+         * Build one global DODAG for every Ground Station before
+         * notifying the satellite routing modules.
+         */
+        rebuildGroundStationDodags();
     }
 
 
@@ -508,6 +522,258 @@ void ConstellationTopologyControl::trackTopologyChange() {
     }
     EV << "Gs TopoChange took " << timer2.getTime() / 1000 / 1000 << "ms" << endl;
     
+}
+
+
+int ConstellationTopologyControl::getDodagParent(
+    int gsId,
+    int satId
+) const {
+    if (gsId < 0 ||
+        gsId >= static_cast<int>(dodagParentByGs.size())) {
+        return -1;
+    }
+
+    if (satId < 0 ||
+        satId >= static_cast<int>(dodagParentByGs[gsId].size())) {
+        return -1;
+    }
+
+    return dodagParentByGs[gsId][satId];
+}
+
+int ConstellationTopologyControl::getDodagRank(
+    int gsId,
+    int satId
+) const {
+    if (gsId < 0 ||
+        gsId >= static_cast<int>(dodagRankByGs.size())) {
+        return INT_MAX;
+    }
+
+    if (satId < 0 ||
+        satId >= static_cast<int>(dodagRankByGs[gsId].size())) {
+        return INT_MAX;
+    }
+
+    return dodagRankByGs[gsId][satId];
+}
+
+void ConstellationTopologyControl::rebuildGroundStationDodags() {
+    EV << "ConstellationTopologyControl::rebuildGroundStationDodags()"
+       << endl;
+
+    /*
+     * Initialize one complete parent/rank row for each GS.
+     */
+    dodagParentByGs.assign(
+        numGroundStations,
+        std::vector<int>(numSatellites, -1)
+    );
+
+    dodagRankByGs.assign(
+        numGroundStations,
+        std::vector<int>(numSatellites, INT_MAX)
+    );
+
+    for (int gsId = 0; gsId < numGroundStations; gsId++) {
+        buildDodagForGroundStation(gsId);
+    }
+
+    EV << "[GLOBAL DODAG] Rebuilt "
+       << numGroundStations
+       << " Ground-Station-oriented DODAG(s) at time "
+       << simTime()
+       << endl;
+}
+
+void ConstellationTopologyControl::buildDodagForGroundStation(
+    int gsId
+) {
+    EV << "ConstellationTopologyControl::buildDodagForGroundStation()"
+       << " gsId = "
+       << gsId
+       << endl;
+
+    Sta *gsInfo = getGroundstationInfo(gsId);
+
+    if (gsInfo == nullptr) {
+        EV << "[GLOBAL DODAG] GS "
+           << gsId
+           << " information is unavailable"
+           << endl;
+
+        return;
+    }
+
+    /*
+     * These are the satellites with a direct physical connection
+     * to this Ground Station.
+     */
+    const std::set<int>& accessSatellites =
+        gsInfo->getSatellites();
+
+    if (accessSatellites.empty()) {
+        EV << "[GLOBAL DODAG] GS "
+           << gsId
+           << " has no visible satellites at time "
+           << simTime()
+           << endl;
+
+        return;
+    }
+
+    /*
+     * For every satellite directly connected to the GS, execute
+     * Dijkstra once over the constellation.
+     *
+     * Each satellite in the constellation will later select the
+     * access satellite that produces the lowest total cost.
+     */
+    for (int accessSatId : accessSatellites) {
+        if (accessSatId < 0 ||
+            accessSatId >= numSatellites) {
+            continue;
+        }
+
+        Sat *accessSatellite =
+            getSatellite(accessSatId);
+
+        if (accessSatellite == nullptr) {
+            continue;
+        }
+
+        /*
+         * Cost of the final satellite-to-GS connection.
+         */
+        int groundLinkCost =
+            static_cast<int>(
+                std::round(
+                    accessSatellite->getDistance(*gsInfo)
+                )
+            );
+
+        /*
+         * Run Dijkstra with the GS-visible satellite as source.
+         */
+        routing::core::dspa::DijkstraResultFull result =
+            routing::core::dspa::runDijkstraFull(
+                costMatrix,
+                accessSatId
+            );
+
+        for (int currentSatId = 0;
+             currentSatId < numSatellites;
+             currentSatId++) {
+
+            int islCost =
+                result.nodes[currentSatId].distance;
+
+            if (islCost == INT_MAX) {
+                continue;
+            }
+
+            long long candidateRank =
+                static_cast<long long>(islCost) +
+                static_cast<long long>(groundLinkCost);
+
+            if (candidateRank >= INT_MAX) {
+                continue;
+            }
+
+            /*
+             * Another access satellite may already have produced
+             * a lower-cost route for this same GS.
+             */
+            if (candidateRank >=
+                dodagRankByGs[gsId][currentSatId]) {
+                continue;
+            }
+
+            dodagRankByGs[gsId][currentSatId] =
+                static_cast<int>(candidateRank);
+
+            /*
+             * A GS-visible satellite is a root satellite of this
+             * Ground-Station-oriented DODAG. It sends directly
+             * through the ground link and has no satellite parent.
+             */
+            if (currentSatId == accessSatId) {
+                dodagParentByGs[gsId][currentSatId] = -1;
+
+                continue;
+            }
+
+            /*
+             * Since Dijkstra was executed from accessSatId,
+             * reconstructPath() returns:
+             *
+             * [accessSat, ..., currentSat]
+             *
+             * Therefore, the satellite immediately before
+             * currentSat in this path is its next hop when moving
+             * back toward the GS.
+             */
+            std::vector<int> path =
+                routing::core::dspa::reconstructPath(
+                    result,
+                    currentSatId
+                );
+
+            if (path.size() < 2) {
+                dodagParentByGs[gsId][currentSatId] = -1;
+                dodagRankByGs[gsId][currentSatId] = INT_MAX;
+
+                continue;
+            }
+
+            int parentSat =
+                path[path.size() - 2];
+
+            dodagParentByGs[gsId][currentSatId] =
+                parentSat;
+        }
+    }
+
+    EV << "[GLOBAL DODAG] GS "
+       << gsId
+       << " DODAG constructed using "
+       << accessSatellites.size()
+       << " access satellite(s)"
+       << endl;
+
+    /*
+     * Temporary debug output.
+     */
+    for (int currentSatId = 0;
+         currentSatId < numSatellites;
+         currentSatId++) {
+
+        int rank =
+            dodagRankByGs[gsId][currentSatId];
+
+        int parent =
+            dodagParentByGs[gsId][currentSatId];
+
+        if (rank == INT_MAX) {
+            EV << "[GLOBAL DODAG] GS = "
+               << gsId
+               << ", sat = "
+               << currentSatId
+               << ", unreachable"
+               << endl;
+        } else {
+            EV << "[GLOBAL DODAG] GS = "
+               << gsId
+               << ", sat = "
+               << currentSatId
+               << ", parent = "
+               << parent
+               << ", rank = "
+               << rank
+               << endl;
+        }
+    }
 }
 
 ConstellationTopologyControl::~ConstellationTopologyControl() {
