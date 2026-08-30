@@ -160,6 +160,9 @@ protected:
     std::vector<routing::Ter_Base_Routing *>
         gsRoutingBases;
 
+    bool dodagVisualizationEnabled = true;
+
+
 private:
     /*
      * Update physical and logical connections.
@@ -185,6 +188,38 @@ private:
      * satellite in dodagParentByGs and dodagRankByGs.
      */
     void buildDodagForGroundStation(int gsId);
+
+    /*
+     * Visualización del DODAG en Qtenv.
+     */
+    void resetDodagVisualization();
+    void visualizeDodag(
+        int gsId,
+        const char *color,
+        const char *style
+    );
+
+    bool colorSatelliteLink(
+        int satelliteId,
+        int parentSatelliteId,
+        const char *color,
+        int width = 1,
+        const char *style = "solid"
+    );
+
+    bool findDirectionToNeighbor(
+        Sat *satellite,
+        int neighborId,
+        isldirection::ISLDirection& direction
+    ) const;
+
+    bool colorGroundStationLink(
+        int gsId,
+        int satelliteId,
+        const char *color,
+        int width = 2,
+        const char *style = "solid"
+    );
 };
 
 } // namespace topologycontrol

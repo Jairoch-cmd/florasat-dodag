@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <climits>
 #include <cmath>
+#include <string>
 
 using namespace inet;
 using namespace omnetpp;
@@ -559,13 +560,245 @@ int ConstellationTopologyControl::getDodagRank(
     return dodagRankByGs[gsId][satId];
 }
 
+
+
+bool ConstellationTopologyControl::findDirectionToNeighbor(
+    Sat *satellite,
+    int neighborId,
+    isldirection::ISLDirection& direction
+) const {
+    if (satellite == nullptr) {
+        return false;
+    }
+
+    if (satellite->hasLeftSat() &&
+        satellite->getLeftSatId() == neighborId) {
+
+        direction = isldirection::ISLDirection::LEFT;
+        return true;
+    }
+
+    if (satellite->hasRightSat() &&
+        satellite->getRightSatId() == neighborId) {
+
+        direction = isldirection::ISLDirection::RIGHT;
+        return true;
+    }
+
+    if (satellite->hasUpSat() &&
+        satellite->getUpSatId() == neighborId) {
+
+        direction = isldirection::ISLDirection::UP;
+        return true;
+    }
+
+    if (satellite->hasDownSat() &&
+        satellite->getDownSatId() == neighborId) {
+
+        direction = isldirection::ISLDirection::DOWN;
+        return true;
+    }
+
+    return false;
+}
+
+bool ConstellationTopologyControl::colorSatelliteLink(
+    int satelliteId,
+    int parentSatelliteId,
+    const char *color,
+    int width,
+    const char *style
+) {
+    if (satelliteId < 0 ||
+        satelliteId >= numSatellites ||
+        parentSatelliteId < 0 ||
+        parentSatelliteId >= numSatellites) {
+
+        return false;
+    }
+
+    Sat *satellite = getSatellite(satelliteId);
+    Sat *parent = getSatellite(parentSatelliteId);
+
+    if (satellite == nullptr || parent == nullptr) {
+        return false;
+    }
+
+    isldirection::ISLDirection direction;
+
+    if (!findDirectionToNeighbor(
+            satellite,
+            parentSatelliteId,
+            direction)) {
+
+        EV_WARN << "[DODAG VISUALIZATION] Satellite "
+                << satelliteId
+                << " is not connected directly to parent "
+                << parentSatelliteId
+                << endl;
+
+        return false;
+    }
+
+    cGate *satelliteOut =
+        satellite->getOutputGate(direction).first;
+
+    if (satelliteOut == nullptr ||
+        !satelliteOut->isConnectedOutside()) {
+
+        return false;
+    }
+
+    cChannel *forwardChannel =
+        satelliteOut->getChannel();
+
+    if (forwardChannel != nullptr) {
+        cDisplayString& display =
+            forwardChannel->getDisplayString();
+
+        display.setTagArg("ls", 0, color);
+
+        std::string widthText =
+            std::to_string(width);
+
+        display.setTagArg(
+            "ls",
+            1,
+            widthText.c_str()
+        );
+
+        display.setTagArg("ls", 2, style);
+    }
+
+
+
+    EV_INFO << "[DODAG VISUALIZATION] Colored link "
+            << satelliteId
+            << " -> "
+            << parentSatelliteId
+            << " with color "
+            << color
+            << endl;
+
+    return true;
+}
+
+void ConstellationTopologyControl::resetDodagVisualization()
+{
+    const isldirection::ISLDirection directions[] = {
+        isldirection::ISLDirection::LEFT,
+        isldirection::ISLDirection::RIGHT,
+        isldirection::ISLDirection::UP,
+        isldirection::ISLDirection::DOWN
+    };
+
+    for (int satId = 0;
+         satId < numSatellites;
+         satId++) {
+
+        Sat *satellite = getSatellite(satId);
+
+        if (satellite == nullptr) {
+            continue;
+        }
+
+        for (const auto direction : directions) {
+            cGate *outGate =
+                satellite->getOutputGate(direction).first;
+
+            if (outGate == nullptr ||
+                !outGate->isConnectedOutside()) {
+
+                continue;
+            }
+
+            cChannel *channel =
+                outGate->getChannel();
+
+            if (channel == nullptr) {
+                continue;
+            }
+
+            cDisplayString& display =
+                channel->getDisplayString();
+
+            display.setTagArg("ls", 0, "black");
+            display.setTagArg("ls", 1, "1");
+            display.setTagArg("ls", 2, "solid");
+        }
+    }
+}
+
+void ConstellationTopologyControl::visualizeDodag(
+    int gsId,
+    const char *color,
+    const char *style
+) {
+    if (!dodagVisualizationEnabled) {
+        return;
+    }
+
+    if (gsId < 0 ||
+        gsId >= static_cast<int>(dodagParentByGs.size())) {
+
+        EV_WARN << "[DODAG VISUALIZATION] Invalid GS ID: "
+                << gsId
+                << endl;
+
+        return;
+    }
+
+    EV_INFO << "[DODAG VISUALIZATION] Drawing DODAG for GS "
+            << gsId
+            << " using color "
+            << color
+            << endl;
+
+    for (int satId = 0;
+         satId < numSatellites;
+         satId++) {
+
+        int rank =
+            dodagRankByGs[gsId][satId];
+
+        int parentId =
+            dodagParentByGs[gsId][satId];
+
+        if (rank == INT_MAX) {
+            continue;
+        }
+
+        if (parentId < 0) {
+            /*
+             * Si tiene Rank válido y no tiene parent satelital,
+             * es un satélite conectado directamente a la GS.
+             */
+            colorGroundStationLink(
+                gsId,
+                satId,
+                color,
+                2,
+                style
+            );
+
+            continue;
+        }
+
+        colorSatelliteLink(
+            satId,
+            parentId,
+            color,
+            2,
+            style
+        );
+    }
+}
+
+
 void ConstellationTopologyControl::rebuildGroundStationDodags() {
     EV << "ConstellationTopologyControl::rebuildGroundStationDodags()"
        << endl;
 
-    /*
-     * Initialize one complete parent/rank row for each GS.
-     */
     dodagParentByGs.assign(
         numGroundStations,
         std::vector<int>(numSatellites, -1)
@@ -576,8 +809,44 @@ void ConstellationTopologyControl::rebuildGroundStationDodags() {
         std::vector<int>(numSatellites, INT_MAX)
     );
 
-    for (int gsId = 0; gsId < numGroundStations; gsId++) {
+    for (int gsId = 0;
+         gsId < numGroundStations;
+         gsId++) {
+
         buildDodagForGroundStation(gsId);
+    }
+
+    if (dodagVisualizationEnabled) {
+        resetDodagVisualization();
+
+        const char *dodagColors[] = {
+            "green",
+            "orange",
+            "blue",
+            "red",
+            "purple",
+            "cyan"
+        };
+
+        const int numberOfColors =
+            sizeof(dodagColors) / sizeof(dodagColors[0]);
+
+        for (int gsId = 0;
+             gsId < numGroundStations;
+             gsId++) {
+
+            const char *color =
+                dodagColors[gsId % numberOfColors];
+
+            const char *style =
+                (gsId == 0) ? "solid" : "dashed";
+
+            visualizeDodag(
+                gsId,
+                color,
+                style
+            );
+        }
     }
 
     EV << "[GLOBAL DODAG] Rebuilt "
@@ -586,6 +855,66 @@ void ConstellationTopologyControl::rebuildGroundStationDodags() {
        << simTime()
        << endl;
 }
+
+bool ConstellationTopologyControl::colorGroundStationLink(
+    int gsId,
+    int satelliteId,
+    const char *color,
+    int width,
+    const char *style
+) {
+    auto connectionIt =
+        gsSatConnections.find({gsId, satelliteId});
+
+    if (connectionIt == gsSatConnections.end()) {
+        EV_WARN << "[DODAG VISUALIZATION] No ground link between GS "
+                << gsId << " and satellite " << satelliteId << endl;
+        return false;
+    }
+
+    const GsSatConnection& connection = connectionIt->second;
+
+    Sat *satellite = getSatellite(satelliteId);
+    Sta *groundStation = getGroundstationInfo(gsId);
+
+    if (satellite == nullptr || groundStation == nullptr) {
+        return false;
+    }
+
+    /*
+     * Canal de bajada: satélite -> Ground Station.
+     */
+    cGate *satelliteOut =
+        satellite->getOutputGate(
+            isldirection::ISLDirection::GROUNDLINK,
+            connection.satGateIndex
+        ).first;
+
+    if (satelliteOut == nullptr ||
+        !satelliteOut->isConnectedOutside()) {
+        return false;
+    }
+
+    cChannel *channel = satelliteOut->getChannel();
+
+    if (channel == nullptr) {
+        return false;
+    }
+
+    std::string widthText = std::to_string(width);
+
+    cDisplayString& display = channel->getDisplayString();
+    display.setTagArg("ls", 0, color);
+    display.setTagArg("ls", 1, widthText.c_str());
+    display.setTagArg("ls", 2, style);
+
+    EV_INFO << "[DODAG VISUALIZATION] Colored GS link "
+            << satelliteId << " -> GS " << gsId << endl;
+
+    return true;
+}
+
+
 
 void ConstellationTopologyControl::buildDodagForGroundStation(
     int gsId
